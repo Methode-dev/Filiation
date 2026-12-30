@@ -15,7 +15,8 @@ jobs:
       - run: flutter pub get
       - run: flutter analyze --no-fatal-infos
       - run: flutter test
-  # Un tag v* crée la release ; chaque système y dépose ensuite son archive.
+  # Un tag v* crée la release ; Windows et Linux y déposent ensuite leur archive.
+  # macOS se compile sur un Mac, avec tool/release_macos.sh.
   release:
     needs: tests
     if: startsWith(github.ref, 'refs/tags/v')
@@ -35,7 +36,6 @@ jobs:
         include:
           # Flutter 3.27 ne connaît pas Visual Studio 2026, présent sur windows-latest.
           - { os: windows-2022, target: windows, archive: Filiation-windows.zip }
-          - { os: macos-latest, target: macos, archive: Filiation-macos.zip }
           - { os: ubuntu-22.04, target: linux, archive: Filiation-linux.tar.gz }
     runs-on: ${{ matrix.os }}
     steps:
@@ -64,9 +64,6 @@ jobs:
           foreach ($d in 'msvcp140.dll', 'vcruntime140.dll', 'vcruntime140_1.dll') { Copy-Item "$($crt.FullName)/$d" Filiation }
           Copy-Item LICENSE Filiation/LICENSE.txt
           Compress-Archive Filiation ${{ matrix.archive }}
-      - name: Archive macOS
-        if: matrix.target == 'macos'
-        run: ditto -c -k --keepParent build/macos/Build/Products/Release/Filiation.app ${{ matrix.archive }}
       - name: Archive Linux
         if: matrix.target == 'linux'
         run: |

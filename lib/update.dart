@@ -80,7 +80,8 @@ class Updater extends ChangeNotifier {
         if (r.statusCode != 200) return null;
         final found = Release.parse(body, system);
         if (found == null) return null;
-        final fresh = newer(found.version, appVersion);
+        // L'archive macOS arrive après les autres : rien à annoncer avant elle.
+        final fresh = found.file != null && newer(found.version, appVersion);
         if (fresh) {
           release = found;
           step = UpdateStep.available;

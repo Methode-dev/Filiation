@@ -78,6 +78,12 @@ Pour essayer les tests sur votre propre arbre et garder une image de chaque écr
 GED=mon-arbre.ged SHOTS=/un/dossier flutter test
 ```
 
+### Publier une version
+
+1. Mettre à jour la version dans `pubspec.yaml` et `lib/update.dart`, puis écrire `notes/vX.Y.Z.md`.
+2. Poser le tag `vX.Y.Z` et l'envoyer. GitHub Actions crée la release et y dépose Windows et Linux.
+3. Sur un Mac, lancer `tool/release_macos.sh vX.Y.Z`. Le script compile le tag et dépose l'archive avec [`gh`](https://cli.github.com), ou montre le fichier à glisser dans la release si `gh` n'est pas connecté.
+
 ## Licences
 
 Le code est sous licence MIT. Les polices Bricolage Grotesque, Alfa Slab One et Alegreya Sans sont sous licence OFL. Les communes viennent de [geo.api.gouv.fr](https://geo.api.gouv.fr) (Licence Ouverte), les villes étrangères de [GeoNames](https://www.geonames.org) (CC BY 4.0) et les contours de [Natural Earth](https://www.naturalearthdata.com) (domaine public).
