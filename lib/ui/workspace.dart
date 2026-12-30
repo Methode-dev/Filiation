@@ -21,6 +21,7 @@ import 'scenes/scene.dart';
 import 'scenes/time_scene.dart';
 import 'scenes/tree_scene.dart';
 import 'state.dart';
+import 'print_dialog.dart';
 import 'theme.dart';
 import 'update_bar.dart';
 
@@ -168,6 +169,7 @@ class WorkspaceState extends State<Workspace> {
         (tr('Ouvrir un GEDCOM', 'Open a GEDCOM'), () => openTree(context, st)),
         (tr('Comparer et fusionner un GEDCOM', 'Compare and merge a GEDCOM'), () => compareWith(context, st)),
         (tr('Enregistrer une copie', 'Save a copy'), saveCopy),
+        (tr('Imprimer un arbre', 'Print a tree'), () => openPrint(context, st)),
         (tr('Exporter et imprimer', 'Export and print'), export),
         if (st.undoLabel != null) (tr('Annuler : ${st.undoLabel}', 'Undo: ${st.undoLabel}'), st.undo),
         if (st.redoLabel != null) (tr('Rétablir : ${st.redoLabel}', 'Redo: ${st.redoLabel}'), st.redo),

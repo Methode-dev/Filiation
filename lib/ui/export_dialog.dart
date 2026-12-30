@@ -11,6 +11,7 @@ import '../model/layout.dart';
 import '../model/tree.dart';
 import '../report/report.dart';
 import '../report/writers.dart';
+import 'print_dialog.dart';
 import 'state.dart';
 import 'theme.dart';
 
@@ -96,6 +97,13 @@ class _ExportState extends State<_Export> {
               Padding(padding: const EdgeInsets.only(left: 8), child: Text(tr('Exporter', 'Export'), style: h2)),
               const SizedBox(height: 14),
               if (widget.view != null) _item('view', tr('La vue ${st.view.label}', '${st.view.label} view')),
+              RowTap(
+                  onTap: () {
+                    final nav = Navigator.of(context);
+                    nav.pop();
+                    openPrint(nav.context, st);
+                  },
+                  child: Text(tr('Un arbre à imprimer', 'A tree to print'), style: strong.copyWith(color: C.dim))),
               _item('gedcom', tr('L’arbre en GEDCOM', 'Tree as GEDCOM')),
               Padding(padding: const EdgeInsets.fromLTRB(8, 14, 0, 6), child: Text(tr('Rapports', 'Reports'), style: h3)),
               for (final k in ReportKind.values) _item(k, k.label),

@@ -54,6 +54,8 @@ Dix-huit contrôles : baptême avant la naissance, mariage avant 15 ans, personn
 
 Quinze rapports, de la fiche individuelle au livre de famille, en PDF, Word, page web, Markdown ou texte, et en CSV pour les tableaux. Le nombre de générations va de 1 à 30, ou toutes. Chaque vue dessinée s'exporte aussi en PDF ou en PNG, jusqu'au format A2.
 
+« Imprimer un arbre » prépare un arbre ascendant, descendant, en sablier, en cercle ou en hémicycle, depuis la personne de votre choix. On règle le nombre de générations, on retire une branche en cliquant dessus, et on peut écarter les personnes en vie. Filiation conseille un format, puis découpe l'arbre en feuilles A4, A3 ou A2 à assembler, avec les marges et une bande de collage. « Une seule feuille » garde les personnes les plus proches et les mieux connues, autant qu'il en tient avec un texte lisible.
+
 Un GEDCOM peut être limité à une branche. Les personnes en vie peuvent être masquées, dans les rapports comme dans le GEDCOM.
 
 ## Vie privée

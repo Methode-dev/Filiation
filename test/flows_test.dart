@@ -4,6 +4,8 @@ import 'package:filiation/i18n.dart';
 import 'package:filiation/gedcom/node.dart';
 import 'package:filiation/model/tree.dart';
 import 'package:filiation/ui/compare_view.dart';
+import 'package:filiation/report/print_tree.dart';
+import 'package:filiation/ui/print_dialog.dart';
 import 'package:filiation/ui/update_bar.dart';
 import 'package:filiation/update.dart';
 import 'package:filiation/ui/forms.dart';
@@ -167,5 +169,43 @@ void main() {
     showUpdates(c, st);
     await screens.settle(t);
     await screens.shoot(t, 'mises-a-jour');
+  });
+
+  testWidgets('impression', (t) async {
+    final st = await screens.start(t, const Size(1280, 860));
+    final c = t.element(find.byType(Workspace));
+    late PrintFonts fonts;
+    await t.runAsync(() async => fonts = await PrintFonts.load());
+    showDialog<void>(context: c, builder: (_) => Dialog(insetPadding: const EdgeInsets.all(20), child: PrintView(st, fonts)));
+    await screens.settle(t);
+    final v = t.state<PrintViewState>(find.byType(PrintView));
+    await screens.shoot(t, 'imprimer-decoupe');
+    // Un clic sur le père, dans l'aperçu, retire sa branche.
+    final p = v.plan, before = p.known, m = (p.pageW - p.usableW) / 2;
+    final (_, x, y, w, h) = p.spots.firstWhere((s) => s.$1.person == st.root.father);
+    final box = t.getRect(find.byKey(const Key('feuilles'))), k = box.width / (p.gridW + 2 * m);
+    await t.tapAt(box.topLeft + Offset(m + p.left + (x + w / 2) * p.scale, m + p.top + (y + h / 2) * p.scale) * k);
+    await screens.settle(t);
+    expect(v.r.cut, {st.root.father!.id});
+    expect(v.plan.known, lessThan(before));
+    await screens.shoot(t, 'imprimer-branche');
+    v.change(() => v.r
+      ..cut.clear()
+      ..kind = PrintKind.wheel
+      ..up = 0
+      ..single = true);
+    await screens.settle(t);
+    expect(v.plan.printed, 1);
+    await screens.shoot(t, 'imprimer-roue');
+    v.change(() => v.r
+      ..kind = PrintKind.hourglass
+      ..single = false
+      ..size = 0);
+    await screens.settle(t);
+    expect(v.plan.legible, isFalse);
+    await screens.shoot(t, 'imprimer-petit');
+    t.view.physicalSize = const Size(700, 760);
+    await screens.settle(t);
+    await screens.shoot(t, 'imprimer-etroit');
   });
 }
