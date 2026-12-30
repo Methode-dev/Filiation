@@ -6,7 +6,28 @@ on:
   pull_request:
   workflow_dispatch:
 jobs:
+  # Un tag reprend les archives déjà testées et compilées sur main pour le même
+  # commit. Sans elles (absentes ou expirées), tout est recompilé.
+  reprise:
+    if: startsWith(github.ref, 'refs/tags/v')
+    runs-on: ubuntu-latest
+    permissions: { actions: read, contents: read }
+    outputs: { run: '${{ steps.cherche.outputs.run }}' }
+    steps:
+      - id: cherche
+        env: { GH_TOKEN: '${{ github.token }}', GH_REPO: '${{ github.repository }}' }
+        run: |
+          commit=$(gh api "repos/$GH_REPO/commits/$GITHUB_REF_NAME" -q .sha)
+          run=$(gh run list --workflow compilation.yml --branch main --event push --commit "$commit" --status success --limit 1 --json databaseId -q '.[0].databaseId // empty')
+          if [ -n "$run" ]; then
+            n=$(gh api "repos/$GH_REPO/actions/runs/$run/artifacts" -q '[.artifacts[] | select(.expired | not) | .name | select(. == "Filiation-windows" or . == "Filiation-linux")] | unique | length')
+            [ "$n" = 2 ] || run=
+          fi
+          echo "Compilation reprise : ${run:-aucune, tout est recompilé}"
+          echo "run=$run" >> "$GITHUB_OUTPUT"
   tests:
+    needs: reprise
+    if: ${{ !cancelled() && needs.reprise.outputs.run == '' }}
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
@@ -15,21 +36,9 @@ jobs:
       - run: flutter pub get
       - run: flutter analyze --no-fatal-infos
       - run: flutter test
-  # Un tag v* crée la release ; Windows et Linux y déposent ensuite leur archive.
-  # macOS se compile sur un Mac, avec tool/release_macos.sh.
-  release:
-    needs: tests
-    if: startsWith(github.ref, 'refs/tags/v')
-    runs-on: ubuntu-latest
-    permissions: { contents: write }
-    env: { GH_TOKEN: '${{ github.token }}' }
-    steps:
-      - uses: actions/checkout@v4
-      - run: gh release view "$GITHUB_REF_NAME" || gh release create "$GITHUB_REF_NAME" --verify-tag --title "Filiation ${GITHUB_REF_NAME#v}" --notes-file "notes/$GITHUB_REF_NAME.md"
   application:
-    needs: [tests, release]
-    if: ${{ !cancelled() && needs.tests.result == 'success' && needs.release.result != 'failure' }}
-    permissions: { contents: write }
+    needs: tests
+    if: ${{ !cancelled() && needs.tests.result == 'success' }}
     strategy:
       fail-fast: false
       matrix:
@@ -74,8 +83,24 @@ jobs:
         with:
           name: Filiation-${{ matrix.target }}
           path: ${{ matrix.archive }}
-      - name: Dépôt dans la release
-        if: startsWith(github.ref, 'refs/tags/v')
-        shell: bash
-        env: { GH_TOKEN: '${{ github.token }}' }
-        run: gh release upload "$GITHUB_REF_NAME" ${{ matrix.archive }} --clobber
+  # Un tag v* crée la release avec Windows et Linux.
+  # macOS se compile sur un Mac, avec tool/release_macos.sh.
+  release:
+    needs: [reprise, application]
+    if: ${{ !cancelled() && startsWith(github.ref, 'refs/tags/v') && (needs.reprise.outputs.run != '' || needs.application.result == 'success') }}
+    runs-on: ubuntu-latest
+    permissions: { actions: read, contents: write }
+    env: { GH_TOKEN: '${{ github.token }}' }
+    steps:
+      - uses: actions/checkout@v4
+      - name: Archives
+        run: gh run download ${{ needs.reprise.outputs.run || github.run_id }} --name Filiation-windows --name Filiation-linux --dir archives
+      - name: Release
+        run: |
+          files=$(find archives -type f -name 'Filiation-*')
+          [ "$(echo "$files" | wc -l)" -eq 2 ] || { echo "::error::Archives incomplètes : $files"; exit 1; }
+          if gh release view "$GITHUB_REF_NAME" >/dev/null 2>&1; then
+            gh release upload "$GITHUB_REF_NAME" $files --clobber
+          else
+            gh release create "$GITHUB_REF_NAME" $files --verify-tag --title "Filiation ${GITHUB_REF_NAME#v}" --notes-file "notes/$GITHUB_REF_NAME.md"
+          fi

@@ -83,8 +83,9 @@ GED=mon-arbre.ged SHOTS=/un/dossier flutter test
 ### Publier une version
 
 1. Mettre à jour la version dans `pubspec.yaml` et `lib/update.dart`, puis écrire `notes/vX.Y.Z.md`.
-2. Poser le tag `vX.Y.Z` et l'envoyer. GitHub Actions crée la release et y dépose Windows et Linux.
-3. Sur un Mac, lancer `tool/release_macos.sh vX.Y.Z`. Le script compile le tag et dépose l'archive avec [`gh`](https://cli.github.com), ou montre le fichier à glisser dans la release si `gh` n'est pas connecté.
+2. Envoyer sur `main` et attendre que la compilation réussisse.
+3. Poser le tag `vX.Y.Z` sur ce commit et l'envoyer. GitHub Actions crée la release avec les fichiers Windows et Linux déjà compilés sur `main`.
+4. Sur un Mac, lancer `tool/release_macos.sh vX.Y.Z`. Le script compile le tag et dépose l'archive avec [`gh`](https://cli.github.com), ou montre le fichier à glisser dans la release si `gh` n'est pas connecté.
 
 ## Licences
 
