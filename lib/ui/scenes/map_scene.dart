@@ -128,11 +128,29 @@ class MapScene extends Scene {
   @override
   Offset? whereIs(Person p) => sites.of[p]?.first.at;
 
-  static double _radius(Site s) => 4 + 2.1 * sqrt(s.people.length.toDouble());
+  static double _radius(int n) => n == 0 ? 3 : 4 + 2.1 * sqrt(n.toDouble());
 
-  Site? _site(Offset p, Size s, Camera cam) {
-    for (final x in sites.all.reversed) {
-      if ((cam.toScreen(x.at, s) - p).distance < _radius(x) + 4) return x;
+  static const _pick = 'site:';
+  static String _key(Site x) => '$_pick${x.at.dx}/${x.at.dy}';
+
+  /// Les lieux et leurs personnes retenues par le filtre, les plus peuplés
+  /// d'abord. Un lieu choisi d'un clic ne change pas la taille des autres.
+  List<(Site, List<Person>)> get counted {
+    final picked = state.bar?.startsWith(_pick) ?? false;
+    final who = picked ? state.matching : state.highlightLabel == null ? null : state.highlight;
+    if (_counted == null || !identical(who, _for)) {
+      _for = who;
+      _counted = [for (final x in sites.all) (x, [for (final p in x.people.keys) if (who == null || who.contains(p)) p])]..sort((a, b) => b.$2.length.compareTo(a.$2.length));
+    }
+    return _counted!;
+  }
+
+  Set<Person>? _for;
+  List<(Site, List<Person>)>? _counted;
+
+  (Site, List<Person>)? _site(Offset p, Size s, Camera cam) {
+    for (final x in counted.reversed) {
+      if (x.$2.isNotEmpty && (cam.toScreen(x.$1.at, s) - p).distance < _radius(x.$2.length) + 4) return x;
     }
     return null;
   }
@@ -144,12 +162,16 @@ class MapScene extends Scene {
   bool tap(Offset p, Size s, Camera cam, AppState state) {
     final x = _site(p, s, cam);
     if (x == null) {
-      if (state.highlightLabel == null) return false;
+      if (state.bar?.startsWith(_pick) ?? false) {
+        state.applyFilter();
+        return true;
+      }
+      if (state.highlightLabel == null || !state.filter.isEmpty) return false;
       state.emphasize(null, const []);
       return true;
     }
     state.select(null);
-    state.emphasize(x.name, x.people.keys);
+    state.toggleBar(_key(x.$1), x.$1.name, x.$2);
     return true;
   }
 
@@ -166,10 +188,10 @@ class MapScene extends Scene {
         ..strokeJoin = StrokeJoin.round
         ..strokeWidth = px / cam.sx
         ..color = k;
-      c.drawPath(w.land, Paint()..color = const Color(0xFF1B4742));
-      if (cam.sx > 24) c.drawPath(w.areas, line(const Color(0x30F3EFE4), .8));
-      if (cam.sx > 18) c.drawPath(w.rivers, line(const Color(0xAA0D2F2D), cam.sx > 120 ? 2.4 : 1.5));
-      c.drawPath(w.land, line(const Color(0x8CF3EFE4), 1.3));
+      c.drawPath(w.land, Paint()..color = C.land);
+      if (cam.sx > 24) c.drawPath(w.areas, line(C.veil(0.19), .8));
+      if (cam.sx > 18) c.drawPath(w.rivers, line(C.cloth.withValues(alpha: 0.67), cam.sx > 120 ? 2.4 : 1.5));
+      c.drawPath(w.land, line(C.veil(0.55), 1.3));
       c.restore();
     }
     final sel = m.state.selected;
@@ -195,32 +217,40 @@ class MapScene extends Scene {
     drawRedThread(c, parts, m.pull, 3.4);
 
     final labels = Labels(s);
-    for (final x in sites.all) {
+    final picked = m.state.bar?.startsWith(_pick) ?? false ? m.state.bar : null;
+    bool isLit((Site, List<Person>) x) => x.$2.isNotEmpty && (picked == null || picked == _key(x.$1));
+    // Les lieux vides d'abord, pour rester sous les autres.
+    for (final entry in [...counted.where((x) => x.$2.isEmpty), ...counted.where((x) => x.$2.isNotEmpty)]) {
+      final (x, who) = entry;
       final o = cam.toScreen(x.at, s);
       if (!(Offset.zero & s).inflate(40).contains(o)) continue;
-      final lit = m.state.highlightLabel == null || x.people.keys.any(m.state.highlight.contains);
+      final lit = isLit(entry);
       final hot = mine.contains(x);
       final tone = <Color, int>{};
-      for (final p in x.people.keys) {
+      for (final p in who) {
         final k = m.colorOf(p);
         tone[k] = (tone[k] ?? 0) + (k == C.other ? 1 : 3);
       }
-      final color = tone.entries.reduce((a, b) => b.value > a.value ? b : a).key;
-      final r = _radius(x) * (.4 + .6 * m.morph);
-      c.drawCircle(o + const Offset(1.5, 3), r, Paint()..color = const Color(0x66041413));
+      final color = tone.isEmpty ? C.other : tone.entries.reduce((a, b) => b.value > a.value ? b : a).key;
+      final r = _radius(who.length) * (.4 + .6 * m.morph);
+      if (who.isEmpty && !hot) {
+        c.drawCircle(o, r, Paint()..color = C.other.withValues(alpha: .35));
+        continue;
+      }
+      c.drawCircle(o + const Offset(1.5, 3), r, Paint()..color = C.shade(0.4));
       c.drawCircle(o, r, Paint()..color = (hot ? C.red : color).withValues(alpha: lit ? 1 : .25));
-      c.drawCircle(o, r, Paint()..style = PaintingStyle.stroke..strokeWidth = 1.2..color = const Color(0x99092422));
+      c.drawCircle(o, r, Paint()..style = PaintingStyle.stroke..strokeWidth = 1.2..color = C.deep.withValues(alpha: 0.6));
       if (r > 8) {
         final hole = Paint()..color = Color.fromRGBO(9, 36, 34, lit ? .8 : .3);
         c.drawCircle(o - Offset(r * .26, 0), r * .13, hole);
         c.drawCircle(o + Offset(r * .26, 0), r * .13, hole);
       }
     }
-    for (final x in [...mine, ...sites.all]) {
-      final lit = m.state.highlightLabel == null || x.people.keys.any(m.state.highlight.contains);
-      if (!lit) continue;
-      labels.draw(c, x.people.length > 1 ? '${x.name}  ${x.people.length}' : x.name,
-          cam.toScreen(x.at, s) + Offset(_radius(x) + 9, 0),
+    for (final e in [...counted.where((e) => mine.contains(e.$1)), ...counted]) {
+      final (x, who) = e;
+      if (!isLit(e) && !mine.contains(x)) continue;
+      labels.draw(c, who.length > 1 ? '${x.name}  ${who.length}' : x.name,
+          cam.toScreen(x.at, s) + Offset(_radius(who.length) + 9, 0),
           chip: mine.contains(x) ? C.red : null);
     }
     if (m.state.gazetteer == null) {

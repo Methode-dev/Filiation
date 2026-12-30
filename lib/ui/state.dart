@@ -15,6 +15,8 @@ import '../model/kinship.dart';
 import '../model/search.dart';
 import '../model/tree.dart';
 import '../update.dart';
+import 'look.dart';
+import 'theme.dart';
 
 enum ViewKind { thread, up, down, hourglass, relations, wheel, time, map, list, frame, checks }
 
@@ -85,7 +87,64 @@ class AppState extends ChangeNotifier {
   bool get checksUpdates => prefs.data['updates'] != false;
   void setChecksUpdates(bool v) => prefs.set('updates', v);
   AppState(this.prefs) {
+    _loadLooks();
     isFrench = (prefs.data['lang'] as String? ?? Platform.localeName).startsWith('fr');
+  }
+
+  // ------------------------------------------------------------------ thèmes
+
+  final List<Look> _own = [];
+  List<Look> get looks => [...builtInLooks, ..._own];
+  Directory? get _lookFolder => prefs.file == null ? null : Directory(p.join(prefs.file!.parent.path, 'themes'));
+
+  void _loadLooks() {
+    try {
+      for (final f in _lookFolder?.listSync().whereType<File>() ?? const <File>[]) {
+        if (!f.path.endsWith('.json')) continue;
+        try {
+          _own.add(Look.parse(f.readAsStringSync(), 'perso:${p.basenameWithoutExtension(f.path)}'));
+        } on FormatException {
+          // Un fichier abîmé ne doit pas empêcher l'ouverture.
+        }
+      }
+    } on FileSystemException {
+      // Pas encore de thème personnel.
+    }
+    _own.sort((a, b) => fold(a.name).compareTo(fold(b.name)));
+    C.look = looks.where((l) => l.id == prefs.data['theme']).firstOrNull ?? builtInLooks.first;
+  }
+
+  void setLook(Look l) {
+    C.look = l;
+    prefs.set('theme', l.id);
+    revision++;
+    notifyListeners();
+    repaintEverything();
+  }
+
+  /// Ajoute un thème et l'applique. Un thème du même nom est remplacé.
+  Look importLook(String source) {
+    final name = Look.parse(source, '').name;
+    final key = fold(name).replaceAll(RegExp('[^a-z0-9]+'), '-').replaceAll(RegExp(r'^-|-$'), '');
+    final l = Look.parse(source, 'perso:${key.isEmpty ? 'theme' : key}');
+    final dir = _lookFolder;
+    if (dir != null) {
+      dir.createSync(recursive: true);
+      File(p.join(dir.path, '${l.id.substring(6)}.json')).writeAsStringSync(source);
+    }
+    _own
+      ..removeWhere((x) => x.id == l.id)
+      ..add(l)
+      ..sort((a, b) => fold(a.name).compareTo(fold(b.name)));
+    setLook(l);
+    return l;
+  }
+
+  void removeLook(Look l) {
+    final f = _lookFolder == null ? null : File(p.join(_lookFolder!.path, '${l.id.substring(6)}.json'));
+    if (f != null && f.existsSync()) f.deleteSync();
+    _own.remove(l);
+    C.look.id == l.id ? setLook(builtInLooks.first) : notifyListeners();
   }
 
   FamilyTree? _tree;
@@ -202,6 +261,7 @@ class AppState extends ChangeNotifier {
 
   void _show(FamilyTree t, {String? rootId}) {
     _tree = t;
+    _found.clear();
     _undo.clear();
     _redo.clear();
     _centers.clear();
@@ -585,10 +645,22 @@ class AppState extends ChangeNotifier {
   /// Chemin réel d'un média ; les fichiers venus d'un autre ordinateur sont
   /// cherchés à côté du GEDCOM.
   final Map<String, String?> _found = {};
+
+  /// L'adresse écrite, en chemin simple. Beaucoup de logiciels écrivent des
+  /// adresses mal codées : elles sont alors prises telles quelles.
+  String _plain(String file) {
+    final norm = file.replaceAll('\\', '/');
+    try {
+      if (norm.startsWith('file:')) return Uri.parse(norm).toFilePath(windows: false).replaceFirst(RegExp(r'^/(?=[A-Za-z]:)'), '');
+      if (isVersion7(tree.roots) && norm.contains('%')) return Uri.decodeFull(norm);
+    } catch (_) {
+      return norm.replaceFirst(RegExp('^file:/*'), '/');
+    }
+    return norm;
+  }
+
   String? mediaPath(Media m) => _found.putIfAbsent(m.file, () {
-        var norm = m.file.replaceAll('\\', '/');
-        if (norm.startsWith('file:')) norm = Uri.parse(norm).toFilePath().replaceAll('\\', '/');
-        if (isVersion7(tree.roots)) norm = Uri.decodeFull(norm);
+        final norm = _plain(m.file);
         if (path == null) return File(norm).existsSync() ? norm : null;
         final dir = p.dirname(path!), base = norm.split('/').last;
         for (final c in [
@@ -601,8 +673,91 @@ class AppState extends ChangeNotifier {
         ]) {
           if (File(c).existsSync()) return c;
         }
+        for (final root in mediaRoots) {
+          final f = _under(root, norm);
+          if (f != null) return f;
+        }
         return null;
       });
+
+  /// « C:/Photos/1900/a.jpg » cherché dans [root] : Photos/1900/a.jpg, puis
+  /// 1900/a.jpg, puis a.jpg. Le dossier choisi peut donc être à tout niveau.
+  static String? _under(String root, String norm) {
+    final parts = norm.split('/').where((x) => x.isNotEmpty && x != '.' && x != '..' && !RegExp(r'^[A-Za-z]:$').hasMatch(x)).toList();
+    for (var i = 0; i < parts.length; i++) {
+      final f = p.joinAll([root, ...parts.sublist(i)]);
+      if (File(f).existsSync()) return f;
+    }
+    return null;
+  }
+
+  /// Dossiers où chercher les médias déplacés, propres à cet ordinateur.
+  List<String> get mediaRoots => [...?((prefs.data['medias'] as Map?)?[path ?? ''] as List?)?.cast<String>()];
+  void _setRoots(List<String> l) {
+    prefs.set('medias', {...?(prefs.data['medias'] as Map?)?.cast<String, dynamic>(), path ?? '': l});
+    _found.clear();
+    revision++;
+    notifyListeners();
+  }
+
+  Iterable<Media> get _allMedia => [...tree.persons.values, ...tree.families.values, ...tree.sources.values].expand((r) => r.media).where((m) => !m.file.contains('://') || m.file.startsWith('file:'));
+
+  /// Fichiers retrouvés et introuvables, chacun compté une fois.
+  (int, int) get mediaCount {
+    final all = {for (final m in _allMedia) m.file: mediaPath(m)};
+    final ok = all.values.nonNulls.length;
+    return (ok, all.length - ok);
+  }
+
+  Map<String, int> get missingFolders {
+    final out = <String, int>{};
+    for (final f in {for (final m in _allMedia) if (mediaPath(m) == null) m.file}) {
+      final cut = f.lastIndexOf(RegExp(r'[/\\]'));
+      final dir = cut < 0 ? tr('à côté de l’arbre', 'next to the tree') : f.substring(0, cut);
+      out[dir] = (out[dir] ?? 0) + 1;
+    }
+    return out;
+  }
+
+  /// Rend le nombre de fichiers retrouvés grâce à ce dossier, gardé s'il sert.
+  int addMediaRoot(String dir) {
+    final before = mediaCount.$1, old = mediaRoots;
+    _setRoots([...old.where((r) => r != dir), dir]);
+    final n = mediaCount.$1 - before;
+    if (n == 0) _setRoots(old);
+    return n;
+  }
+
+  void removeMediaRoot(String dir) => _setRoots(mediaRoots.where((r) => r != dir).toList());
+
+  /// Médias dont l'adresse écrite n'est pas celle où le fichier se trouve ici.
+  Map<String, String> get _moves {
+    if (path == null) return const {};
+    final dir = p.dirname(path!), v7 = isVersion7(tree.roots), roots = mediaRoots, out = <String, String>{};
+    for (final m in _allMedia) {
+      final f = mediaPath(m);
+      if (f == null || !roots.any((r) => p.isWithin(r, f))) continue;
+      final near = p.isWithin(dir, f);
+      final link = near ? p.relative(f, from: dir).replaceAll('\\', '/') : f;
+      final value = !v7 ? link : near ? Uri.encodeFull(link) : Uri.file(f).toString();
+      if (value != m.file) out[m.file] = value;
+    }
+    return out;
+  }
+
+  int get movedMedia => _moves.length;
+
+  void writeMediaPaths() {
+    final moves = _moves, all = _allMedia.where((m) => moves.containsKey(m.file)).toList();
+    if (all.isEmpty) return;
+    edit(tr('Emplacement des médias', 'Media location'), (e) {
+      for (final m in all) {
+        final n = m.recordId != null ? e.rec(m.recordId!) : e.rec(m.ownerId).children[m.index];
+        n.child('FILE')!.value = moves[m.file]!;
+      }
+    });
+    _found.clear();
+  }
 
   /// Portrait d'une personne : sa première image lisible.
   String? portrait(Person who) {

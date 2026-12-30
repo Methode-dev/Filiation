@@ -115,7 +115,7 @@ class TreeScene extends Scene {
     for (var g = layout.minGen; g <= layout.maxGen; g++) {
       final x = cam.toScreen(Offset(-g.toDouble(), 0), s).dx;
       if (x < 0 || x > s.width || g % step != 0) continue;
-      c.drawLine(Offset(x, 96), Offset(x, s.height), Paint()..color = const Color(0x12F3EFE4));
+      c.drawLine(Offset(x, 96), Offset(x, s.height), Paint()..color = C.veil(0.071));
     }
 
     final cardW = cards ? _cardW(cam) : 0.0;
@@ -217,7 +217,7 @@ class TreeScene extends Scene {
       final t = layoutText(g == 0 ? '0' : '${g.abs()}', axisStyle);
       final o = Offset(x - t.width / 2, 74);
       c.drawRRect(RRect.fromRectAndRadius(Rect.fromLTWH(o.dx - 5, o.dy - 1, t.width + 10, t.height + 2), const Radius.circular(3)),
-          Paint()..color = const Color(0xCC0D2F2D));
+          Paint()..color = C.cloth.withValues(alpha: 0.8));
       t.paint(c, o);
     }
     if (cam.sx > 90) {
@@ -251,7 +251,7 @@ void paintCard(Canvas c, Rect r, Person p, Color color,
     {bool selected = false, bool thread = false, bool hovered = false, bool center = false, double alpha = 1, BigInt? sosa}) {
   if (alpha < 1) c.saveLayer(r.inflate(4), Paint()..color = Color.fromRGBO(0, 0, 0, alpha));
   final box = RRect.fromRectAndRadius(r, const Radius.circular(2));
-  c.drawRRect(box.shift(const Offset(2, 3)), Paint()..color = const Color(0x66000000));
+  c.drawRRect(box.shift(const Offset(2, 3)), Paint()..color = C.shade(.4));
   c.drawRRect(box, Paint()..color = selected ? C.red : C.wool);
   c.save();
   c.clipRRect(box);
@@ -266,15 +266,15 @@ void paintCard(Canvas c, Rect r, Person p, Color color,
           ..color = center && !hovered ? C.red : C.wool);
   }
   final left = r.left + 13, room = r.width - 20;
-  final dim = selected ? cardDim.copyWith(color: C.deep) : cardDim;
+  final dim = selected ? cardDim.copyWith(color: C.deep) : cardDim, ink = selected ? cardStyle.copyWith(color: C.deep) : cardStyle;
   if (r.height >= 31) {
-    layoutName(p, cardStyle, room).paint(c, Offset(left, r.top + r.height / 2 - 16));
+    layoutName(p, ink, room).paint(c, Offset(left, r.top + r.height / 2 - 16));
     final n = sosa == null || sosa.bitLength > 24 ? null : layoutText('$sosa', dim);
     if (n != null) n.paint(c, Offset(r.right - 7 - n.width, r.top + r.height / 2 + 1));
     layoutText(p.vitals, dim, maxWidth: room - (n == null ? 0 : n.width + 6)).paint(c, Offset(left, r.top + r.height / 2 + 1));
   } else {
     final size = min(13.0, r.height * .72);
-    final st = cardStyle.copyWith(fontSize: size), ds = dim.copyWith(fontSize: size - 1);
+    final st = ink.copyWith(fontSize: size), ds = dim.copyWith(fontSize: size - 1);
     final years = layoutText(p.span, ds, maxWidth: room * .5);
     final showYears = room > 150;
     final name = layoutName(p, st, (showYears ? room - years.width - 6 : room).floorToDouble());

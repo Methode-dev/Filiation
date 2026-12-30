@@ -20,8 +20,9 @@ class SidePanel extends StatefulWidget {
   final FrameOptions frame;
   final FocusNode searchFocus;
   final Widget menu;
+  final VoidCallback onExport;
   final Sites? sites;
-  const SidePanel({super.key, required this.state, required this.frame, required this.searchFocus, required this.menu, this.sites});
+  const SidePanel({super.key, required this.state, required this.frame, required this.searchFocus, required this.menu, required this.onExport, this.sites});
   @override
   State<SidePanel> createState() => SidePanelState();
 }
@@ -57,7 +58,7 @@ class SidePanelState extends State<SidePanel> {
     final s = st.root.surname;
     return Container(
         width: 372,
-        decoration: const BoxDecoration(color: C.deep),
+        decoration: BoxDecoration(color: C.deep),
         child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
           Padding(
               padding: const EdgeInsets.fromLTRB(26, 22, 18, 0),
@@ -88,7 +89,7 @@ class SidePanelState extends State<SidePanel> {
                       child: p != null
                           ? PersonCard(st, p)
                           : st.view == ViewKind.frame
-                              ? FramePanel(st, widget.frame)
+                              ? FramePanel(st, widget.frame, widget.onExport)
                               : switch (tab) {
                                   PanelTab.lines => _lines(),
                                   PanelTab.filter => FilterPanel(st),
@@ -146,18 +147,18 @@ class SidePanelState extends State<SidePanel> {
                 controller: c,
                 focusNode: f,
                 onSubmitted: (_) => submit(),
-                style: const TextStyle(color: C.deep, fontWeight: FontWeight.w600),
+                style: TextStyle(color: C.deep, fontWeight: FontWeight.w600),
                 cursorColor: C.deep,
                 decoration: InputDecoration(
                     filled: true,
                     fillColor: C.wool,
-                    hoverColor: Colors.white,
+                    hoverColor: Color.lerp(C.wool, C.look.dark ? Colors.white : Colors.black, .6),
                     hintText: tr('Nom, lieu, année ou Sosa', 'Name, place, year or Sosa'),
-                    hintStyle: const TextStyle(color: Color(0xFF4D665F)),
-                    prefixIcon: const Icon(Icons.search, size: 20, color: Color(0xFF4D665F)),
+                    hintStyle: TextStyle(color: C.inkDim),
+                    prefixIcon: Icon(Icons.search, size: 20, color: C.inkDim),
                     suffixIcon: IconButton(
                         tooltip: tr('Quelqu’un au hasard', 'Someone at random'),
-                        icon: const Icon(Icons.shuffle, size: 19, color: Color(0xFF4D665F)),
+                        icon: Icon(Icons.shuffle, size: 19, color: C.inkDim),
                         onPressed: () {
                           final all = st.tree.persons.values.toList();
                           st.select(all[Random().nextInt(all.length)]);
@@ -179,7 +180,7 @@ class SidePanelState extends State<SidePanel> {
                                 return InkWell(
                                     onTap: () => pick(o),
                                     child: Container(
-                                        color: on ? const Color(0x220D2F2D) : null,
+                                        color: on ? C.deep.withValues(alpha: .13) : null,
                                         padding: const EdgeInsets.symmetric(horizontal: 9, vertical: 7),
                                         child: o is Person
                                             ? Row(children: [
@@ -189,14 +190,14 @@ class SidePanelState extends State<SidePanel> {
                                                 Text(o.span, style: small.copyWith(color: C.inkDim))
                                               ])
                                             : Text(tr('Montrer les ${(o as List).length} personnes trouvées', 'Show all ${o.length} people found'),
-                                                style: strong.copyWith(color: const Color(0xFFB3200F)))));
+                                                style: strong.copyWith(color: C.redInk))));
                               })
                           ]))));
             },
           ));
 
   Widget _highlightBar() => Container(
-      color: const Color(0xFF14403D),
+      color: C.banner,
       padding: const EdgeInsets.fromLTRB(26, 7, 14, 7),
       child: Row(children: [
         Expanded(
@@ -369,10 +370,10 @@ class CenterPicker extends StatelessWidget {
                     padding: const EdgeInsets.fromLTRB(0, 6, 6, 6),
                     onTap: () => choose(context),
                     child: Row(children: [
-                      const Icon(Icons.my_location, size: 17, color: C.red),
+                      Icon(Icons.my_location, size: 17, color: C.red),
                       const SizedBox(width: 9),
                       Flexible(child: Text(st.root.name, style: strong, overflow: TextOverflow.ellipsis)),
-                      const Icon(Icons.arrow_drop_down, color: C.dim),
+                      Icon(Icons.arrow_drop_down, color: C.dim),
                     ])))),
         if (st.canGoBack) Btn(icon: Icons.undo, tip: tr('Revenir au centre précédent', 'Back to the previous centre'), onTap: st.centerBack),
         const SizedBox(width: 8),
@@ -605,7 +606,8 @@ class _FiguresState extends State<Figures> {
 class FramePanel extends StatefulWidget {
   final AppState st;
   final FrameOptions o;
-  const FramePanel(this.st, this.o, {super.key});
+  final VoidCallback onExport;
+  const FramePanel(this.st, this.o, this.onExport, {super.key});
   @override
   State<FramePanel> createState() => _FramePanelState();
 }
@@ -638,7 +640,9 @@ class _FramePanelState extends State<FramePanel> {
           return Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
             Text(tr('L’ascendance de ${widget.st.root.name}, peinte pour être accrochée. Une branche est aussi épaisse que la lignée qu’elle porte.',
                 'The ancestry of ${widget.st.root.name}, painted to hang on a wall. A branch is as thick as the line it carries.')),
-            const SizedBox(height: 16),
+            const SizedBox(height: 14),
+            Btn(icon: Icons.ios_share, label: tr('Exporter l’image', 'Export the picture'), on: true, onTap: widget.onExport),
+            const SizedBox(height: 18),
             TextField(controller: title, onChanged: (v) => o.set(() => o.title = v), decoration: InputDecoration(labelText: tr('Titre', 'Title'))),
             const SizedBox(height: 9),
             TextField(controller: sub, maxLines: 2, minLines: 1, onChanged: (v) => o.set(() => o.subtitle = v), decoration: InputDecoration(labelText: tr('Sous-titre', 'Subtitle'))),

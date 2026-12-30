@@ -6,6 +6,7 @@ import 'package:flutter/services.dart';
 
 import '../gedcom/node.dart';
 import '../i18n.dart';
+import '../news.dart';
 import '../model/tree.dart';
 import 'checks_view.dart';
 import 'compare_view.dart';
@@ -20,6 +21,7 @@ import 'scenes/round_scenes.dart';
 import 'scenes/scene.dart';
 import 'scenes/time_scene.dart';
 import 'scenes/tree_scene.dart';
+import 'settings.dart';
 import 'state.dart';
 import 'print_dialog.dart';
 import 'theme.dart';
@@ -159,7 +161,7 @@ class WorkspaceState extends State<Workspace> {
           Padding(
               padding: const EdgeInsets.symmetric(vertical: 3.5),
               child: Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                SizedBox(width: w, child: Text(k, style: const TextStyle(fontWeight: FontWeight.w800, color: C.redSoft))),
+                SizedBox(width: w, child: Text(k, style: TextStyle(fontWeight: FontWeight.w800, color: C.redSoft))),
                 Expanded(child: Text(v))
               ]))
       ]);
@@ -173,8 +175,11 @@ class WorkspaceState extends State<Workspace> {
         (tr('Exporter et imprimer', 'Export and print'), export),
         if (st.undoLabel != null) (tr('Annuler : ${st.undoLabel}', 'Undo: ${st.undoLabel}'), st.undo),
         if (st.redoLabel != null) (tr('Rétablir : ${st.redoLabel}', 'Redo: ${st.redoLabel}'), st.redo),
+        (tr('Emplacement des médias', 'Media location'), () => showMediaPlaces(context, st)),
+        (tr('Thème', 'Theme'), () => showThemes(context, st)),
         (tr('Signes et raccourcis', 'Signs and shortcuts'), legend),
         (tr('Mises à jour', 'Updates'), () => showUpdates(context, st)),
+        (tr('Nouveautés', 'What’s new'), () => showNews(context, news.take(3).toList())),
         (isFrench ? 'English' : 'Français', () => st.setLanguage(!isFrench)),
         (tr('Retour à l’accueil', 'Back to start'), () async => await canLeave(context, st) ? st.close() : null),
       ]);
@@ -264,7 +269,7 @@ class WorkspaceState extends State<Workspace> {
           if (st.status == SaveStatus.failed || st.changedOutside) SaveGuard(st, saveCopy),
           Expanded(child: Row(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
           if (!_wide) ...[
-            SidePanel(key: panel, state: st, frame: options, searchFocus: searchFocus, menu: _menu(), sites: _sites),
+            SidePanel(key: panel, state: st, frame: options, searchFocus: searchFocus, menu: _menu(), onExport: export, sites: _sites),
             const CustomPaint(size: Size(2, double.infinity), painter: _Seam()),
           ],
           Expanded(
@@ -314,7 +319,7 @@ class WorkspaceState extends State<Workspace> {
                             margin: const EdgeInsets.only(left: 6),
                             padding: const EdgeInsets.symmetric(horizontal: 5),
                             decoration: BoxDecoration(color: C.red, borderRadius: BorderRadius.circular(8)),
-                            child: Text('$issues', style: const TextStyle(color: C.deep, fontSize: 12, fontWeight: FontWeight.w800)))
+                            child: Text('$issues', style: TextStyle(color: C.deep, fontSize: 12, fontWeight: FontWeight.w800)))
                     ]))));
         // Trop étroit pour les onglets : une seule liste, qui nomme la vue ouverte.
         final views = DecoratedBox(
@@ -382,7 +387,7 @@ class _Seam extends CustomPainter {
   void paint(Canvas c, Size s) {
     c.drawRect(Offset.zero & s, Paint()..color = C.deep);
     for (var y = 0.0; y < s.height; y += 11) {
-      c.drawLine(Offset(1, y), Offset(1, y + 6), Paint()..color = const Color(0x55F3EFE4)..strokeWidth = 2);
+      c.drawLine(Offset(1, y), Offset(1, y + 6), Paint()..color = C.veil(0.33)..strokeWidth = 2);
     }
   }
 
@@ -397,12 +402,12 @@ class ThreadBar extends StatelessWidget {
   @override
   Widget build(BuildContext context) => Container(
       height: 78,
-      decoration: const BoxDecoration(color: C.deep, border: Border(top: BorderSide(color: C.red, width: 2))),
+      decoration: BoxDecoration(color: C.deep, border: Border(top: BorderSide(color: C.red, width: 2))),
       child: ListView.separated(
           scrollDirection: Axis.horizontal,
           padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 10),
           itemCount: st.threadPath.length,
-          separatorBuilder: (_, __) => const Center(child: SizedBox(width: 20, child: Divider(color: C.red, thickness: 2))),
+          separatorBuilder: (_, __) => Center(child: SizedBox(width: 20, child: Divider(color: C.red, thickness: 2))),
           itemBuilder: (_, i) {
             final p = st.threadPath[i];
             return ConstrainedBox(
@@ -431,7 +436,7 @@ class SaveGuard extends StatelessWidget {
         child: Container(
             width: double.infinity,
             padding: const EdgeInsets.fromLTRB(20, 8, 12, 8),
-            decoration: failed ? null : const BoxDecoration(border: Border(bottom: BorderSide(color: C.red, width: 2))),
+            decoration: failed ? null : BoxDecoration(border: Border(bottom: BorderSide(color: C.red, width: 2))),
             child: Wrap(spacing: 10, runSpacing: 8, crossAxisAlignment: WrapCrossAlignment.center, children: [
               Text(
                   failed

@@ -96,7 +96,7 @@ class WheelScene extends Scene {
     c.scale(cam.sx);
     c.translate(-cam.center.dx, -cam.center.dy);
     c.drawCircle(const Offset(6, 12), _outer(depth) * .995,
-        Paint()..color = const Color(0x44041413)..maskFilter = const MaskFilter.blur(BlurStyle.normal, 18));
+        Paint()..color = C.shade(0.27)..maskFilter = const MaskFilter.blur(BlurStyle.normal, 18));
     final show = m.morph; // la roue s'ouvre
     for (final x in _slices) {
       final (a0, w0) = _angles(x);
@@ -112,7 +112,7 @@ class WheelScene extends Scene {
         ..strokeWidth = 1.4
         ..color = C.cloth;
       if (p == null) {
-        c.drawPath(shape, Paint()..color = const Color(0x12F3EFE4));
+        c.drawPath(shape, Paint()..color = C.veil(0.071));
         c.drawPath(shape, edge);
         continue;
       }
@@ -121,9 +121,10 @@ class WheelScene extends Scene {
       // Le ton alterne d'une génération à l'autre, les femmes un peu plus claires.
       final tint = Color.lerp(base, C.wool, (x.gen.isEven ? .30 : .16) + (p.isFemale ? .14 : 0))!;
       final fill = red ? C.red : (p == m.hovered ? C.wool : tint);
-      c.drawPath(shape, Paint()..color = m.faded(p) ? Color.lerp(fill, C.cloth, .72)! : fill);
+      final shown = m.faded(p) ? Color.lerp(fill, C.cloth, .72)! : fill;
+      c.drawPath(shape, Paint()..color = shown);
       c.drawPath(shape, edge);
-      if (show == 1) _text(c, p, x, a + w / 2, w, r0, r1, cam.sx, m.export);
+      if (show == 1) _text(c, p, x, a + w / 2, w, r0, r1, cam.sx, m.export, C.on(shown));
     }
     final sel = m.state.selected == m.state.root;
     c.drawCircle(Offset.zero, _hub - 2, Paint()..color = sel ? C.red : C.wool);
@@ -140,7 +141,7 @@ class WheelScene extends Scene {
         maxLines: 4,
         ellipsis: '…',
         text: TextSpan(children: [
-          TextSpan(text: m.state.root.name, style: cardStyle.copyWith(fontSize: 15, fontWeight: FontWeight.w800)),
+          TextSpan(text: m.state.root.name, style: cardStyle.copyWith(fontSize: 15, fontWeight: FontWeight.w800, color: sel ? C.deep : null)),
           TextSpan(text: '\n${m.state.root.span}', style: cardDim.copyWith(color: sel ? C.deep : null))
         ]))
       ..layout(maxWidth: _hub * 1.55);
@@ -148,7 +149,7 @@ class WheelScene extends Scene {
     c.restore();
   }
 
-  void _text(Canvas c, Person p, _Slice x, double mid, double w, double r0, double r1, double scale, bool export) {
+  void _text(Canvas c, Person p, _Slice x, double mid, double w, double r0, double r1, double scale, bool export, Color ink) {
     final radial = x.gen > 3;
     final r = (r0 + r1) / 2;
     final high = radial ? w * r0 : r1 - r0;
@@ -156,7 +157,7 @@ class WheelScene extends Scene {
     // Un texte droit dans un anneau : la corde compte autant que l'arc.
     final room = radial ? r1 - r0 - 10 : min(w * r * .94 - 8, 2 * sqrt(max(0, r1 * r1 - pow(r + size, 2))) - 4);
     if (size * scale < (export ? 2 : 5.5)) return;
-    final st = cardStyle.copyWith(fontSize: size, color: C.deep);
+    final st = cardStyle.copyWith(fontSize: size, color: ink);
     final two = high > size * 2.5;
     final name = layoutName(p, st, room.floorToDouble());
     final years = two ? layoutText(p.span, st.copyWith(fontSize: size * .86, fontWeight: FontWeight.w400), maxWidth: room.floorToDouble()) : null;
@@ -323,7 +324,7 @@ class RelationScene extends Scene {
           Rect.fromCenter(center: Offset.zero, width: r * 2.44, height: r * 2),
           Paint()
             ..style = PaintingStyle.stroke
-            ..color = const Color(0x16F3EFE4));
+            ..color = C.veil(0.086));
     }
     final path = m.state.threadPath;
     Path curve(Offset x, Offset y) {

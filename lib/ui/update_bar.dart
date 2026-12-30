@@ -22,7 +22,7 @@ class UpdateBar extends StatelessWidget {
             child: Container(
                 width: double.infinity,
                 padding: const EdgeInsets.fromLTRB(20, 8, 12, 8),
-                decoration: const BoxDecoration(border: Border(top: BorderSide(color: C.line))),
+                decoration: BoxDecoration(border: Border(top: BorderSide(color: C.line))),
                 child: Wrap(spacing: 10, runSpacing: 8, crossAxisAlignment: WrapCrossAlignment.center, children: [
                   Text(
                       switch (u.step) {

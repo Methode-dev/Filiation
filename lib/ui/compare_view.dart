@@ -162,7 +162,7 @@ class CompareViewState extends State<CompareView> {
     return ListView.builder(
         key: ValueKey(tab),
         itemCount: rows.length,
-        itemBuilder: (_, i) => Container(decoration: const BoxDecoration(border: Border(bottom: BorderSide(color: C.line))), padding: const EdgeInsets.symmetric(vertical: 9), child: rows[i]()));
+        itemBuilder: (_, i) => Container(decoration: BoxDecoration(border: Border(bottom: BorderSide(color: C.line))), padding: const EdgeInsets.symmetric(vertical: 9), child: rows[i]()));
   }
 
   Widget _tick(bool v, ValueChanged<bool> set, List<Widget> body) => Semantics(

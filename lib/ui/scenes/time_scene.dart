@@ -93,7 +93,7 @@ class TimeScene extends Scene {
     for (final y in ticks) {
       final x = cam.toScreen(Offset(y.toDouble(), 0), s).dx;
       c.drawLine(Offset(x, 98), Offset(x, s.height),
-          Paint()..color = y % 100 == 0 ? const Color(0x30F3EFE4) : const Color(0x14F3EFE4));
+          Paint()..color = y % 100 == 0 ? C.veil(0.19) : C.veil(0.078));
     }
     final path = m.state.threadPath, on = path.toSet();
     final thick = (cam.sy * .52).clamp(1.6, 13.0);

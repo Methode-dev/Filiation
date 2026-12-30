@@ -11,6 +11,7 @@ import 'package:flutter/material.dart';
 
 import '../i18n.dart';
 import '../model/tree.dart';
+import 'look.dart';
 import 'state.dart';
 import 'theme.dart';
 
@@ -202,7 +203,7 @@ class InkTree {
   Color _ink(Person p) {
     if (o.palette != 4) return pal.ink;
     final l = st.lineOf[p];
-    return l == null ? pal.ink : Color.lerp(C.lines[l % C.lines.length], Colors.black, .22)!;
+    return l == null ? pal.ink : Color.lerp(builtInLooks.first.lines[l % 6], Colors.black, .22)!;
   }
 
   /// Un coup de pinceau : épaisseur variable, bords irréguliers, encre qui boit.
@@ -550,7 +551,7 @@ class FrameViewState extends State<FrameView> {
 
   @override
   Widget build(BuildContext context) => ColoredBox(
-      color: const Color(0xFF23413E),
+      color: C.cloth,
       child: _sheet == null
           ? const SizedBox.expand()
           : Semantics(
@@ -570,7 +571,7 @@ class _FramePainter extends CustomPainter {
         Offset.zero & s,
         Paint()
           ..shader = ui.Gradient.radial(Offset(s.width * .4, s.height * .2), s.longestSide * .9,
-              const [Color(0xFF45685F), Color(0xFF2B4B46), Color(0xFF14302D)], const [0, .5, 1]));
+              [for (final t in C.look.dark ? const [.24, .13, .02] : const [-.3, .08, .2]) Color.lerp(C.cloth, C.look.dark || t < 0 ? Colors.white : Colors.black, t.abs())!], const [0, .5, 1]));
     final area = Rect.fromLTRB(36, 78, s.width - 36, s.height - 40);
     if (area.width < 50 || area.height < 50) return;
     final ratio = sheet.width / sheet.height;

@@ -1,5 +1,14 @@
 import 'dart:io';
+import 'dart:math';
 
+import 'package:filiation/news.dart';
+import 'package:filiation/ui/scenes/scene.dart';
+import 'package:filiation/ui/scenes/map_scene.dart';
+import 'package:filiation/model/search.dart';
+import 'package:filiation/ui/frame.dart';
+import 'package:filiation/ui/look.dart';
+import 'package:filiation/ui/settings.dart';
+import 'package:filiation/ui/theme.dart';
 import 'package:filiation/i18n.dart';
 import 'package:filiation/gedcom/node.dart';
 import 'package:filiation/model/tree.dart';
@@ -388,5 +397,118 @@ void main() {
       await screens.shoot(t, 'maj-${step.name}');
     }
     expect(find.text('Redémarrer maintenant'), findsNothing);
+  });
+
+  testWidgets('thèmes : choix, application immédiate', (t) async {
+    final st = await screens.start(t, const Size(1280, 860));
+    final c = t.element(find.byType(Workspace));
+    showThemes(c, st);
+    await screens.settle(t);
+    for (final l in builtInLooks.skip(1)) {
+      await t.tap(find.text(lookName(l)));
+      await screens.settle(t);
+      expect(C.look, l);
+      await screens.shoot(t, 'theme-${l.id}');
+    }
+    Navigator.of(c, rootNavigator: true).pop();
+    for (final l in builtInLooks) {
+      st.setLook(l);
+      for (final v in [ViewKind.thread, ViewKind.up, ViewKind.wheel, ViewKind.time, ViewKind.map, ViewKind.checks]) {
+        st.show(v);
+        st.select(v == ViewKind.thread || v == ViewKind.up ? st.root.father!.father : null);
+        await screens.settle(t);
+        await screens.shoot(t, 'theme-${l.id}-${v.name}');
+      }
+    }
+    st.setLook(builtInLooks.first);
+  });
+
+  testWidgets('cadre : le bouton ouvre l’export de l’image encadrée', (t) async {
+    final st = await screens.start(t, const Size(1280, 860));
+    st.show(ViewKind.frame);
+    await screens.settle(t);
+    await screens.shoot(t, 'cadre-panneau');
+    await t.tap(find.text('Exporter l’image'));
+    await screens.settle(t);
+    await screens.shoot(t, 'cadre-export');
+    expect(find.text('La vue Cadre, en grand'), findsOneWidget);
+    expect(find.text('Avec le cadre dessiné'), findsOneWidget);
+    expect(find.text('PNG'), findsOneWidget);
+    final image = await t.runAsync(() => t.state<FrameViewState>(find.byType(FrameView, skipOffstage: false)).render(1200, framed: true));
+    expect(max(image!.width, image.height), 1200);
+    image.dispose();
+  });
+
+  testWidgets('un document se retire de la fiche, et revient', (t) async {
+    final dir = Directory.systemTemp.createTempSync('filiation doc ');
+    addTearDown(() => dir.deleteSync(recursive: true));
+    final st = await screens.start(t, const Size(1280, 860));
+    await t.runAsync(() async {
+      final pdf = File('${dir.path}/acte.pdf')..writeAsStringSync('%PDF');
+      await st.saveAs('${dir.path}/arbre.ged');
+      await st.addMedia(st.root.id, [pdf.path]);
+    });
+    st.select(st.root);
+    await screens.settle(t);
+    await t.ensureVisible(find.byIcon(Icons.description_outlined));
+    await screens.settle(t);
+    await t.tap(find.byIcon(Icons.description_outlined));
+    await screens.settle(t);
+    await screens.shoot(t, 'document');
+    await t.tap(find.text('Retirer de la fiche'));
+    await screens.settle(t);
+    expect(st.root.media, isEmpty);
+    expect(File('${dir.path}/arbre - médias/acte.pdf').existsSync(), isTrue);
+    await t.tap(find.text('Annuler'));
+    await screens.settle(t);
+    expect(st.root.media.length, 1);
+    final c = t.element(find.byType(Workspace));
+    showMediaPlaces(c, st);
+    await screens.settle(t);
+    await screens.shoot(t, 'medias');
+    expect(find.textContaining('1 fichier retrouvé, 0 introuvable'), findsOneWidget);
+    Navigator.of(c, rootNavigator: true).pop();
+    showNews(c, news.take(1).toList());
+    await screens.settle(t);
+    await screens.shoot(t, 'nouveautes');
+    await t.runAsync(st.flush);
+  });
+
+  testWidgets('carte : les boutons comptent les personnes du filtre', (t) async {
+    final st = await screens.start(t, const Size(1280, 860));
+    st.show(ViewKind.map);
+    await screens.settle(t);
+    final scene = t.state<SceneViewState>(find.byType(SceneView)).scene as MapScene;
+    final all = {for (final (x, who) in scene.counted) x: who.length};
+    expect(all.values.every((n) => n > 0), isTrue);
+    st.filter = PeopleFilter()..job = 'pêcheur';
+    st.applyFilter();
+    await screens.settle(t);
+    await screens.shoot(t, 'carte-filtre');
+    final fishers = st.tree.persons.values.where((p) => p.occupations.contains('Pêcheur')).toSet();
+    expect(st.matching, fishers);
+    for (final (x, who) in scene.counted) {
+      expect(who.toSet(), x.people.keys.toSet().intersection(fishers), reason: x.name);
+    }
+    expect(scene.counted.where((x) => x.$2.isEmpty), isNotEmpty);
+    expect(scene.counted.first.$2.length, lessThan(all[scene.counted.first.$1]!));
+
+    // Un clic garde le filtre et la taille des autres ; un clic à côté y revient.
+    final view = t.state<SceneViewState>(find.byType(SceneView));
+    final box = t.getRect(find.byType(SceneView)), before = [for (final x in scene.counted) x.$2.length];
+    final (site, who) = scene.counted.first;
+    await t.tapAt(box.topLeft + view.cam.toScreen(site.at, box.size));
+    await screens.settle(t);
+    await screens.shoot(t, 'carte-filtre-lieu');
+    expect(st.highlight, isNotEmpty);
+    expect(fishers.containsAll(st.highlight), isTrue);
+    expect(st.highlight.length, lessThanOrEqualTo(who.length));
+    expect([for (final x in scene.counted) x.$2.length], before);
+    await t.tapAt(box.bottomLeft + const Offset(60, -120));
+    await screens.settle(t);
+    expect(st.highlight, fishers);
+    st.clearFilter();
+    await screens.settle(t);
+    expect({for (final (x, who) in scene.counted) x: who.length}, all);
   });
 }

@@ -3,6 +3,7 @@ import 'package:path/path.dart' as p;
 
 import '../i18n.dart';
 import 'scenes/scene.dart';
+import 'settings.dart';
 import 'state.dart';
 import 'theme.dart';
 import 'update_bar.dart';
@@ -50,6 +51,7 @@ class Home extends StatelessWidget {
                           const SizedBox(height: 10),
                           Wrap(spacing: 8, children: [
                             Btn(label: isFrench ? 'English' : 'Français', onTap: () => st.setLanguage(!isFrench)),
+                            Btn(label: tr('Thème', 'Theme'), onTap: () => showThemes(context, st)),
                             Btn(label: tr('Mises à jour', 'Updates'), onTap: () => showUpdates(context, st)),
                           ]),
                         ]))))));

@@ -9,6 +9,7 @@ import '../model/kinship.dart';
 import '../model/tree.dart';
 import 'event_picker.dart';
 import 'forms.dart';
+import 'settings.dart';
 import 'state.dart';
 import 'theme.dart';
 
@@ -40,8 +41,9 @@ class PersonRow extends StatelessWidget {
 /// Texte dont les adresses web s'ouvrent dans le navigateur.
 class Linked extends StatelessWidget {
   final String text;
-  final TextStyle style;
-  const Linked(this.text, {super.key, this.style = small});
+  final TextStyle? _style;
+  const Linked(this.text, {super.key, TextStyle? style}) : _style = style;
+  TextStyle get style => _style ?? small;
   static final _url = RegExp(r'https?://[^\s,;)]+');
   @override
   Widget build(BuildContext context) {
@@ -85,12 +87,12 @@ class PersonCard extends StatelessWidget {
       Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
         Expanded(
             child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-          Text(st.kinship.relation(p), style: const TextStyle(color: C.redSoft, fontWeight: FontWeight.w600, height: 1.3)),
+          Text(st.kinship.relation(p), style: TextStyle(color: C.redSoft, fontWeight: FontWeight.w600, height: 1.3)),
           const SizedBox(height: 5),
           SelectableText(p.name, style: h2),
           Padding(
               padding: const EdgeInsets.only(top: 5),
-              child: Text([if (p.vitals.isNotEmpty) p.vitals, if (sosa != null) 'Sosa $sosa'].join('   '), style: const TextStyle(color: C.dim))),
+              child: Text([if (p.vitals.isNotEmpty) p.vitals, if (sosa != null) 'Sosa $sosa'].join('   '), style: TextStyle(color: C.dim))),
           for (final n in p.otherNames) Text(tr('ou $n', 'or $n'), style: small),
         ])),
         if (portrait != null)
@@ -223,7 +225,7 @@ class _Mark extends StatelessWidget {
   Widget build(BuildContext context) => SizedBox(
       width: 34,
       child: symbol == null
-          ? const Padding(padding: EdgeInsets.only(top: 7, left: 4), child: SizedBox(width: 5, height: 5, child: DecoratedBox(decoration: BoxDecoration(color: C.dim, shape: BoxShape.circle))))
+          ? Padding(padding: EdgeInsets.only(top: 7, left: 4), child: SizedBox(width: 5, height: 5, child: DecoratedBox(decoration: BoxDecoration(color: C.dim, shape: BoxShape.circle))))
           : Text(symbol!,
               semanticsLabel: label,
               style: TextStyle(fontSize: 17, height: 1.25, fontWeight: FontWeight.w800, color: soft ? C.dim : C.redSoft)));
@@ -242,7 +244,7 @@ class _Derived extends StatelessWidget {
         _Mark(symbol, label, soft: true),
         Expanded(
             child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-          Text('$label${isFrench ? ' ' : ''}: $text', style: const TextStyle(color: C.dim, fontWeight: FontWeight.w600)),
+          Text('$label${isFrench ? ' ' : ''}: $text', style: TextStyle(color: C.dim, fontWeight: FontWeight.w600)),
           if (detail.isNotEmpty) Text(detail, style: small)
         ])),
         if (age != null) Text(age!, style: small),
@@ -273,13 +275,13 @@ class EventRow extends StatelessWidget {
               child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
             Text(what.isEmpty ? e.label : e.tag == 'OCCU' ? what : '${e.label} $what', style: strong),
             if (e.date != null) Text(e.date!.label),
-            if (e.place != null) Text(e.place!, style: const TextStyle(color: C.dim)),
+            if (e.place != null) Text(e.place!, style: TextStyle(color: C.dim)),
             if (e.note != null) Padding(padding: const EdgeInsets.only(top: 2), child: Text(e.note!, style: small)),
             for (final c in e.citations)
               Padding(
                   padding: const EdgeInsets.only(top: 3),
                   child: Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                    const Padding(padding: EdgeInsets.only(top: 2, right: 5), child: Icon(Icons.menu_book, size: 13, color: C.dim)),
+                    Padding(padding: EdgeInsets.only(top: 2, right: 5), child: Icon(Icons.menu_book, size: 13, color: C.dim)),
                     Expanded(child: Linked(citationText(state.tree, c)))
                   ])),
           ])),
@@ -369,7 +371,7 @@ class MenuBtn extends StatelessWidget {
                 position: RelativeRect.fromLTRB(o.dx, o.dy, MediaQuery.sizeOf(context).width - o.dx, 0),
                 items: [
                   for (var i = 0; i < items.length; i++)
-                    PopupMenuItem(value: i, height: 40, child: Text(items[i].$1, style: const TextStyle(color: C.deep, fontWeight: FontWeight.w600)))
+                    PopupMenuItem(value: i, height: 40, child: Text(items[i].$1, style: TextStyle(color: C.deep, fontWeight: FontWeight.w600)))
                 ]);
             if (i != null) items[i].$2();
           }));
@@ -432,28 +434,45 @@ class MediaGrid extends StatelessWidget {
 
 Future<void> showMedia(BuildContext context, AppState st, Media m) async {
   final f = st.mediaPath(m);
-  void remove() => st.edit(tr('Média retiré', 'Media removed'), (e) => e.rec(m.ownerId).children.removeAt(m.index));
-  if (f != null && !m.isImage) {
-    await launchUrl(Uri.file(f));
-    return;
+  final bar = ScaffoldMessenger.of(context);
+  void remove() {
+    st.edit(tr('Média retiré', 'Media removed'), (e) => e.rec(m.ownerId).children.removeAt(m.index));
+    bar
+      ..clearSnackBars()
+      ..showSnackBar(SnackBar(
+          content: Text(tr('« ${m.label} » est retiré de la fiche. Le fichier reste sur le disque.', '“${m.label}” is removed from the record. The file stays on disk.')),
+          action: SnackBarAction(label: tr('Annuler', 'Undo'), onPressed: st.undo)));
   }
   await showDialog<void>(
       context: context,
-      barrierColor: const Color(0xE6051514),
+      barrierColor: f != null && m.isImage ? C.deep.withValues(alpha: .94) : null,
       builder: (ctx) => Dialog(
-          backgroundColor: Colors.transparent,
+          backgroundColor: f != null && m.isImage ? Colors.transparent : null,
           insetPadding: const EdgeInsets.all(28),
-          child: Column(mainAxisSize: MainAxisSize.min, children: [
-            if (f != null)
+          child: Padding(
+              padding: f != null && m.isImage ? EdgeInsets.zero : const EdgeInsets.all(26),
+              child: Column(mainAxisSize: MainAxisSize.min, children: [
+            if (f != null && !m.isImage)
+              Icon(Icons.description_outlined, size: 72, color: C.dim)
+            else if (f != null)
               Flexible(child: InteractiveViewer(maxScale: 8, child: Image.file(File(f), semanticLabel: m.label)))
             else
-              Text(tr('Le fichier « ${m.file} » est introuvable. Placez-le à côté de votre arbre pour le revoir ici.',
-                  '“${m.file}” was not found. Put it next to your tree to see it here.')),
+              Text(tr('Le fichier « ${m.file} » est introuvable. S’il a changé de disque ou de dossier, indiquez le nouvel emplacement.',
+                  '“${m.file}” was not found. If it moved to another disk or folder, choose the new location.')),
             const SizedBox(height: 14),
+            if (f == null || !m.isImage) Padding(padding: const EdgeInsets.only(bottom: 18), child: Text(m.label, style: strong, textAlign: TextAlign.center)),
             Wrap(spacing: 8, runSpacing: 8, crossAxisAlignment: WrapCrossAlignment.center, children: [
-              Text(m.label, style: strong),
+              if (f != null && m.isImage) Text(m.label, style: strong),
               if (f != null) Btn(label: tr('Ouvrir le fichier', 'Open file'), onTap: () => launchUrl(Uri.file(f))),
-              if (f != null && st.portrait(st.tree.persons[m.ownerId] ?? st.root) != f && st.tree.persons[m.ownerId] != null)
+              if (f == null && st.path != null)
+                Btn(
+                    icon: Icons.drive_file_move_outline,
+                    label: tr('Emplacement des médias', 'Media location'),
+                    onTap: () {
+                      Navigator.pop(ctx);
+                      showMediaPlaces(context, st);
+                    }),
+              if (f != null && m.isImage && st.portrait(st.tree.persons[m.ownerId] ?? st.root) != f && st.tree.persons[m.ownerId] != null)
                 Btn(
                     label: tr('Prendre comme portrait', 'Use as portrait'),
                     onTap: () {
@@ -465,7 +484,7 @@ Future<void> showMedia(BuildContext context, AppState st, Media m) async {
                       Navigator.pop(ctx);
                     }),
               Btn(
-                  label: tr('Retirer de la fiche', 'Remove from person'),
+                  label: tr('Retirer de la fiche', 'Remove from record'),
                   danger: true,
                   onTap: () {
                     remove();
@@ -473,7 +492,7 @@ Future<void> showMedia(BuildContext context, AppState st, Media m) async {
                   }),
               Btn(label: tr('Fermer', 'Close'), onTap: () => Navigator.pop(ctx)),
             ]),
-          ])));
+          ]))));
 }
 
 // ------------------------------------------------------------ pistes en ligne

@@ -135,7 +135,7 @@ class _ChecksViewState extends State<ChecksView> {
                   itemBuilder: (_, k) {
                     final i = sorted[k], done = accepted.contains(i.key);
                     return Container(
-                        decoration: const BoxDecoration(border: Border(bottom: BorderSide(color: C.line))),
+                        decoration: BoxDecoration(border: Border(bottom: BorderSide(color: C.line))),
                         padding: const EdgeInsets.symmetric(vertical: 9),
                         child: Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
                           Semantics(

@@ -9,11 +9,14 @@ import 'package:path_provider/path_provider.dart';
 
 import 'i18n.dart';
 import 'install.dart';
+import 'news.dart';
 import 'ui/home.dart';
 import 'ui/scenes/scene.dart';
+import 'ui/settings.dart';
 import 'ui/state.dart';
 import 'ui/theme.dart';
 import 'ui/update_bar.dart';
+import 'update.dart';
 import 'ui/workspace.dart';
 
 Future<void> main(List<String> args) async {
@@ -36,7 +39,10 @@ Future<void> main(List<String> args) async {
       // L'accueil s'affiche : le fichier peut être rouvert à la main.
     }
   }
-  runApp(FiliationApp(state));
+  final seen = state.prefs.data['version'] as String?;
+  final fresh = newsSince(seen, known: state.prefs.data.isNotEmpty);
+  if (seen != appVersion) state.prefs.set('version', appVersion);
+  runApp(FiliationApp(state, news: fresh));
   unawaited(state.updater.place?.cleanUp());
   if (state.checksUpdates || args.contains(failedFlag)) {
     unawaited(state.updater.check().then((found) => found == true && args.contains(failedFlag) ? state.updater.failed() : null));
@@ -45,7 +51,10 @@ Future<void> main(List<String> args) async {
 
 class FiliationApp extends StatefulWidget {
   final AppState state;
-  const FiliationApp(this.state, {super.key});
+
+  /// Montrées une fois, au premier démarrage d'une nouvelle version.
+  final List<(String, List<(String, String)>)> news;
+  const FiliationApp(this.state, {super.key, this.news = const []});
   @override
   State<FiliationApp> createState() => _FiliationAppState();
 }
@@ -57,6 +66,12 @@ class _FiliationAppState extends State<FiliationApp> {
   @override
   void initState() {
     super.initState();
+    if (widget.news.isNotEmpty) {
+      WidgetsBinding.instance.addPostFrameCallback((_) {
+        final c = _nav.currentContext;
+        if (c != null) showNews(c, widget.news);
+      });
+    }
     _life = AppLifecycleListener(onResume: widget.state.checkDisk, onShow: widget.state.checkDisk, onExitRequested: () async {
       final c = _nav.currentContext;
       if (c != null && !await canLeave(c, widget.state)) return AppExitResponse.cancel;

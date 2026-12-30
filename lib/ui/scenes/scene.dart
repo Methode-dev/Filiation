@@ -12,6 +12,7 @@ import 'package:flutter/services.dart';
 import '../../i18n.dart';
 import '../../model/tree.dart';
 import '../state.dart';
+import '../look.dart';
 import '../theme.dart';
 
 class Camera {
@@ -98,16 +99,24 @@ TextPainter layoutText(String t, TextStyle style, {double maxWidth = 400}) {
         ..layout(maxWidth: maxWidth));
 }
 
-const _base = TextStyle(fontFamily: 'Bricolage', color: C.wool, fontSize: 13, height: 1.2);
-final labelStyle = _base.copyWith(fontWeight: FontWeight.w600, shadows: const [
-  Shadow(color: C.cloth, blurRadius: 3),
-  Shadow(color: C.cloth, blurRadius: 6),
-  Shadow(color: C.cloth, blurRadius: 6)
-]);
-final chipStyle = _base.copyWith(fontWeight: FontWeight.w600, color: C.deep);
-final cardStyle = _base.copyWith(fontWeight: FontWeight.w600, color: C.cloth, fontSize: 13.5);
-final cardDim = _base.copyWith(color: C.inkDim, fontSize: 12);
-final axisStyle = _base.copyWith(color: C.dim, fontWeight: FontWeight.w600);
+/// Styles du dessin, refaits quand le thème change.
+class _Styles {
+  final Look look = C.look;
+  static const _base = TextStyle(fontFamily: 'Bricolage', fontSize: 13, height: 1.2, fontWeight: FontWeight.w600);
+  late final label = _base.copyWith(color: C.wool, shadows: [for (final b in const [3.0, 6.0, 6.0]) Shadow(color: C.cloth, blurRadius: b)]);
+  late final chip = _base.copyWith(color: C.deep);
+  late final card = _base.copyWith(color: C.cloth, fontSize: 13.5);
+  late final cardDim = _base.copyWith(color: C.inkDim, fontSize: 12, fontWeight: FontWeight.w400);
+  late final axis = _base.copyWith(color: C.dim);
+}
+
+_Styles? _cached;
+_Styles get _styles => identical(_cached?.look, C.look) ? _cached! : _cached = _Styles();
+TextStyle get labelStyle => _styles.label;
+TextStyle get chipStyle => _styles.chip;
+TextStyle get cardStyle => _styles.card;
+TextStyle get cardDim => _styles.cardDim;
+TextStyle get axisStyle => _styles.axis;
 
 /// Pose les étiquettes sans chevauchement, les premières servies d'abord.
 class Labels {
@@ -146,7 +155,7 @@ void drawWool(Canvas c, Path path, Color color, double w, {double alpha = 1, boo
         path.shift(Offset(w * .18, w * .38)),
         stroke
           ..strokeWidth = w
-          ..color = const Color(0xFF041413).withValues(alpha: .5 * alpha));
+          ..color = C.shade(.5 * alpha));
   }
   c.drawPath(
       path,
@@ -175,7 +184,7 @@ void drawWool(Canvas c, Path path, Color color, double w, {double alpha = 1, boo
       dark,
       Paint()
         ..strokeWidth = max(.7, w * .13)
-        ..color = const Color(0xFF041413).withValues(alpha: .42 * alpha));
+        ..color = C.shade(.42 * alpha));
   c.drawPoints(
       ui.PointMode.lines,
       light,
@@ -210,8 +219,8 @@ void drawRedThread(Canvas c, List<Path> parts, double t, double w) {
     ..cubicTo(48, 1.6, 26, 3, 10, 3.4)
     ..lineTo(-4, 3.4)
     ..close();
-  c.drawPath(needle.shift(const Offset(2, 4)), Paint()..color = const Color(0x77041413));
-  c.drawPath(needle, Paint()..color = const Color(0xFFE9ECEB));
+  c.drawPath(needle.shift(const Offset(2, 4)), Paint()..color = C.shade(0.47));
+  c.drawPath(needle, Paint()..color = C.look.dark ? const Color(0xFFE9ECEB) : const Color(0xFF5C6664));
   c.drawLine(
       const Offset(0, 0),
       const Offset(9, 0),
@@ -243,8 +252,8 @@ void drawButton(Canvas c, Offset o, double r, Person p, Color color, {double alp
       Paint()
         ..style = PaintingStyle.stroke
         ..strokeWidth = r * .12
-        ..color = const Color(0x44041413));
-  final hole = Paint()..color = const Color(0xCC092422);
+        ..color = C.shade(0.27));
+  final hole = Paint()..color = C.deep.withValues(alpha: 0.8);
   c.drawCircle(o - Offset(r * .26, 0), r * .13, hole);
   c.drawCircle(o + Offset(r * .26, 0), r * .13, hole);
 }
@@ -275,20 +284,20 @@ Future<void> prepareCloth() async {
 void paintCloth(Canvas c, Size s) {
   final r = Offset.zero & s;
   c.drawRect(r, Paint()..color = C.cloth);
-  if (_twill != null) {
+  if (_twill != null && C.look.texture) {
     final m = Matrix4.diagonal3Values(.5, .5, 1).storage;
     c.drawRect(
         r,
         Paint()
           ..blendMode = BlendMode.softLight
-          ..color = const Color(0x73000000)
+          ..color = Color(C.look.dark ? 0x73000000 : 0x40000000)
           ..shader = ImageShader(_twill!, TileMode.repeated, TileMode.repeated, m));
   }
   c.drawRect(
       r,
       Paint()
         ..shader = ui.Gradient.radial(r.center, s.longestSide * .72,
-            const [Color(0x1C6FA598), Color(0x00000000), Color(0x59031210)], const [0, .5, 1]));
+            [C.look.texture ? C.other.withValues(alpha: .1) : Colors.transparent, Colors.transparent, C.look.texture ? C.shade(.35) : Colors.transparent], const [0, .5, 1]));
 }
 
 // ----------------------------------------------------------------- le widget

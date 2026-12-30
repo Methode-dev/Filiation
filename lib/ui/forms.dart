@@ -124,9 +124,9 @@ class OptionList extends StatelessWidget {
                       builder: (ctx) => InkWell(
                           onTap: () => onPick(options[i]),
                           child: Container(
-                              color: AutocompleteHighlightedOption.of(ctx) == i ? const Color(0x220D2F2D) : null,
+                              color: AutocompleteHighlightedOption.of(ctx) == i ? C.deep.withValues(alpha: .13) : null,
                               padding: const EdgeInsets.symmetric(horizontal: 9, vertical: 8),
-                              child: Text(options[i], style: const TextStyle(color: C.deep, fontWeight: FontWeight.w600)))))
+                              child: Text(options[i], style: TextStyle(color: C.deep, fontWeight: FontWeight.w600)))))
               ]))));
 }
 
@@ -482,7 +482,7 @@ Future<void> editEvent(BuildContext context, AppState st, Rec owner, Event? even
                     Navigator.pop(ctx);
                     st.edit(tr('Fait supprimé', 'Fact deleted'), (e) => e.rec(owner.id).children.removeAt(event.index));
                   },
-                  child: Text(tr('Supprimer', 'Delete'), style: const TextStyle(color: C.redSoft)))),
+                  child: Text(tr('Supprimer', 'Delete'), style: TextStyle(color: C.redSoft)))),
       ],
       children: [
         if (kind == 'EVEN' || kind == 'FACT') ...[field(type, tr('Intitulé', 'Title')), gapH],

@@ -32,10 +32,12 @@ class _Export extends StatefulWidget {
 const _papers = [('A4', 297.0, 3508), ('A3', 420.0, 4961), ('A2', 594.0, 7016)];
 
 class _ExportState extends State<_Export> {
-  Object kind = ReportKind.ahnentafel; // ReportKind, 'view' ou 'gedcom'
+  // ReportKind, 'view' ou 'gedcom'. Le cadre s'exporte avant tout en image.
+  late Object kind = st.view == ViewKind.frame && widget.view != null ? 'view' : ReportKind.ahnentafel;
   final o = ReportOptions();
   int paper = 1;
-  bool framed = false, busy = false;
+  late bool framed = st.view == ViewKind.frame;
+  bool busy = false;
   String gedcom = 'all';
   String? message;
   AppState get st => widget.st;
@@ -136,6 +138,7 @@ class _ExportState extends State<_Export> {
         Text(tr('La vue ${st.view.label}, en grand', 'The ${st.view.label} view, full size'), style: h2.copyWith(fontSize: 22)),
         const SizedBox(height: 8),
         Text(tr('L’image contient tout le dessin, à 300 points par pouce.', 'The image holds the whole drawing at 300 dots per inch.')),
+        if (st.view == ViewKind.frame) Text(tr('Sans le cadre dessiné, la feuille est prête à imprimer et à encadrer pour de vrai.', 'Without the drawn frame, the sheet is ready to print and put in a real frame.'), style: small),
         const SizedBox(height: 18),
         Wrap(spacing: 7, runSpacing: 7, children: [
           for (var i = 0; i < _papers.length; i++) Btn(label: _papers[i].$1, on: paper == i, onTap: () => _change(() => paper = i)),

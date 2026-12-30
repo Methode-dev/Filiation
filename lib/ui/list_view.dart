@@ -67,7 +67,7 @@ class _PeopleListState extends State<PeopleList> {
     final st = widget.state, rows = _rows();
     Widget cell(String t, int flex, {bool bold = false}) => Expanded(
         flex: flex,
-        child: Padding(padding: const EdgeInsets.only(right: 10), child: Text(t, style: bold ? strong : const TextStyle(color: C.dim), maxLines: 1, overflow: TextOverflow.ellipsis)));
+        child: Padding(padding: const EdgeInsets.only(right: 10), child: Text(t, style: bold ? strong : TextStyle(color: C.dim), maxLines: 1, overflow: TextOverflow.ellipsis)));
     return Padding(
         padding: const EdgeInsets.fromLTRB(24, 76, 24, 0),
         child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
@@ -77,10 +77,10 @@ class _PeopleListState extends State<PeopleList> {
                 child: TextField(
                     onChanged: (v) => setState(() => query = v),
                     decoration: InputDecoration(
-                        prefixIcon: const Icon(Icons.search, size: 19, color: C.dim),
+                        prefixIcon: Icon(Icons.search, size: 19, color: C.dim),
                         hintText: tr('Nom, lieu, métier, 1780-1820', 'Name, place, job, 1780-1820')))),
             Btn(icon: Icons.tune, label: tr('Filtrer', 'Filter'), on: !st.filter.isEmpty, onTap: widget.onFilter),
-            Text(count(rows.length, tr('personne', 'person'), tr('personnes', 'people')), style: const TextStyle(color: C.dim)),
+            Text(count(rows.length, tr('personne', 'person'), tr('personnes', 'people')), style: TextStyle(color: C.dim)),
           ]),
           const SizedBox(height: 10),
           Padding(

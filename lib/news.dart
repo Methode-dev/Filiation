@@ -1,0 +1,32 @@
+/// Les nouveautés montrées une fois après une mise à jour. Trois à six lignes
+/// par version ; le détail est dans la release GitHub.
+library;
+
+import 'i18n.dart';
+import 'update.dart';
+
+const news = <(String, List<(String, String)>)>[
+  ('0.5.0', [
+    ('Six thèmes, clairs et sombres, dont un à contraste élevé. Vous pouvez aussi créer le vôtre.', 'Six themes, light and dark, including high contrast. You can also make your own.'),
+    ('Les mises à jour s’installent en deux clics et rouvrent votre arbre.', 'Updates install in two clicks and reopen your tree.'),
+    ('Sur la carte, les boutons suivent le filtre : leur taille compte les seules personnes retenues.', 'On the map, buttons follow the filter: their size counts only the matching people.'),
+    ('Dans la vue Cadre, un bouton exporte l’image encadrée.', 'In the Frame view, a button exports the framed picture.'),
+    ('« Emplacement des médias » retrouve vos fichiers après un changement de disque ou d’ordinateur.', '“Media location” finds your files again after a change of disk or computer.'),
+    ('Les documents, comme les PDF, peuvent être retirés d’une fiche.', 'Documents such as PDFs can be removed from a person.'),
+  ]),
+  ('0.4.2', [
+    ('Les statistiques se filtrent, y compris par lignée.', 'Figures can be filtered, including by line.'),
+    ('Les liens de recherche ont leur rubrique sur la fiche, « Chercher en ligne ».', 'Search links have their own section on the card, “Search online”.'),
+  ]),
+  ('0.4.0', [
+    ('Les étapes de vie se choisissent par thème ou par recherche.', 'Life events are picked by topic or by search.'),
+    ('Les anomalies se traitent par lot, avec « Décédé sans date ».', 'Anomalies can be handled in batches, with “Deceased, undated”.'),
+  ]),
+];
+
+/// Versions sorties depuis [seen], la dernière lancée ici. Rien pour une
+/// première installation ; [known] dit que l'application a déjà servi.
+List<(String, List<(String, String)>)> newsSince(String? seen, {required bool known}) =>
+    !known ? const [] : [for (final n in news) if (newer(n.$1, seen ?? '0.4.2') && !newer(n.$1, appVersion)) n];
+
+String newsLine((String, String) l) => tr(l.$1, l.$2);

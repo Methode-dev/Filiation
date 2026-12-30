@@ -1,0 +1,235 @@
+/// Fenêtres de réglage : thèmes, nouveautés, emplacement des médias.
+library;
+
+import 'dart:io';
+
+import 'package:file_selector/file_selector.dart';
+import 'package:flutter/material.dart';
+import 'package:url_launcher/url_launcher.dart';
+
+import '../i18n.dart';
+import '../news.dart';
+import '../update.dart';
+import 'look.dart';
+import 'state.dart';
+import 'theme.dart';
+
+final _json = XTypeGroup(label: 'JSON', extensions: const ['json'], uniformTypeIdentifiers: const ['public.json']);
+
+// -------------------------------------------------------------------- thèmes
+
+Future<void> showThemes(BuildContext context, AppState st) => showDialog<void>(context: context, builder: (_) => _Themes(st));
+
+class _Themes extends StatefulWidget {
+  final AppState st;
+  const _Themes(this.st);
+  @override
+  State<_Themes> createState() => _ThemesState();
+}
+
+class _ThemesState extends State<_Themes> {
+  String? message;
+  AppState get st => widget.st;
+
+  Future<void> _create() async {
+    final loc = await getSaveLocation(suggestedName: tr('mon-theme.json', 'my-theme.json'), acceptedTypeGroups: [_json]);
+    if (loc == null) return;
+    final path = loc.path.toLowerCase().endsWith('.json') ? loc.path : '${loc.path}.json';
+    try {
+      await File(path).writeAsString(C.look.toJson(as: tr('Mon thème', 'My theme')));
+      message = tr('Modèle créé avec les couleurs actuelles : $path. Modifiez-le dans un éditeur de texte, puis importez-le.', 'Template created from the current colours: $path. Edit it in a text editor, then import it.');
+    } on FileSystemException catch (e) {
+      message = tr('Écriture impossible : ${e.message}', 'Could not write: ${e.message}');
+    }
+    if (mounted) setState(() {});
+  }
+
+  Future<void> _import() async {
+    final f = await openFile(acceptedTypeGroups: [_json]);
+    if (f == null) return;
+    try {
+      final l = st.importLook(await File(f.path).readAsString());
+      message = l.fixes.isEmpty
+          ? tr('« ${l.name} » est en place. Tous ses contrastes conviennent.', '“${l.name}” is applied. All its contrasts are fine.')
+          : tr('« ${l.name} » est en place. Pour rester lisible, Filiation a ajusté : ${l.fixes.join(' ; ')}.', '“${l.name}” is applied. To stay readable, Filiation adjusted: ${l.fixes.join('; ')}.');
+    } on FormatException catch (e) {
+      message = e.message;
+    } on FileSystemException catch (e) {
+      message = tr('Lecture impossible : ${e.message}', 'Could not read: ${e.message}');
+    }
+    if (mounted) setState(() {});
+  }
+
+  @override
+  Widget build(BuildContext context) => AlertDialog(
+          title: Text(tr('Thème', 'Theme')),
+          content: SizedBox(
+              width: 560,
+              child: SingleChildScrollView(
+                  child: Column(mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.start, children: [
+                for (final l in st.looks)
+                  Padding(
+                      padding: const EdgeInsets.only(bottom: 4),
+                      child: Semantics(
+                          selected: l.id == C.look.id,
+                          child: RowTap(
+                              on: l.id == C.look.id,
+                              onTap: () => setState(() {
+                                    message = null;
+                                    st.setLook(l);
+                                  }),
+                              child: Row(children: [
+                                _Swatch(l),
+                                const SizedBox(width: 14),
+                                Expanded(child: Text(lookName(l), style: strong)),
+                                if (l.id == C.look.id) Icon(Icons.check, size: 20, color: C.red, semanticLabel: tr('en cours', 'current')),
+                                if (l.custom) ...[
+                                  const SizedBox(width: 8),
+                                  Btn(icon: Icons.close, tip: tr('Retirer ce thème', 'Remove this theme'), onTap: () => setState(() => st.removeLook(l))),
+                                ],
+                              ])))),
+                Section(tr('Votre propre thème', 'Your own theme'),
+                    note: tr('Le modèle est un fichier JSON avec les couleurs du thème choisi et leur mode d’emploi. Une couleur trop peu contrastée est ajustée à l’import.',
+                        'The template is a JSON file with the chosen theme’s colours and instructions. Colours without enough contrast are adjusted on import.')),
+                const SizedBox(height: 4),
+                Wrap(spacing: 7, runSpacing: 7, children: [
+                  Btn(icon: Icons.note_add_outlined, label: tr('Créer un modèle', 'Create a template'), onTap: _create),
+                  Btn(icon: Icons.file_open_outlined, label: tr('Importer un thème', 'Import a theme'), onTap: _import),
+                ]),
+                if (message != null) Padding(padding: const EdgeInsets.only(top: 12), child: Semantics(liveRegion: true, child: SelectableText(message!))),
+              ]))),
+          actions: [TextButton(onPressed: () => Navigator.pop(context), child: Text(tr('Fermer', 'Close')))]);
+}
+
+/// Un aperçu : le fond, le panneau, un mot et les six laines.
+class _Swatch extends StatelessWidget {
+  final Look l;
+  const _Swatch(this.l);
+  @override
+  Widget build(BuildContext context) => ExcludeSemantics(
+      child: Container(
+          width: 190,
+          height: 44,
+          clipBehavior: Clip.antiAlias,
+          decoration: BoxDecoration(color: l.ground, borderRadius: BorderRadius.circular(5), border: Border.all(color: l.neutral)),
+          child: Row(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+            Container(width: 52, color: l.panel, alignment: Alignment.center, child: Text('Aa', style: TextStyle(color: l.text, fontWeight: FontWeight.w800, fontSize: 17))),
+            const SizedBox(width: 10),
+            Expanded(
+                child: Column(mainAxisAlignment: MainAxisAlignment.center, children: [
+              Container(height: 4, color: l.accent),
+              const SizedBox(height: 8),
+              Row(children: [for (final c in l.lines) Expanded(child: Container(height: 9, margin: const EdgeInsets.only(right: 4), decoration: BoxDecoration(color: c, borderRadius: BorderRadius.circular(5))))]),
+            ])),
+            const SizedBox(width: 6),
+          ])));
+}
+
+// --------------------------------------------------------------- nouveautés
+
+Future<void> showNews(BuildContext context, List<(String, List<(String, String)>)> list) => showDialog<void>(
+    context: context,
+    builder: (ctx) => AlertDialog(
+            title: Text(list.length == 1 ? tr('Nouveautés de la version ${list.first.$1}', 'What’s new in version ${list.first.$1}') : tr('Nouveautés', 'What’s new')),
+            content: SizedBox(
+                width: 520,
+                child: SingleChildScrollView(
+                    child: Column(mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.start, children: [
+                  for (final (v, lines) in list) ...[
+                    if (list.length > 1) Section(tr('Version $v', 'Version $v')),
+                    for (final l in lines)
+                      Padding(
+                          padding: const EdgeInsets.symmetric(vertical: 5),
+                          child: Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                            Padding(padding: const EdgeInsets.only(top: 8, right: 11), child: Container(width: 6, height: 6, decoration: BoxDecoration(color: C.red, shape: BoxShape.circle))),
+                            Expanded(child: Text(newsLine(l))),
+                          ])),
+                  ]
+                ]))),
+            actions: [
+              TextButton(onPressed: () => launchUrl(Uri.https('github.com', '/Methode-dev/GEDFI/releases/tag/v$appVersion')), child: Text(tr('Tout le détail', 'Full details'))),
+              FilledButton(onPressed: () => Navigator.pop(ctx), child: Text(tr('Fermer', 'Close'))),
+            ]));
+
+// ------------------------------------------------------------------- médias
+
+Future<void> showMediaPlaces(BuildContext context, AppState st) => showDialog<void>(context: context, builder: (_) => _Places(st));
+
+class _Places extends StatefulWidget {
+  final AppState st;
+  const _Places(this.st);
+  @override
+  State<_Places> createState() => _PlacesState();
+}
+
+class _PlacesState extends State<_Places> {
+  String? message;
+  AppState get st => widget.st;
+
+  Future<void> _add() async {
+    final dir = await getDirectoryPath();
+    if (dir == null) return;
+    final n = st.addMediaRoot(dir);
+    if (!mounted) return;
+    setState(() => message = n == 0
+        ? tr('Aucun des fichiers manquants n’est dans ce dossier. Choisissez celui qui contient vos médias, ou un de ses dossiers parents.', 'None of the missing files are in this folder. Choose the one holding your media, or one of its parent folders.')
+        : count(n, tr('fichier retrouvé.', 'file found.'), tr('fichiers retrouvés.', 'files found.')));
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final (found, missing) = st.mediaCount;
+    final roots = st.mediaRoots, moved = st.movedMedia;
+    final folders = st.missingFolders.entries.toList()..sort((a, b) => b.value.compareTo(a.value));
+    return AlertDialog(
+        title: Text(tr('Emplacement des médias', 'Media location')),
+        content: SizedBox(
+            width: 600,
+            child: SingleChildScrollView(
+                child: Column(mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.start, children: [
+              Text(
+                  found + missing == 0
+                      ? tr('Cet arbre n’a pas encore de média.', 'This tree has no media yet.')
+                      : '${count(found, tr('fichier retrouvé', 'file found'), tr('fichiers retrouvés', 'files found'))}, ${count(missing, tr('introuvable', 'missing'), tr('introuvables', 'missing'))}.',
+                  style: strong),
+              const SizedBox(height: 6),
+              Text(
+                  st.path == null
+                      ? tr('Enregistrez d’abord l’arbre : les médias se rangent à côté de lui.', 'Save the tree first: media are stored next to it.')
+                      : tr('Les fichiers ajoutés dans Filiation sont copiés dans « ${AppState.mediaFolder(st.path!)} », à côté de l’arbre. Déplacez les deux ensemble et ils se retrouvent sans réglage. Ceux d’un autre logiciel gardent souvent l’adresse complète de l’ancien ordinateur.',
+                          'Files added in Filiation are copied to “${AppState.mediaFolder(st.path!)}”, next to the tree. Move both together and they are found without any setting. Files from another program often keep the full address from the old computer.'),
+                  style: small),
+              if (folders.isNotEmpty) ...[
+                Section(tr('Anciens dossiers introuvables', 'Old folders not found')),
+                for (final f in folders.take(6)) Padding(padding: const EdgeInsets.symmetric(vertical: 3), child: Row(children: [Expanded(child: SelectableText(f.key)), const SizedBox(width: 10), Text('${f.value}', style: small)])),
+                if (folders.length > 6) Text(tr('et ${folders.length - 6} autres dossiers', 'and ${folders.length - 6} more folders'), style: small),
+              ],
+              if (roots.isNotEmpty) ...[
+                Section(tr('Dossiers de remplacement sur cet ordinateur', 'Replacement folders on this computer')),
+                for (final r in roots)
+                  Row(children: [
+                    Expanded(child: SelectableText(r)),
+                    Btn(icon: Icons.close, tip: tr('Ne plus chercher ici', 'Stop looking here'), onTap: () => setState(() {
+                          st.removeMediaRoot(r);
+                          message = null;
+                        })),
+                  ]),
+              ],
+              const SizedBox(height: 16),
+              if (st.path != null)
+                Wrap(spacing: 7, runSpacing: 7, children: [
+                  if (missing > 0) Btn(icon: Icons.drive_file_move_outline, label: tr('Indiquer le nouveau dossier', 'Choose the new folder'), on: true, onTap: _add),
+                  if (moved > 0)
+                    Btn(
+                        label: tr('Écrire ces adresses dans l’arbre ($moved)', 'Write these addresses to the tree ($moved)'),
+                        tip: tr('Utile si d’autres logiciels lisent ce GEDCOM ici. S’annule comme toute modification.', 'Useful if other programs read this GEDCOM here. Can be undone like any change.'),
+                        onTap: () => setState(() {
+                              st.writeMediaPaths();
+                              message = tr('Adresses mises à jour dans le GEDCOM.', 'Addresses updated in the GEDCOM.');
+                            })),
+                ]),
+              if (message != null) Padding(padding: const EdgeInsets.only(top: 12), child: Semantics(liveRegion: true, child: Text(message!))),
+            ]))),
+        actions: [TextButton(onPressed: () => Navigator.pop(context), child: Text(tr('Fermer', 'Close')))]);
+  }
+}

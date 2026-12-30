@@ -16,7 +16,9 @@ Filiation n'a pas de base de données. Vous ouvrez un `.ged`, vous le modifiez, 
 
 Avant la première modification d'une séance, l'original est copié dans un dossier « sauvegardes » placé à côté. Si un autre logiciel a changé le fichier entre-temps, Filiation refuse de l'écraser et propose d'enregistrer une copie.
 
-Les photos et les actes que vous ajoutez sont copiés dans un dossier « médias », lui aussi à côté du fichier.
+Les photos et les actes que vous ajoutez sont copiés dans un dossier « médias », lui aussi à côté du fichier. Si vous déplacez les deux ensemble, tout se retrouve sur le nouvel ordinateur.
+
+Les fichiers ajoutés par un autre logiciel gardent souvent l'adresse complète de l'ancien disque. « Emplacement des médias », dans le menu, montre ceux qui manquent et vous laisse indiquer le nouveau dossier. Ce réglage reste sur l'ordinateur ; un bouton permet aussi d'écrire les nouvelles adresses dans le GEDCOM.
 
 ## Explorer
 
@@ -29,7 +31,7 @@ Un clic sur une personne ouvre sa fiche, un double clic la met au centre. La tou
 | Relationnel | l'entourage : parents, conjoints, enfants, fratrie |
 | Roue | les ancêtres en éventail |
 | Temporel | la durée de chaque vie sur une frise |
-| Carte | les lieux de la famille, sans connexion |
+| Carte | les lieux de la famille, sans connexion, avec des boutons à la taille des personnes retenues par le filtre |
 | Liste | toutes les personnes, triables par colonne |
 | Cadre | l'ascendance peinte à l'encre, à imprimer et à encadrer |
 | Anomalies | les dates impossibles et les doublons |
@@ -54,11 +56,29 @@ Les lignes se cochent dans toutes les catégories, une par une, par plage avec M
 
 ## Exporter
 
-Quinze rapports, de la fiche individuelle au livre de famille, en PDF, Word, page web, Markdown ou texte, et en CSV pour les tableaux. Le nombre de générations va de 1 à 30, ou toutes. Chaque vue dessinée s'exporte aussi en PDF ou en PNG, jusqu'au format A2.
+Quinze rapports, de la fiche individuelle au livre de famille, en PDF, Word, page web, Markdown ou texte, et en CSV pour les tableaux. Le nombre de générations va de 1 à 30, ou toutes. Chaque vue dessinée s'exporte aussi en PDF ou en PNG, jusqu'au format A2, avec ou sans le cadre pour la vue Cadre.
 
 « Imprimer un arbre » prépare un arbre ascendant, descendant, en sablier, en cercle ou en hémicycle, depuis la personne de votre choix. On règle le nombre de générations, on retire une branche en cliquant dessus, et on peut écarter les personnes en vie. Filiation conseille un format, puis découpe l'arbre en feuilles A4, A3 ou A2 à assembler, avec les marges et une bande de collage. « Une seule feuille » garde les personnes les plus proches et les mieux connues, autant qu'il en tient avec un texte lisible.
 
 Un GEDCOM peut être limité à une branche. Les personnes en vie peuvent être masquées, dans les rapports comme dans le GEDCOM.
+
+## Thèmes
+
+Six thèmes sont fournis : Laine, Lin, Nuit, Bordeaux, Sépia et Contraste élevé. Leurs couleurs respectent les seuils de contraste WCAG AA, soit 4,5 pour les textes et 3 pour les fils et les icônes. `test/look_test.dart` le vérifie.
+
+Pour créer le vôtre, ouvrez « Thème » dans le menu, puis « Créer un modèle ». Vous obtenez un fichier JSON avec les couleurs en cours et leur explication, le même que [themes/modele.json](themes/modele.json). Cinq champs suffisent :
+
+```json
+{
+  "nom": "Été à la mer",
+  "fond": "#FFFFFF",
+  "panneau": "#F4F8FA",
+  "texte": "#10222B",
+  "accent": "#006080"
+}
+```
+
+« Importer un thème » l'applique. Une couleur trop peu contrastée est ajustée, et Filiation vous dit laquelle.
 
 ## Vie privée
 
@@ -84,7 +104,7 @@ GED=mon-arbre.ged SHOTS=/un/dossier flutter test
 
 ### Publier une version
 
-1. Mettre à jour la version dans `pubspec.yaml` et `lib/update.dart`, puis écrire `notes/vX.Y.Z.md`.
+1. Mettre à jour la version dans `pubspec.yaml` et `lib/update.dart`, puis écrire `notes/vX.Y.Z.md` et trois à cinq lignes dans `lib/news.dart`, montrées après la mise à jour.
 2. Envoyer sur `main` et attendre que la compilation réussisse.
 3. Poser le tag `vX.Y.Z` sur ce commit et l'envoyer. GitHub Actions crée la release avec les fichiers Windows et Linux déjà compilés sur `main`.
 4. Sur un Mac, lancer `tool/release_macos.sh vX.Y.Z`. Le script compile le tag et dépose l'archive avec [`gh`](https://cli.github.com), ou montre le fichier à glisser dans la release si `gh` n'est pas connecté.

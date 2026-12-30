@@ -1,0 +1,28 @@
+{
+  "_aide": [
+    "Couleurs au format #RRVVBB. Seuls nom, fond, panneau, texte et accent sont obligatoires : le reste est calculé si vous le retirez.",
+    "fond : derrière les arbres et la carte. panneau : colonne de gauche, fenêtres et texte posé sur les boutons clairs.",
+    "accent : fil rouge, icônes, personne choisie. accentTexte : la même idée, pour du texte. neutre : personnes hors lignée. tronc : fil commun aux lignées.",
+    "lignees : six couleurs, une par lignée. texture : true pour le tissu en fond, false pour un aplat.",
+    "Contraste demandé (WCAG AA) : 4,5 pour les textes et l’accent, 3 pour les lignées, neutre et tronc. À l’import, une couleur trop faible est ajustée et Filiation vous dit laquelle.",
+    "English: only nom (name), fond (background), panneau (panel), texte (text) and accent are required. Colours that lack contrast are adjusted on import."
+  ],
+  "nom": "Mon thème",
+  "fond": "#0D2F2D",
+  "panneau": "#092422",
+  "texte": "#F3EFE4",
+  "accent": "#FF4B33",
+  "texteSecondaire": "#A9BDB4",
+  "accentTexte": "#FF7F6B",
+  "neutre": "#8EA39A",
+  "tronc": "#D9D3C1",
+  "lignees": [
+    "#C88D0C",
+    "#3F96D8",
+    "#D96A93",
+    "#5F9F35",
+    "#9A80E6",
+    "#B86F35"
+  ],
+  "texture": true
+}

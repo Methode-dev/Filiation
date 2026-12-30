@@ -1,25 +1,48 @@
 import 'package:flutter/material.dart';
 
+import 'look.dart';
+
+/// Les couleurs du thème en cours, par rôle.
 abstract class C {
-  static const cloth = Color(0xFF0D2F2D);
-  static const deep = Color(0xFF092422);
-  static const wool = Color(0xFFF3EFE4);
-  static const dim = Color(0xFFA9BDB4);
-  static const inkDim = Color(0xFF48625B);
-  static const red = Color(0xFFFF4B33);
-  static const redSoft = Color(0xFFFF7F6B);
-  static const line = Color(0x26F3EFE4);
-  static const lift = Color(0x1CF3EFE4);
-  static const other = Color(0xFF8EA39A);
-  static const trunk = Color(0xFFD9D3C1);
-  static const lines = [
-    Color(0xFFC88D0C), Color(0xFF3F96D8), Color(0xFFD96A93), //
-    Color(0xFF5F9F35), Color(0xFF9A80E6), Color(0xFFB86F35)
-  ];
+  static Look look = builtInLooks.first;
+  static Color get cloth => look.ground;
+  static Color get deep => look.panel;
+  static Color get wool => look.text;
+  static Color get dim => look.text2;
+  static Color get inkDim => look.inkDim;
+  static Color get red => look.accent;
+  static Color get redSoft => look.accentText;
+  static Color get redInk => look.accentInk;
+  static Color get other => look.neutral;
+  static Color get trunk => look.trunk;
+  static Color get banner => look.banner;
+  static Color get land => look.land;
+  static List<Color> get lines => look.lines;
+  static Color get line => veil(.15);
+  static Color get lift => veil(.11);
+  static Color on(Color background) => look.on(background);
+
+  /// La couleur du texte, transparente : filets, survols, quadrillages.
+  static Color veil(double a) => look.text.withValues(alpha: a);
+
+  /// Ombre portée, plus légère sur les thèmes clairs.
+  static Color shade(double a) => look.shadow.withValues(alpha: a * look.shade);
+}
+
+/// Redessine tout, y compris les morceaux que Flutter croit inchangés.
+void repaintEverything() {
+  void visit(Element e) {
+    e.markNeedsBuild();
+    final r = e is RenderObjectElement ? e.renderObject : null;
+    if (r != null && r.attached) r.markNeedsPaint();
+    e.visitChildren(visit);
+  }
+
+  WidgetsBinding.instance.rootElement?.visitChildren(visit);
 }
 
 ThemeData appTheme() {
-  const scheme = ColorScheme.dark(
+  final scheme = (C.look.dark ? const ColorScheme.dark() : const ColorScheme.light()).copyWith(
       primary: C.red, onPrimary: C.deep, secondary: C.wool, onSecondary: C.deep, //
       surface: C.deep, onSurface: C.wool, error: C.redSoft, outline: C.line, outlineVariant: C.line);
   OutlineInputBorder border(Color c, [double w = 1]) =>
@@ -33,21 +56,21 @@ ThemeData appTheme() {
     visualDensity: VisualDensity.compact,
     splashFactory: NoSplash.splashFactory,
     hoverColor: C.lift,
-    textTheme: const TextTheme(
+    textTheme: TextTheme(
         bodyMedium: TextStyle(fontSize: 15, height: 1.42, color: C.wool),
         bodyLarge: TextStyle(fontSize: 15, height: 1.3, color: C.wool)),
     inputDecorationTheme: InputDecorationTheme(
       isDense: true,
       contentPadding: const EdgeInsets.symmetric(horizontal: 12, vertical: 13),
-      enabledBorder: border(const Color(0x55F3EFE4)),
+      enabledBorder: border(C.veil(0.33)),
       focusedBorder: border(C.wool, 1.6),
       errorBorder: border(C.redSoft),
       focusedErrorBorder: border(C.redSoft, 1.6),
-      labelStyle: const TextStyle(color: C.dim),
-      floatingLabelStyle: const TextStyle(color: C.wool),
-      hintStyle: const TextStyle(color: C.dim),
-      helperStyle: const TextStyle(color: C.dim, fontSize: 13),
-      errorStyle: const TextStyle(color: C.redSoft, fontSize: 13),
+      labelStyle: TextStyle(color: C.dim),
+      floatingLabelStyle: TextStyle(color: C.wool),
+      hintStyle: TextStyle(color: C.dim),
+      helperStyle: TextStyle(color: C.dim, fontSize: 13),
+      errorStyle: TextStyle(color: C.redSoft, fontSize: 13),
     ),
     filledButtonTheme: FilledButtonThemeData(
         style: FilledButton.styleFrom(
@@ -61,8 +84,8 @@ ThemeData appTheme() {
         backgroundColor: C.deep,
         surfaceTintColor: Colors.transparent,
         shape: RoundedRectangleBorder(
-            borderRadius: BorderRadius.circular(10), side: const BorderSide(color: C.line)),
-        titleTextStyle: const TextStyle(
+            borderRadius: BorderRadius.circular(10), side: BorderSide(color: C.line)),
+        titleTextStyle: TextStyle(
             fontFamily: 'Bricolage', fontWeight: FontWeight.w800, fontSize: 24, color: C.wool, letterSpacing: -.3)),
     popupMenuTheme: PopupMenuThemeData(
         color: C.wool,
@@ -72,19 +95,19 @@ ThemeData appTheme() {
     tooltipTheme: TooltipThemeData(
         waitDuration: const Duration(milliseconds: 400),
         decoration: BoxDecoration(color: C.wool, borderRadius: BorderRadius.circular(4)),
-        textStyle: const TextStyle(color: C.deep, fontSize: 13)),
-    snackBarTheme: const SnackBarThemeData(
+        textStyle: TextStyle(color: C.deep, fontSize: 13)),
+    snackBarTheme: SnackBarThemeData(
         backgroundColor: C.wool,
         contentTextStyle: TextStyle(fontFamily: 'Bricolage', color: C.deep, fontWeight: FontWeight.w600),
-        actionTextColor: Color(0xFFB3200F),
+        actionTextColor: C.redInk,
         behavior: SnackBarBehavior.floating,
         width: 460),
-    scrollbarTheme: const ScrollbarThemeData(thumbColor: WidgetStatePropertyAll(Color(0x55F3EFE4))),
+    scrollbarTheme: ScrollbarThemeData(thumbColor: WidgetStatePropertyAll(C.veil(0.33))),
     dividerColor: C.line,
   );
 }
 
-const small = TextStyle(fontSize: 13.5, height: 1.35, color: C.dim);
+TextStyle get small => TextStyle(fontSize: 13.5, height: 1.35, color: C.dim);
 const strong = TextStyle(fontWeight: FontWeight.w600);
 const h2 = TextStyle(fontSize: 26, height: 1.06, fontWeight: FontWeight.w800, letterSpacing: -.4);
 const h3 = TextStyle(fontSize: 17, height: 1.2, fontWeight: FontWeight.w800);
@@ -112,7 +135,7 @@ class Btn extends StatelessWidget {
               ? C.deep
               : C.wool),
       side: WidgetStateProperty.resolveWith(
-          (s) => s.contains(WidgetState.focused) ? const BorderSide(color: C.wool, width: 2) : BorderSide.none),
+          (s) => s.contains(WidgetState.focused) ? BorderSide(color: C.wool, width: 2) : BorderSide.none),
       overlayColor: const WidgetStatePropertyAll(Colors.transparent),
       shape: WidgetStatePropertyAll(RoundedRectangleBorder(borderRadius: BorderRadius.circular(6))),
       padding: WidgetStatePropertyAll(EdgeInsets.symmetric(horizontal: label == null ? 0 : 12, vertical: 12)),
@@ -154,7 +177,7 @@ class RowTap extends StatelessWidget {
       borderRadius: BorderRadius.circular(5),
       child: InkWell(
           borderRadius: BorderRadius.circular(5),
-          focusColor: const Color(0x40F3EFE4),
+          focusColor: C.veil(0.25),
           onTap: onTap,
           onDoubleTap: onDoubleTap,
           child: Padding(padding: padding, child: child)));
@@ -163,15 +186,15 @@ class RowTap extends StatelessWidget {
 /// Carré pour un homme, rond pour une femme, losange sinon.
 class SexMark extends StatelessWidget {
   final String sex;
-  final Color color;
-  const SexMark(this.sex, {super.key, this.color = C.wool});
+  final Color? color;
+  const SexMark(this.sex, {super.key, this.color});
   @override
   Widget build(BuildContext context) => Transform.rotate(
       angle: sex == 'M' || sex == 'F' ? 0 : .785,
       child: Container(
           width: sex == 'F' ? 11 : 10,
           height: sex == 'F' ? 11 : 10,
-          decoration: BoxDecoration(color: color, borderRadius: BorderRadius.circular(sex == 'F' ? 6 : 2))));
+          decoration: BoxDecoration(color: color ?? C.wool, borderRadius: BorderRadius.circular(sex == 'F' ? 6 : 2))));
 }
 
 class Section extends StatelessWidget {
