@@ -1,116 +1,143 @@
 # Filiation
 
-Un logiciel de généalogie pour Windows, Linux et macOS. Il ouvre votre fichier GEDCOM, dessine l'arbre comme une tapisserie de laine et tire un fil rouge entre vous et la personne que vous choisissez.
+Filiation draws your family tree on your own computer. It is free, it works on Windows, macOS and Linux, and it speaks English and French.
 
-Il s'adresse aux amateurs qui connaissent déjà leurs Sosa et leurs registres paroissiaux, mais qui ne veulent pas passer une soirée à apprendre un logiciel.
+> Filiation dessine votre arbre généalogique sur votre ordinateur. Il est gratuit, fonctionne sous Windows, macOS et Linux, et parle français et anglais.
 
-## Installer
+![A family tree drawn as coloured threads, with a red thread linking a great-grandfather to his great-granddaughter](docs/images/thread.jpg)
 
-Les versions prêtes à l'emploi sont dans les [releases](https://github.com/Methode-dev/GEDFI/releases). Décompressez l'archive, puis lancez `filiation.exe` sous Windows, `Filiation.app` sous macOS ou `filiation` sous Linux.
+Click on someone and a red thread shows how you are related. The family in these pictures is invented. You can open it from the start screen with “See an example”.
 
-L'application n'est pas signée. Windows affiche un avertissement au premier lancement : cliquez sur « Informations complémentaires » puis « Exécuter quand même ». Sous macOS, après un premier essai refusé, l'autorisation se donne dans Réglages Système, « Confidentialité et sécurité », « Ouvrir quand même ».
+> Cliquez sur une personne et un fil rouge montre votre lien de parenté. La famille de ces images est inventée. Vous pouvez l'ouvrir depuis l'écran d'accueil avec « Voir un exemple ».
 
-## Le fichier GEDCOM est l'arbre
+<a id="installer"></a>
 
-Filiation n'a pas de base de données. Vous ouvrez un `.ged`, vous le modifiez, et c'est ce même fichier qui est enregistré. Vous pouvez donc revenir à Heredis, Gramps ou Geneanet quand vous voulez. Les balises que Filiation ne connaît pas sont conservées telles quelles.
+## Install · Installer
 
-Avant la première modification d'une séance, l'original est copié dans un dossier « sauvegardes » placé à côté. Si un autre logiciel a changé le fichier entre-temps, Filiation refuse de l'écraser et propose d'enregistrer une copie.
+Download the file for your computer, then unzip it.
 
-Les photos et les actes que vous ajoutez sont copiés dans un dossier « médias », lui aussi à côté du fichier. Si vous déplacez les deux ensemble, tout se retrouve sur le nouvel ordinateur.
+> Téléchargez le fichier qui correspond à votre ordinateur, puis décompressez-le.
 
-Les fichiers ajoutés par un autre logiciel gardent souvent l'adresse complète de l'ancien disque. « Emplacement des médias », dans le menu, montre ceux qui manquent et vous laisse indiquer le nouveau dossier. Ce réglage reste sur l'ordinateur ; un bouton permet aussi d'écrire les nouvelles adresses dans le GEDCOM.
+| Your computer · Votre ordinateur | Download · Télécharger | Then open · Puis ouvrez |
+| --- | --- | --- |
+| Windows | [Filiation-windows.zip](https://github.com/Methode-dev/GEDFI/releases/latest/download/Filiation-windows.zip) | `filiation.exe` |
+| Mac | [Filiation-macos.zip](https://github.com/Methode-dev/GEDFI/releases/latest/download/Filiation-macos.zip) | `Filiation.app` |
+| Linux | [Filiation-linux.tar.gz](https://github.com/Methode-dev/GEDFI/releases/latest/download/Filiation-linux.tar.gz) | `filiation` |
 
-## Explorer
+**The first time you open it, your computer will show a warning.** This is because Filiation has not paid for a certificate from Microsoft or Apple.
 
-Un clic sur une personne ouvre sa fiche, un double clic la met au centre. La touche `C` permet d'en choisir une autre par son nom.
+> **À la première ouverture, votre ordinateur affiche un avertissement.** Filiation n'a pas acheté de certificat auprès de Microsoft ou d'Apple.
 
-| Vue | Ce qu'elle montre |
-| --- | --- |
-| Fil | tout l'arbre, une couleur par lignée |
-| Ascendance, Descendance, Sablier | des fiches datées, sur le nombre de générations voulu |
-| Relationnel | l'entourage : parents, conjoints, enfants, fratrie |
-| Roue | les ancêtres en éventail |
-| Temporel | la durée de chaque vie sur une frise |
-| Carte | les lieux de la famille, sans connexion, avec des boutons à la taille des personnes retenues par le filtre |
-| Liste | toutes les personnes, triables par colonne |
-| Cadre | l'ascendance peinte à l'encre, à imprimer et à encadrer |
-| Anomalies | les dates impossibles et les doublons |
+On Windows, click “More info”, then “Run anyway”. Keep all the unzipped files together in the same folder.
 
-Les signes habituels sont partout : `°` naissance, `~` baptême, `x` mariage, `)(` divorce, `+` décès, `[]` inhumation. Leur liste complète et les raccourcis clavier sont dans le menu, sous « Signes et raccourcis ».
+> Sous Windows, cliquez sur « Informations complémentaires », puis « Exécuter quand même ». Gardez tous les fichiers décompressés dans le même dossier.
 
-## Chercher
+On a Mac, first drag Filiation into the Applications folder and try to open it. Then go to System Settings, “Privacy & Security”, and click “Open Anyway”.
 
-La recherche accepte un nom, un lieu, un métier, une année, une période (`1780-1820`) ou un numéro Sosa, dans n'importe quel ordre. « morel » trouve aussi Maurel. Les filtres se combinent et s'appliquent à toutes les vues, ainsi qu'aux statistiques de l'onglet Chiffres. Sur un arbre de 50 000 personnes, une recherche prend de 15 à 100 millisecondes sur la machine de développement (`test/speed_test.dart`).
+> Sur un Mac, glissez d'abord Filiation dans le dossier Applications et essayez de l'ouvrir. Allez ensuite dans Réglages Système, « Confidentialité et sécurité », et cliquez sur « Ouvrir quand même ».
 
-## Fusionner deux fichiers
+## Start your tree · Commencer votre arbre
 
-« Comparer et fusionner un GEDCOM », dans le menu, rapproche un autre fichier de l'arbre ouvert, même si ses fiches ont été renumérotées. Filiation montre les nouvelles personnes, les informations qui manquaient et les contradictions. Vous cochez ce que vous gardez, et la fusion entière s'annule d'un coup. Rien n'est retiré de votre arbre : une personne supprimée dans l'autre fichier reste dans le vôtre.
+If you already use Geneanet, Heredis, Gramps or another genealogy program, export your tree from it as a GEDCOM file. This is the format they all share, and its name ends in `.ged`. In Filiation, choose “Open a GEDCOM file”.
 
-Quand un autre logiciel modifie le fichier ouvert, un bandeau propose de le recharger ou de fusionner les deux versions.
+> Si vous utilisez déjà Geneanet, Heredis, Gramps ou un autre logiciel de généalogie, exportez-y votre arbre au format GEDCOM. C'est le format qu'ils ont en commun, et le nom du fichier finit par `.ged`. Dans Filiation, choisissez « Ouvrir un fichier GEDCOM ».
 
-## Anomalies
+If you are starting from nothing, choose “Start a tree” and enter the first person. You then add parents, partners and children from each person's card, with “Add a relative”.
 
-Dix-huit contrôles : baptême avant la naissance, mariage avant 15 ans, personne encore en vie à plus de 110 ans, parent trop jeune, naissance après le décès de la mère, etc. Deux fiches en double peuvent être fusionnées, et la fusion s'annule. Un constat relu peut être marqué comme vérifié ; il revient si les dates changent.
+> Si vous partez de zéro, choisissez « Commencer un arbre » et saisissez la première personne. Vous ajoutez ensuite parents, conjoints et enfants depuis chaque fiche, avec « Ajouter un proche ».
 
-Les lignes se cochent dans toutes les catégories, une par une, par plage avec Maj, ou toutes à la fois. La sélection peut être marquée comme vérifiée d'un coup. Pour les personnes encore en vie à plus de 110 ans, « Décédé sans date » note le décès sans ouvrir la fiche, pour une ligne ou pour la sélection.
+## Explore · Explorer
 
-## Exporter
+One click opens a person's card. A double click puts them at the centre of the tree. The buttons at the top change the drawing: ancestors, descendants, wheel, timeline, map or a simple list.
 
-Quinze rapports, de la fiche individuelle au livre de famille, en PDF, Word, page web, Markdown ou texte, et en CSV pour les tableaux. Le nombre de générations va de 1 à 30, ou toutes. Chaque vue dessinée s'exporte aussi en PDF ou en PNG, jusqu'au format A2, avec ou sans le cadre pour la vue Cadre.
+> Un clic ouvre la fiche d'une personne, un double clic la place au centre de l'arbre. Les boutons du haut changent le dessin : ascendance, descendance, roue, frise, carte ou simple liste.
 
-« Imprimer un arbre » prépare un arbre ascendant, descendant, en sablier, en cercle ou en hémicycle, depuis la personne de votre choix. On règle le nombre de générations, on retire une branche en cliquant dessus, et on peut écarter les personnes en vie. Filiation conseille un format, puis découpe l'arbre en feuilles A4, A3 ou A2 à assembler, avec les marges et une bande de collage. « Une seule feuille » garde les personnes les plus proches et les mieux connues, autant qu'il en tient avec un texte lisible.
+![Ancestors shown as cards with dates, one column per generation](docs/images/ancestors.jpg)
 
-Un GEDCOM peut être limité à une branche. Les personnes en vie peuvent être masquées, dans les rapports comme dans le GEDCOM.
+Dates use the usual genealogy signs: `°` birth, `~` baptism, `x` marriage, `+` death. The full list is in the menu, under “Signs and shortcuts”.
 
-## Thèmes
+> Les dates utilisent les signes habituels de la généalogie : `°` naissance, `~` baptême, `x` mariage, `+` décès. La liste complète est dans le menu, sous « Signes et raccourcis ».
 
-Six thèmes sont fournis : Laine, Lin, Nuit, Bordeaux, Sépia et Contraste élevé. Leurs couleurs respectent les seuils de contraste WCAG AA, soit 4,5 pour les textes et 3 pour les fils et les icônes. `test/look_test.dart` le vérifie.
+## Find someone · Retrouver quelqu'un
 
-Pour créer le vôtre, ouvrez « Thème » dans le menu, puis « Créer un modèle ». Vous obtenez un fichier JSON avec les couleurs en cours et leur explication, le même que [themes/modele.json](themes/modele.json). Cinq champs suffisent :
+Type a name, a place, a year or a job in the search box. The “Filter” tab narrows the whole tree, for example to one job or one period. Below, the map shows where the fishermen of the family lived, and how many there were in each town.
 
-```json
-{
-  "nom": "Été à la mer",
-  "fond": "#FFFFFF",
-  "panneau": "#F4F8FA",
-  "texte": "#10222B",
-  "accent": "#006080"
-}
-```
+> Tapez un nom, un lieu, une année ou un métier dans la recherche. L'onglet « Filtrer » réduit tout l'arbre, par exemple à un métier ou à une période. Ci-dessous, la carte montre où vivaient les pêcheurs de la famille, et combien ils étaient dans chaque ville.
 
-« Importer un thème » l'applique. Une couleur trop peu contrastée est ajustée, et Filiation vous dit laquelle.
+![Map of France with buttons on the towns where fishermen lived](docs/images/map.jpg)
 
-## Vie privée
+## Check for mistakes · Repérer les erreurs
 
-L'arbre ne quitte pas l'ordinateur. La carte et ses 112 000 noms de lieux sont fournis avec le logiciel. Seuls les liens de recherche d'une fiche (Geneanet, Gallica…) ouvrent votre navigateur, quand vous cliquez dessus, avec le nom de la personne.
+The “Anomalies” view lists what looks wrong, such as a marriage at 13, a baptism before the birth or the same person entered twice. You decide what to correct, and you can mark the rest as checked.
 
-Au démarrage, Filiation demande à GitHub le numéro de la dernière version publiée. La requête ne contient rien de votre arbre. Elle se désactive dans le menu, sous « Mises à jour ». « Mettre à jour » télécharge la nouvelle version, contrôle son empreinte et la prépare, puis « Redémarrer maintenant » enregistre l'arbre, remplace l'application et le rouvre. Sous macOS, glissez d'abord Filiation dans le dossier Applications, sinon le système empêche son remplacement. Si le dossier d'installation est protégé, l'archive arrive dans vos téléchargements et vous la remplacez à la main.
+> La vue « Anomalies » liste ce qui paraît faux, comme un mariage à 13 ans, un baptême avant la naissance ou une personne saisie deux fois. Vous décidez de ce qu'il faut corriger, et le reste peut être marqué comme vérifié.
 
-## Compiler
+![List of anomalies with a button to merge duplicates](docs/images/checks.jpg)
 
-Il faut [Flutter 3.27](https://docs.flutter.dev/get-started/install) et les outils de votre système.
+## Print and share · Imprimer et partager
 
-```bash
-flutter pub get
-flutter run -d macos   # ou windows, linux
-flutter test
-```
+The “Frame” view paints your ancestors in ink. “Export the picture” saves it, ready to print.
 
-Pour essayer les tests sur votre propre arbre et garder une image de chaque écran :
+> La vue « Cadre » peint vos ancêtres à l'encre. « Exporter l'image » l'enregistre, prête à imprimer.
 
-```bash
-GED=mon-arbre.ged SHOTS=/un/dossier flutter test
-```
+![Ink drawing of a tree in a black frame](docs/images/frame.jpg)
 
-### Publier une version
+“Print a tree”, in the menu, makes a readable chart for your wall. If it is too large for your printer, Filiation cuts it into sheets to glue together. Print them at 100%, without “fit to page”.
 
-1. Mettre à jour la version dans `pubspec.yaml` et `lib/update.dart`, puis écrire `notes/vX.Y.Z.md` et trois à cinq lignes dans `lib/news.dart`, montrées après la mise à jour.
-2. Envoyer sur `main` et attendre que la compilation réussisse.
-3. Poser le tag `vX.Y.Z` sur ce commit et l'envoyer. GitHub Actions crée la release avec les fichiers Windows et Linux déjà compilés sur `main`.
-4. Sur un Mac, lancer `tool/release_macos.sh vX.Y.Z`. Le script compile le tag et dépose l'archive avec [`gh`](https://cli.github.com), ou montre le fichier à glisser dans la release si `gh` n'est pas connecté.
+> « Imprimer un arbre », dans le menu, prépare un arbre lisible à accrocher au mur. S'il est trop grand pour votre imprimante, Filiation le découpe en feuilles à coller. Imprimez-les à 100 %, sans « ajuster à la page ».
 
-## Licences
+There are also fifteen reports, from a single person's page to a whole family book, in PDF or Word. You can leave out living people before sharing one.
 
-Le code est sous licence MIT. Les polices Bricolage Grotesque, Alfa Slab One et Alegreya Sans sont sous licence OFL. Les communes viennent de [geo.api.gouv.fr](https://geo.api.gouv.fr) (Licence Ouverte), les villes étrangères de [GeoNames](https://www.geonames.org) (CC BY 4.0) et les contours de [Natural Earth](https://www.naturalearthdata.com) (domaine public).
+> Quinze rapports sont aussi proposés, de la fiche d'une personne au livre de famille, en PDF ou en Word. Vous pouvez masquer les personnes en vie avant d'en partager un.
 
-La famille de l'exemple est inventée.
+## Your photos and documents · Vos photos et documents
+
+Photos and records you add are copied into a folder next to your tree, whose name ends in “médias”. To change computer, copy the tree and that folder together.
+
+> Les photos et les actes ajoutés sont copiés dans un dossier à côté de votre arbre, dont le nom finit par « médias ». Pour changer d'ordinateur, copiez l'arbre et ce dossier ensemble.
+
+If pictures from another program are missing, open “Media location” in the menu and show Filiation where they are now.
+
+> Si des images venues d'un autre logiciel manquent, ouvrez « Emplacement des médias » dans le menu et indiquez à Filiation où elles se trouvent maintenant.
+
+## Colours · Couleurs
+
+Six themes are in the menu, under “Theme”, including a high contrast one. You can also [make your own](docs/DEVELOPMENT.md#themes).
+
+> Six thèmes sont dans le menu, sous « Thème », dont un à contraste élevé. Vous pouvez aussi [créer le vôtre](docs/DEVELOPMENT.md#themes).
+
+| Linen · Lin | Night · Nuit | Bordeaux |
+| --- | --- | --- |
+| ![Light theme](docs/images/theme-lin.jpg) | ![Dark theme](docs/images/theme-nuit.jpg) | ![Dark red theme](docs/images/theme-bordeaux.jpg) |
+
+## Questions
+
+**Is my family's data sent anywhere?** No, your tree stays on your computer, and the map works offline. When Filiation starts, it asks GitHub if there is a new version, without sending anything about your tree. You can turn this off under “Updates”. The search links on a card (Geneanet, FamilySearch, Gallica…) open your browser with the person's name, only when you click them, and they are hidden for people who may be alive.
+
+> **Les données de ma famille sont-elles envoyées quelque part ?** Non, votre arbre reste sur votre ordinateur, et la carte fonctionne sans connexion. Au démarrage, Filiation demande à GitHub s'il existe une nouvelle version, sans rien envoyer de votre arbre. Cela se désactive sous « Mises à jour ». Les liens de recherche d'une fiche (Geneanet, FamilySearch, Gallica…) ouvrent votre navigateur avec le nom de la personne, seulement si vous cliquez dessus, et ils sont masqués pour les personnes peut-être en vie.
+
+**Do I need to save?** No, Filiation saves as you go, in your GEDCOM file. The first time you change a tree in a session, it keeps a copy of the original in a folder next to it, whose name ends in “sauvegardes”. “Undo” takes back your latest changes.
+
+> **Faut-il enregistrer ?** Non, Filiation enregistre au fur et à mesure dans votre fichier GEDCOM. À la première modification d'une séance, il garde une copie de l'original dans un dossier voisin, dont le nom finit par « sauvegardes ». « Annuler » revient sur vos dernières modifications.
+
+**Can I go back to my old program?** Yes. Your tree is still an ordinary GEDCOM file, which other genealogy programs can open.
+
+> **Puis-je revenir à mon ancien logiciel ?** Oui. Votre arbre reste un fichier GEDCOM ordinaire, que les autres logiciels de généalogie savent ouvrir.
+
+**A relative sent me their tree. Can I add it to mine?** Yes, with “Compare and merge a GEDCOM” in the menu. Filiation shows what is new and what disagrees, and you tick what you want to keep.
+
+> **Un proche m'a envoyé son arbre. Puis-je l'ajouter au mien ?** Oui, avec « Comparer et fusionner un GEDCOM » dans le menu. Filiation montre ce qui est nouveau et ce qui se contredit, et vous cochez ce que vous gardez.
+
+**How do I update?** A banner tells you when a new version is out. Click “Update”, then “Restart now”. Versions before 0.5.0 have to be replaced by hand once, with the downloads above.
+
+> **Comment mettre à jour ?** Un bandeau vous prévient quand une nouvelle version est sortie. Cliquez sur « Mettre à jour », puis « Redémarrer maintenant ». Les versions antérieures à la 0.5.0 sont à remplacer une fois à la main, avec les téléchargements ci-dessus.
+
+**Something is wrong. Who do I tell?** [Describe the problem here](https://github.com/Methode-dev/GEDFI/issues), in English or French. The page is public, so please do not attach your family tree.
+
+> **Quelque chose ne va pas. À qui le dire ?** [Décrivez le problème ici](https://github.com/Methode-dev/GEDFI/issues), en français ou en anglais. La page est publique, n'y joignez donc pas votre arbre.
+
+## Licence
+
+Filiation is free software under the [MIT licence](LICENSE). Developers will find how to build it, and the credits for the fonts and maps, in [docs/DEVELOPMENT.md](docs/DEVELOPMENT.md).
+
+> Filiation est un logiciel libre, sous [licence MIT](LICENSE). Les développeurs trouveront comment le compiler, ainsi que les crédits des polices et des cartes, dans [docs/DEVELOPMENT.md](docs/DEVELOPMENT.md).
