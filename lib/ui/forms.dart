@@ -5,6 +5,7 @@ import '../gedcom/date.dart';
 import '../gedcom/node.dart';
 import '../i18n.dart';
 import '../model/bond.dart';
+import '../model/research.dart';
 import '../model/tree.dart';
 import '../model/witness.dart';
 import 'person_card.dart' show MediaThumb, MenuBtn, showMedia;
@@ -773,13 +774,20 @@ Future<void> citeSource(BuildContext context, AppState st, Rec owner) {
 }
 
 /// [tag] : la nature d'un nouveau fait, choisie avec [addEvent].
-Future<void> editEvent(BuildContext context, AppState st, Rec owner, Event? event, {String? tag, String title = ''}) {
+Future<void> editEvent(BuildContext context, AppState st, Rec owner, Event? event, {String? tag, String title = '', Research? found}) {
   final kind = event?.tag ?? tag ?? 'EVEN';
   final date = TextEditingController(text: editableDate(event?.date)), place = TextEditingController(text: event?.place ?? '');
   final detail = TextEditingController(text: event?.detail ?? ''), type = TextEditingController(text: event?.type ?? title);
   final note = TextEditingController(text: event?.note ?? '');
   final before = event?.node.all('SOUR').toList() ?? <GedNode>[];
   final cites = _cites(st, before);
+  // La recherche aboutie devient une source à compléter.
+  if (found != null) {
+    cites.add(_Cite(null)
+      ..title.text = found.document ?? found.question
+      ..repository.text = found.repository ?? ''
+      ..callNumber.text = found.callNumber ?? '');
+  }
   final present = _presents(event == null ? const [] : owner.witnesses(event));
   const attended = {
     'BIRT', 'CHR', 'BAPM', 'ADOP', 'CONF', 'FCOM', 'NATU', 'WILL', 'PROB', 'DEAT', 'BURI', 'CREM', 'ENGA', 'MARB', 'MARC', 'MARL', 'MARR', 'ANUL', 'DIV', 'EVEN' //
@@ -868,6 +876,58 @@ Future<void> editSource(BuildContext context, AppState st, Source? s) {
                   e.rec(id).setText(k, c[k]!.text);
                 }
                 e.keptAt(id, repository.text, callNumber.text);
+              }));
+}
+
+/// Note ou modifie une recherche. [owner] : la personne ou le couple concerné.
+Future<void> editResearch(BuildContext context, AppState st, Rec owner, [Research? r]) {
+  final question = TextEditingController(text: r?.question ?? ''), document = TextEditingController(text: r?.document ?? '');
+  final repository = TextEditingController(text: r?.repository ?? ''), callNumber = TextEditingController(text: r?.callNumber ?? '');
+  final date = TextEditingController(text: editableDate(r?.date)), result = TextEditingController(text: r?.result ?? '');
+  final state = ValueNotifier(r?.state ?? ResearchState.todo);
+  final known = {...st.tree.repositories, for (final x in st.tree.research) x.repository}.nonNulls.toList()..sort();
+  final titles = {for (final s in st.tree.sources.values) s.title, for (final x in st.tree.research) x.document}.nonNulls.toList()..sort();
+  return showForm(context,
+      title: switch (owner) { Family f => tr('Recherche sur le couple ${f.partners.map((p) => p.firstName).join(' et ')}', 'Research on ${f.partners.map((p) => p.firstName).join(' and ')}'), Person p => tr('Recherche sur ${p.name}', 'Research on ${p.name}'), _ => '' },
+      watch: question,
+      extra: [
+        if (r != null)
+          Builder(
+              builder: (ctx) => TextButton(
+                  onPressed: () {
+                    Navigator.pop(ctx);
+                    st.edit(tr('Recherche supprimée', 'Research deleted'), (e) => e.rec(owner.id).children.removeAt(r.index));
+                  },
+                  child: Text(tr('Supprimer', 'Delete'), style: TextStyle(color: C.redSoft)))),
+      ],
+      children: [
+        field(question, tr('Que cherchez-vous ?', 'What are you looking for?'), focus: r == null),
+        gapH,
+        ValueListenableBuilder(
+            valueListenable: state,
+            builder: (_, s, __) => Wrap(spacing: 7, runSpacing: 7, children: [
+                  for (final x in ResearchState.values) Semantics(selected: s == x, child: Btn(label: x.label, on: s == x, onTap: () => state.value = x))
+                ])),
+        gapH,
+        SuggestField(document, tr('Registre, livre ou site', 'Register, book or website'), titles),
+        gapH,
+        Row(children: [
+          Expanded(flex: 3, child: SuggestField(repository, tr('Dépôt (archives, mairie…)', 'Repository (archive, town hall…)'), known)),
+          const SizedBox(width: 10),
+          Expanded(flex: 2, child: field(callNumber, tr('Cote', 'Call number'))),
+        ]),
+        gapH,
+        DateField(date, tr('Date de la demande ou de la consultation', 'Date requested or consulted')),
+        const SizedBox(height: 6),
+        field(result, tr('Résultat ou remarques', 'Result or remarks'), lines: 3),
+      ],
+      onSave: () => question.text.trim().isEmpty
+          ? null
+          : () => st.edit(tr('Recherche', 'Research'), (e) {
+                final n = r == null ? e.rec(owner.id).add(researchTag) : e.rec(owner.id).children[r.index];
+                writeResearch(n,
+                    question: question.text, state: state.value, document: document.text, repository: repository.text, callNumber: callNumber.text, result: result.text, //
+                    date: r != null && date.text.trim() == editableDate(r.date) ? null : dateValue(date.text));
               }));
 }
 

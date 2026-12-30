@@ -14,11 +14,12 @@ import '../model/gazetteer.dart';
 import '../model/kinship.dart';
 import '../model/search.dart';
 import '../model/tree.dart';
+import '../assistant/assistant.dart';
 import '../update.dart';
 import 'look.dart';
 import 'theme.dart';
 
-enum ViewKind { thread, up, down, hourglass, relations, wheel, time, map, list, frame, checks }
+enum ViewKind { thread, up, down, hourglass, relations, wheel, time, map, list, frame, checks, journal }
 
 extension ViewInfo on ViewKind {
   String get label => switch (this) {
@@ -33,6 +34,7 @@ extension ViewInfo on ViewKind {
         ViewKind.list => tr('Liste', 'List'),
         ViewKind.frame => tr('Cadre', 'Frame'),
         ViewKind.checks => tr('Anomalies', 'Anomalies'),
+        ViewKind.journal => tr('Journal', 'Journal'),
       };
 
   /// Bornes du réglage de générations ; null quand il n'a pas de sens.
@@ -84,6 +86,7 @@ const _mime = {
 class AppState extends ChangeNotifier {
   final Prefs prefs;
   final updater = Updater();
+  late final assistant = Assistant(this);
   bool get checksUpdates => prefs.data['updates'] != false;
   /// Change la liste de l'accueil. Les fichiers eux-mêmes ne sont pas touchés.
   void setRecents(List<String> l) {
@@ -826,6 +829,7 @@ class AppState extends ChangeNotifier {
   void dispose() {
     _timer?.cancel();
     updater.dispose();
+    assistant.dispose();
     super.dispose();
   }
 }

@@ -91,6 +91,11 @@
 2 DATE 4 SEP 2010
 2 PLAC Lorient, 56
 1 NOTE Sa fille racontait qu’on l’entendait chanter depuis la route.
+1 _TODO Acte de naissance
+2 STAT OPEN
+2 TITL Registre des baptêmes
+2 REPO Archives départementales
+3 CALN 5 E 214
 1 FAMC @F43@
 1 FAMS @F2@
 0 @I7@ INDI
@@ -463,6 +468,13 @@
 2 DATE 28 JAN 1903
 2 PLAC Douarnenez, 29
 1 OCCU Marin
+1 _TODO Fiche matricule
+2 STAT NOTHING
+2 DATE 3 SEP 2026
+2 TITL Registres matricules
+2 REPO Archives départementales
+3 CALN 1 R 560
+2 NOTE Classes voisines parcourues, rien à ce nom.
 1 FAMC @F13@
 0 @I35@ INDI
 1 NAME Germaine Clémence /Chauvin/
@@ -596,6 +608,12 @@
 1 DEAT
 2 DATE 7 MAY 1944
 2 PLAC Mâcon, 71
+1 _TODO Sépulture
+2 STAT NOTHING
+2 DATE 2 AUG 2026
+2 TITL Table du cimetière
+2 REPO Mairie
+2 NOTE Concession reprise en 1961.
 1 FAMC @F17@
 0 @I45@ INDI
 1 NAME Jean /Tessier/
@@ -2046,6 +2064,13 @@
 2 DATE 1932
 2 PLAC Roubaix, 59
 1 OCCU Négociant
+1 _TODO Acte de décès
+2 STAT FOUND
+2 DATE 20 NOV 2026
+2 TITL État civil, décès
+2 REPO Mairie
+3 CALN vue 88
+2 NOTE Décès déclaré par le fils aîné.
 1 FAMC @F65@
 0 @I157@ INDI
 1 NAME Lucien /Carlier/
@@ -2459,6 +2484,13 @@
 2 SOUR @S1@
 3 PAGE vue 217, acte 96
 1 OCCU Peigneur de laine
+1 _TODO Contrat de mariage
+2 STAT ASKED
+2 DATE 14 OCT 2026
+2 TITL Minutes du notaire
+2 REPO Archives départementales
+3 CALN 3 E 1187
+2 NOTE Demande envoyée par courriel, réponse sous deux mois.
 1 FAMC @F78@
 0 @I187@ INDI
 1 NAME Jules /Lavergne/
@@ -3696,6 +3728,8 @@
 2 PLAC Limoges, 87
 2 SOUR @S1@
 3 PAGE vue 222, acte 143
+1 _TODO Parents et lieu d’origine
+2 STAT OPEN
 1 FAMC @F114@
 0 @I278@ INDI
 1 NAME Paul François /Jacquot/

@@ -220,8 +220,10 @@ class Updater extends ChangeNotifier {
   }
 
   /// Montre l'archive dans le gestionnaire de fichiers, sans l'ouvrir.
-  void reveal() {
-    final f = saved!;
+  void reveal() => revealFile(saved!);
+}
+
+void revealFile(String f) {
     if (Platform.isMacOS) {
       Process.run('open', ['-R', f]);
     } else if (Platform.isWindows) {
@@ -229,5 +231,4 @@ class Updater extends ChangeNotifier {
     } else {
       launchUrl(Uri.directory(p.dirname(f)));
     }
-  }
 }

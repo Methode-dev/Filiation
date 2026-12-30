@@ -106,9 +106,10 @@ class SearchIndex {
           for (final e in r.events) ...r.witnesses(e)
         ]
       ].where((w) => w.person == null).map((w) => f(w.name)).join('|');
+      final asked = [for (final Rec r in [p, ...p.families]) for (final x in r.research) [x.question, x.where, x.result].nonNulls.join('|')].join('|');
       final acts = p.allCitations.map((c) => c.quote).nonNulls.join('|');
       _all.add(_Entry(p, names, f(p.surname), f(p.given), sounds.putIfAbsent(p.surname, () => phonetic(p.surname)), places, jobs,
-          '$places|$jobs|$named${acts.isEmpty ? '' : '|${fold(acts)}'}${note == null ? '' : '|${fold(note)}'}', p.birthYear, p.deathYear));
+          '$places|$jobs|$named${acts.isEmpty ? '' : '|${fold(acts)}'}${asked.isEmpty ? '' : '|${fold(asked)}'}${note == null ? '' : '|${fold(note)}'}', p.birthYear, p.deathYear));
     }
   }
 

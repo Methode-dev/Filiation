@@ -7,6 +7,7 @@ import '../gedcom/date.dart';
 import '../gedcom/node.dart';
 import '../i18n.dart';
 import 'bond.dart';
+import 'research.dart';
 import 'witness.dart';
 
 const eventTags = {
@@ -123,6 +124,10 @@ abstract class Rec {
   late final List<Event> events = [
     for (var i = 0; i < node.children.length; i++)
       if (eventTags.containsKey(node.children[i].tag)) Event(node.children[i], id, i)
+  ];
+  late final List<Research> research = [
+    for (var i = 0; i < node.children.length; i++)
+      if (node.children[i].tag == researchTag && node.children[i].pointer == null) Research(this, i, node.children[i])
   ];
   Event? event(String tag) => events.where((e) => e.tag == tag).firstOrNull;
   List<Citation> get citations => [for (final s in node.all('SOUR')) Citation(s)];
@@ -443,6 +448,7 @@ class FamilyTree {
       '0 @U1@ SUBM\n1 NAME Filiation\n0 TRLR'));
 
   GedNode? record(String id) => _records[id];
+  late final List<Research> research = [for (final Rec r in [...persons.values, ...families.values]) ...r.research]..sort(byUrgency);
   Iterable<String> get repositories => {for (final r in roots) if (r.tag == 'REPO') r.text('NAME')}.nonNulls;
 
   /// Images rattachées à une citation. Elles se retirent en modifiant le fait.

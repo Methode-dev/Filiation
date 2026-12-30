@@ -42,7 +42,12 @@ Person? defaultRoot(FamilyTree t) {
 class Kinship {
   final Person root;
   final Map<Person, int> rootAncestors;
-  Kinship(this.root) : rootAncestors = ancestors(root);
+  final String _called;
+
+  /// [called] : comment nommer la racine quand son prénom ne doit pas paraître.
+  Kinship(this.root, {String? called})
+      : _called = called ?? root.firstName,
+        rootAncestors = ancestors(root);
 
   /// Chemin de [p] jusqu'à la racine. Le sang d'abord, l'alliance sinon.
   List<Person> path(Person p) => _blood(p)?.$1 ?? _any(p);
@@ -95,7 +100,7 @@ class Kinship {
 
   String relation(Person p) {
     if (p == root) return tr('De cujus, au centre de l’arbre', 'Central person of the tree');
-    final who = root.firstName;
+    final who = _called;
     final b = _blood(p);
     if (b != null) return _through(p, b);
     // Hors de la lignée suivie : l'autre couple de parents, ou un beau-parent.
@@ -119,14 +124,14 @@ class Kinship {
 
   /// Un lien d'adoption sur le chemin se dit : « Grand-père de Zoé, par adoption ».
   String _through(Person p, (List<Person>, int, int, Person) b) {
-    final way = b.$1, plain = _name(p, b.$2, b.$3, root.firstName);
+    final way = b.$1, plain = _name(p, b.$2, b.$3, _called);
     var adopted = false;
     for (var i = 0; i + 1 < way.length; i++) {
       final (c, q) = way[i + 1].lineParents.contains(way[i]) ? (way[i + 1], way[i]) : (way[i], way[i + 1]);
       adopted |= c.bondWith(q) == Bond.adopted;
     }
     if (!adopted) return plain;
-    return way.length == 2 && b.$3 == 0 ? _of(Bond.adopted.parent(p), root.firstName) : tr('$plain, par adoption', '$plain, by adoption');
+    return way.length == 2 && b.$3 == 0 ? _of(Bond.adopted.parent(p), _called) : tr('$plain, par adoption', '$plain, by adoption');
   }
 
   static String _of(String word, String who, {bool by = false}) => '${word[0].toUpperCase()}${word.substring(1)} ${by ? tr('par $who', 'by $who') : tr(_de(who), 'of $who')}';

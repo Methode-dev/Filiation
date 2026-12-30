@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 
 import '../i18n.dart';
+import '../model/research.dart';
 import '../model/tree.dart';
 import 'forms.dart';
 import 'state.dart';
@@ -44,7 +45,8 @@ class _Choice {
 
 /// Choix de l'étape de vie, puis formulaire. Le mariage, porté par le couple
 /// dans le fichier, est proposé aussi depuis la fiche d'une personne.
-Future<void> addEvent(BuildContext context, AppState st, Rec owner) => showDialog<void>(context: context, builder: (_) => _Picker(context, st, owner));
+/// [found] : la recherche dont ce fait sera tiré.
+Future<void> addEvent(BuildContext context, AppState st, Rec owner, {Research? found}) => showDialog<void>(context: context, builder: (_) => _Picker(context, st, owner, found));
 
 /// Le nouveau conjoint, puis la date et le lieu du mariage.
 Future<void> _marry(BuildContext page, AppState st, Person p) async {
@@ -58,7 +60,8 @@ class _Picker extends StatefulWidget {
   final BuildContext page;
   final AppState st;
   final Rec owner;
-  const _Picker(this.page, this.st, this.owner);
+  final Research? found;
+  const _Picker(this.page, this.st, this.owner, this.found);
   @override
   State<_Picker> createState() => _PickerState();
 }
@@ -75,7 +78,7 @@ class _PickerState extends State<_Picker> {
     // Une naissance déjà saisie s'ouvre : en ajouter une seconde n'a pas de sens.
     final old = !_once.contains(tag) ? null : owner.event(tag) ?? (tag == 'BAPM' ? owner.event('CHR') : null);
     final name = tag == 'EVEN' ? tr('Autre événement', 'Other event') : eventLabel(tag);
-    return _Choice(label ?? name, '$name ${_words[tag] ?? ''}', () => _then(() => editEvent(widget.page, widget.st, owner, old, tag: tag)),
+    return _Choice(label ?? name, '$name ${_words[tag] ?? ''}', () => _then(() => editEvent(widget.page, widget.st, owner, old, tag: tag, found: widget.found)),
         symbol: eventSymbols[tag], known: old == null ? null : old.date?.short ?? tr('sans date', 'undated'));
   }
 
@@ -93,7 +96,7 @@ class _PickerState extends State<_Picker> {
         if (i == 0 && o is Person)
           (tr('Filiation', 'Parentage'), [
             for (final (fr, en) in const [('Reconnaissance', 'Recognition'), ('Légitimation', 'Legitimation')])
-              _Choice(tr(fr, en), 'filiation naturel $fr $en', () => _then(() => editEvent(widget.page, widget.st, o, null, tag: 'EVEN', title: tr(fr, en)))),
+              _Choice(tr(fr, en), 'filiation naturel $fr $en', () => _then(() => editEvent(widget.page, widget.st, o, null, tag: 'EVEN', title: tr(fr, en), found: widget.found))),
             _Choice(tr('Lien avec les parents, enfant naturel…', 'Link to the parents, birth status…'), 'filiation adopte naturel pere inconnu trouve parentage foundling',
                 () => _then(() => editBonds(widget.page, widget.st, o))),
           ]),
@@ -136,7 +139,7 @@ class _PickerState extends State<_Picker> {
                             const SizedBox(height: 10),
                             Btn(label: tr('Créer l’événement « ${query.trim()} »', 'Create the event “${query.trim()}”'), onTap: () {
                               final title = query.trim();
-                              _then(() => editEvent(widget.page, widget.st, owner, null, tag: 'EVEN', title: title));
+                              _then(() => editEvent(widget.page, widget.st, owner, null, tag: 'EVEN', title: title, found: widget.found));
                             }),
                           ]))
                       : ListView(children: [

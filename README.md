@@ -86,6 +86,22 @@ The “Anomalies” view lists what looks wrong, such as a marriage at 13, a bap
 
 ![List of anomalies with a button to merge duplicates](docs/images/checks.jpg)
 
+## Keep a research journal · Tenir un journal de recherches
+
+On a person's card, “Research” lets you note what you are looking for, where you looked and what came of it. Note the searches that gave nothing too, so you don't go through the same register twice. The “Journal” button at the top gathers them all, and you can sort them by archive before a visit.
+
+> Sur la fiche d'une personne, « Recherches » permet de noter ce que vous cherchez, où vous avez regardé et ce que cela a donné. Notez aussi ce qui n'a rien donné, pour ne pas refaire deux fois le même registre. Le bouton « Journal » en haut les rassemble, et vous pouvez les trier par dépôt avant une visite.
+
+## Work with an AI assistant · Travailler avec un assistant IA
+
+An assistant such as Claude can read the tree that is open and suggest searches, dates or sources. This is off until you turn it on in the menu, under “AI assistants”, where a button prepares the extension for the Claude desktop app. The assistant never changes your tree. Each suggestion waits for you to accept or refuse it.
+
+> Un assistant comme Claude peut lire l'arbre ouvert et suggérer des recherches, des dates ou des sources. C'est désactivé tant que vous ne l'activez pas dans le menu, sous « Assistants IA », où un bouton prépare l'extension pour l'application Claude. L'assistant ne modifie jamais votre arbre. Chaque suggestion attend que vous l'acceptiez ou la refusiez.
+
+An online assistant sends what it reads to the company that runs it. People who may still be living are hidden from it unless you decide otherwise, but a note about someone else can still mention them.
+
+> Un assistant en ligne envoie ce qu'il lit à l'entreprise qui le fournit. Les personnes peut-être encore en vie lui sont cachées, sauf si vous en décidez autrement, mais la note d'une autre personne peut les mentionner.
+
 ## Print and share · Imprimer et partager
 
 The “Frame” view paints your ancestors in ink. “Export the picture” saves it, ready to print.

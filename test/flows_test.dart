@@ -15,6 +15,7 @@ import 'package:filiation/model/bond.dart';
 import 'package:filiation/model/tree.dart';
 import 'package:filiation/model/checks.dart';
 import 'package:filiation/update.dart';
+import 'package:filiation/ui/assistant_view.dart';
 import 'package:filiation/ui/checks_view.dart';
 import 'package:filiation/ui/compare_view.dart';
 import 'package:filiation/ui/event_picker.dart';
@@ -337,6 +338,65 @@ void main() {
       st.undo();
     }
     expect(writeGedcom(st.tree.roots), before);
+    await t.pumpWidget(const SizedBox());
+  });
+
+  testWidgets('journal : noter, faire avancer, citer', (t) async {
+    final st = await screens.start(t, const Size(1380, 900));
+    Future<void> tap(Finder f) async {
+      await t.ensureVisible(f);
+      await screens.settle(t);
+      await t.tap(f);
+      await screens.settle(t);
+    }
+
+    st.show(ViewKind.journal);
+    await screens.settle(t);
+    await screens.shoot(t, 'journal');
+    final n = st.tree.research.length;
+    final p = st.tree.persons.values.firstWhere((p) => p.research.isEmpty && p.families.isEmpty && p.isDead && p.birth != null);
+    st.select(p);
+    await screens.settle(t);
+    await tap(find.byTooltip('Noter une recherche').last);
+    await t.enterText(find.widgetWithText(TextField, 'Que cherchez-vous ?'), 'Acte de baptême');
+    await t.enterText(find.widgetWithText(TextField, 'Registre, livre ou site'), 'Baptêmes de Cluny');
+    await tap(find.widgetWithText(Btn, 'Trouvé').last);
+    await screens.shoot(t, 'journal-saisie');
+    await tap(find.text('Enregistrer'));
+    expect(st.tree.research.length, n + 1);
+    await screens.shoot(t, 'journal-fiche');
+    await tap(find.descendant(of: find.byType(PersonCard), matching: find.byTooltip('En faire la source d’un fait')));
+    await tap(find.textContaining('Naissance').last);
+    await tap(find.text('Enregistrer'));
+    final b = st.tree.persons[p.id]!.birth!;
+    expect(b.citations.map((c) => st.tree.sources[c.sourceId]?.title), contains('Baptêmes de Cluny'));
+    await t.pumpWidget(const SizedBox());
+  });
+
+  testWidgets('assistant : réglage et relecture', (t) async {
+    final st = await screens.start(t, const Size(1280, 900));
+    final p = st.tree.persons.values.firstWhere((p) => p.isDead && p.birthDate?.exact == false && p.birthPlace != null);
+    st.assistant.propose('fact', p.id, {
+      'tag': 'BIRT', 'date': '12 March 1874', 'place': 'Cluny, 71', //
+      'source': {'title': 'État civil de Cluny', 'page': 'vue 12', 'url': 'https://archives.exemple.fr/ark:/123/acte-12', 'reliability': 3, 'transcription': 'L’an mil huit cent soixante-quatorze, le douze mars…'}
+    }, 'L’acte porte le jour exact et les deux parents déjà saisis.', 'Claude');
+    st.assistant.propose('research', p.id, {'question': 'Contrat de mariage', 'state': 'todo', 'repository': 'Archives départementales'}, 'Le mariage est daté sans source.', 'Claude');
+    await screens.settle(t);
+    await screens.shoot(t, 'assistant-bandeau');
+    await t.tap(find.text('Relire'));
+    await screens.settle(t);
+    await screens.shoot(t, 'assistant-relecture');
+    await t.tap(find.text('Accepter').first);
+    await screens.settle(t);
+    expect(st.tree.persons[p.id]!.birthDate!.gedcom, '12 MAR 1874');
+    await t.tap(find.text('Refuser').first);
+    await screens.settle(t);
+    expect(find.textContaining('Tout est relu'), findsOneWidget);
+    await t.tap(find.text('Fermer'));
+    await screens.settle(t);
+    showAssistant(t.element(find.byType(Workspace)), st);
+    await screens.settle(t);
+    await screens.shoot(t, 'assistant-reglage');
     await t.pumpWidget(const SizedBox());
   });
 

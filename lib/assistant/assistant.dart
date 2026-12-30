@@ -1,0 +1,266 @@
+/// La connexion des assistants IA : désactivée au départ, sur cet ordinateur
+/// seulement, avec une clé.
+library;
+
+import 'dart:async';
+import 'dart:convert';
+import 'dart:io';
+import 'dart:math';
+
+import 'package:archive/archive.dart';
+import 'package:flutter/foundation.dart';
+import 'package:path/path.dart' as p;
+
+import '../i18n.dart';
+import '../model/kinship.dart';
+import '../model/search.dart';
+import '../model/tree.dart';
+import '../report/writers.dart' show partialTree;
+import '../ui/state.dart';
+import '../update.dart' show appVersion;
+import 'bridge.dart';
+import 'proposal.dart';
+import 'server.dart';
+import 'tools.dart';
+
+/// Une demande reçue, montrée à l'utilisateur.
+typedef Visit = ({DateTime at, String client, String tool, String about, bool refused});
+
+class Assistant extends ChangeNotifier {
+  final AppState st;
+  Assistant(this.st);
+
+  McpServer? _server;
+  Directory? _dir;
+  String? error;
+  final List<Visit> visits = [];
+
+  bool get enabled => st.prefs.data['assistant'] == true;
+  bool get showLiving => st.prefs.data['assistantLiving'] == true;
+  bool get running => _server?.port != null;
+  String? get address => running ? 'http://127.0.0.1:${_server!.port}/mcp' : null;
+  File get _file => File(p.join(_dir!.path, 'connexion-ia.json'));
+
+  // -------------------------------------------------------------- arbre visible
+
+  FamilyTree? _of, _view;
+  bool? _with;
+  SearchIndex? _index;
+  Kinship? _kin;
+  Map<Person, BigInt>? _sosa;
+
+  bool hides(String id) => !showLiving && (st.tree.persons[id]?.maybeLiving ?? false);
+
+  /// L'arbre tel que l'assistant le voit.
+  FamilyTree get view {
+    if (_of == st.tree && _with == showLiving) return _view!;
+    _of = st.tree;
+    _with = showLiving;
+    _index = null;
+    final living = {for (final x in st.tree.persons.values) if (hides(x.id)) x};
+    return _view = living.isEmpty ? st.tree : partialTree(st.tree, st.tree.persons.values.toSet(), living);
+  }
+
+  /// Une personne masquée n'a pas de prénom à donner.
+  String? calls(Person x) => hides(x.id) ? (x.id == st.root.id ? tr('la personne centrale', 'the central person') : tr('cette personne', 'this person')) : null;
+
+  SearchIndex get index {
+    final t = view;
+    return _index ??= SearchIndex(t);
+  }
+
+  Kinship get kinship {
+    final r = view.persons[st.root.id]!;
+    if (_kin?.root != r) {
+      _kin = Kinship(r, called: calls(r));
+      _sosa = sosaNumbers(r);
+    }
+    return _kin!;
+  }
+
+  Map<Person, BigInt> get sosa {
+    kinship;
+    return _sosa!;
+  }
+
+  // ------------------------------------------------------------------- serveur
+
+  static String _newToken() {
+    final r = Random.secure();
+    return base64Url.encode([for (var i = 0; i < 32; i++) r.nextInt(256)]).replaceAll('=', '');
+  }
+
+  Map<String, dynamic> _saved() {
+    try {
+      return (jsonDecode(_file.readAsStringSync()) as Map).cast<String, dynamic>();
+    } catch (_) {
+      return {};
+    }
+  }
+
+  /// Le fichier porte la clé : lisible par ce compte seulement.
+  Future<void> _write(String token, int port) async {
+    await _dir!.create(recursive: true);
+    if (!_file.existsSync()) _file.createSync();
+    if (!Platform.isWindows) await Process.run('chmod', ['600', _file.path]);
+    await _file.writeAsString(jsonEncode({'url': 'http://127.0.0.1:$port/mcp', 'port': port, 'token': token}), flush: true);
+  }
+
+  /// À appeler au démarrage ; ne fait rien si la connexion n'est pas activée.
+  Future<void> begin(Directory dir) async {
+    _dir = dir;
+    if (enabled) await _start();
+  }
+
+  Future<void> _start({bool newKey = false}) async {
+    await _server?.stop();
+    _server = null;
+    error = null;
+    try {
+      final old = _saved(), token = newKey || old['token'] is! String ? _newToken() : old['token'] as String;
+      final tools = Tools(this);
+      final s = McpServer(token: token, instructions: instructions, tools: toolList, call: (name, args, client) => _visit(tools, name, args, client));
+      final port = await s.start(old['port'] is int ? old['port'] as int : 0);
+      _server = s;
+      await _write(token, port);
+    } on IOException catch (e) {
+      await _server?.stop();
+      _server = null;
+      error = '$e';
+    }
+    notifyListeners();
+  }
+
+  Future<void> setEnabled(bool on) async {
+    st.prefs.set('assistant', on);
+    if (on) return _start();
+    await _server?.stop();
+    _server = null;
+    notifyListeners();
+  }
+
+  void setLiving(bool on) {
+    st.prefs.set('assistantLiving', on);
+    notifyListeners();
+  }
+
+  /// Coupe tous les assistants déjà réglés.
+  Future<void> renewKey() => _start(newKey: true);
+
+  Object _visit(Tools tools, String name, Map<String, dynamic> args, String client) {
+    var refused = true;
+    try {
+      final r = tools.run(name, args, client);
+      refused = false;
+      return r;
+    } finally {
+      final id = '${args['person_id'] ?? args['family_id'] ?? ''}'.replaceAll('@', '');
+      final Rec? r = st.isOpen ? st.tree.persons[id] ?? st.tree.families[id] : null;
+      final about = switch (r) { Person x => x.name, Family f => f.partners.map((x) => x.name).join(', '), _ => '${args['query'] ?? args['surname'] ?? ''}' };
+      visits.insert(0, (at: DateTime.now(), client: client, tool: '${toolList.firstWhere((t) => t['name'] == name)['title']}', about: about, refused: refused));
+      if (visits.length > 60) visits.removeLast();
+      notifyListeners();
+    }
+  }
+
+  @override
+  void dispose() {
+    unawaited(_server?.stop());
+    super.dispose();
+  }
+
+  // --------------------------------------------------------------- propositions
+
+  String? _path;
+  bool _loaded = false;
+  final List<Proposal> _all = [];
+
+  /// Gardées par fichier, pour y revenir plus tard. Celles de l'exemple ne durent pas.
+  List<Proposal> get proposals {
+    if (!_loaded || _path != st.path) {
+      _loaded = true;
+      _path = st.path;
+      _all.clear();
+      final l = _path == null ? null : (st.prefs.data['propositions'] as Map?)?[_path];
+      if (l is List) _all.addAll(l.map(Proposal.fromJson).nonNulls);
+    }
+    return _all;
+  }
+
+  List<Proposal> get waiting => [for (final x in proposals) if (x.verdict == Verdict.pending) x];
+
+  void _keep() {
+    // Les anciennes réponses servent à l'assistant, mais pas indéfiniment.
+    final done = [for (final x in _all) if (x.verdict != Verdict.pending) x];
+    if (done.length > 100) _all.removeWhere(done.take(done.length - 100).contains);
+    if (_path != null) st.prefs.set('propositions', {...?(st.prefs.data['propositions'] as Map?)?.cast<String, dynamic>(), _path!: [for (final x in _all) x.toJson()]});
+    notifyListeners();
+    st.touch();
+  }
+
+  Proposal propose(String kind, String owner, Map<String, dynamic> data, String reason, String client) {
+    if (waiting.length >= 200) throw ToolError('200 proposals are already waiting. The user must review them first.');
+    final same = waiting.where((x) => x.kind == kind && x.owner == owner && jsonEncode(x.data) == jsonEncode(data)).firstOrNull;
+    if (same != null) return same;
+    final n = proposals.fold(0, (m, x) => max(m, int.tryParse(x.id.substring(1)) ?? 0)) + 1;
+    final x = Proposal(id: 'P$n', kind: kind, owner: owner, data: data, reason: reason, client: client, at: DateTime.now());
+    _all.add(x);
+    _keep();
+    return x;
+  }
+
+  void accept(Proposal x) {
+    if (x.verdict != Verdict.pending || x.problem(st.tree) != null) return;
+    final before = st.tree;
+    st.edit('${x.title(before)}, ${x.subject(before)}', (e) => x.apply(e, before));
+    x.verdict = Verdict.accepted;
+    _keep();
+  }
+
+  void refuse(Iterable<Proposal> l) {
+    for (final x in l.toList()) {
+      if (x.verdict == Verdict.pending) x.verdict = Verdict.refused;
+    }
+    _keep();
+  }
+
+  // --------------------------------------------------------- réglage des clients
+
+  /// Pour les assistants qui acceptent une adresse.
+  String get httpConfig => const JsonEncoder.withIndent('  ').convert({
+        'mcpServers': {
+          'filiation': {
+            'type': 'http',
+            'url': address,
+            'headers': {'Authorization': 'Bearer ${_server?.token}'}
+          }
+        }
+      });
+  String get claudeCodeCommand => 'claude mcp add --transport http filiation $address --header "Authorization: Bearer ${_server?.token}"';
+
+  /// L'extension que Claude installe d'un double-clic. Elle ne contient pas la
+  /// clé : elle la lit dans le fichier de connexion, sur cet ordinateur.
+  List<int> extension() {
+    final js = utf8.encode(bridgeScript(_file.path, tools: toolList, instructions: instructions));
+    final manifest = utf8.encode(const JsonEncoder.withIndent('  ').convert({
+      'manifest_version': '0.3', 'name': 'filiation', 'display_name': 'Filiation', 'version': appVersion, //
+      'description': 'Read the family tree open in Filiation, and propose research and facts for you to review.',
+      'author': {'name': 'Filiation', 'url': 'https://github.com/Methode-dev/Filiation'},
+      'license': 'MIT',
+      'server': {
+        'type': 'node',
+        'entry_point': 'server/index.js',
+        'mcp_config': {'command': 'node', 'args': [r'${__dirname}/server/index.js']}
+      },
+      'tools': [for (final t in toolList) {'name': t['name'], 'description': t['description']}],
+      'compatibility': {
+        'platforms': ['darwin', 'win32', 'linux'],
+        'runtimes': {'node': '>=16.0.0'}
+      }
+    }));
+    final zip = Archive()
+      ..addFile(ArchiveFile('manifest.json', manifest.length, manifest))
+      ..addFile(ArchiveFile('server/index.js', js.length, js));
+    return ZipEncoder().encode(zip);
+  }
+}

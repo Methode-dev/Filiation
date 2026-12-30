@@ -44,6 +44,7 @@ Future<void> main(List<String> args) async {
   if (seen != appVersion) state.prefs.set('version', appVersion);
   runApp(FiliationApp(state, news: fresh));
   unawaited(state.updater.place?.cleanUp());
+  unawaited(state.assistant.begin(dir));
   if (state.checksUpdates || args.contains(failedFlag)) {
     unawaited(state.updater.check().then((found) => found == true && args.contains(failedFlag) ? state.updater.failed() : null));
   }

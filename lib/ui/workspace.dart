@@ -8,11 +8,13 @@ import '../gedcom/node.dart';
 import '../i18n.dart';
 import '../news.dart';
 import '../model/tree.dart';
+import 'assistant_view.dart';
 import 'checks_view.dart';
 import 'compare_view.dart';
 import 'export_dialog.dart';
 import 'forms.dart';
 import 'frame.dart';
+import 'journal_view.dart';
 import 'list_view.dart';
 import 'panel.dart';
 import 'person_card.dart';
@@ -185,6 +187,7 @@ class WorkspaceState extends State<Workspace> {
         (tr('Réglages', 'Settings'), [
           MenuLine(Icons.palette_outlined, tr('Thème', 'Theme'), () => showThemes(context, st)),
           MenuLine(Icons.photo_library_outlined, tr('Emplacement des médias', 'Media location'), () => showMediaPlaces(context, st)),
+          MenuLine(Icons.hub_outlined, tr('Assistants IA', 'AI assistants'), () => showAssistant(context, st)),
           MenuLine(Icons.language, isFrench ? 'English' : 'Français', () => st.setLanguage(!isFrench)),
         ]),
         (tr('Aide', 'Help'), [
@@ -269,7 +272,7 @@ class WorkspaceState extends State<Workspace> {
 
   @override
   Widget build(BuildContext context) {
-    final canvas = !{ViewKind.list, ViewKind.frame, ViewKind.checks}.contains(st.view);
+    final canvas = !{ViewKind.list, ViewKind.frame, ViewKind.checks, ViewKind.journal}.contains(st.view);
     return Focus(
         focusNode: canvasFocus,
         autofocus: true,
@@ -291,6 +294,7 @@ class WorkspaceState extends State<Workspace> {
                     child: switch (st.view) {
                       ViewKind.list => PeopleList(st, onFilter: () => panel.currentState?.openFilter()),
                       ViewKind.checks => ChecksView(st),
+                      ViewKind.journal => JournalView(st),
                       ViewKind.frame => FrameView(key: frame, state: st, options: options),
                       _ => SceneView(key: scene, state: st, build: _build)
                     })),
@@ -311,7 +315,7 @@ class WorkspaceState extends State<Workspace> {
   }
 
   Widget _bar() => LayoutBuilder(builder: (_, box) {
-        final compact = box.maxWidth < 900;
+        final compact = box.maxWidth < 1040;
         final issues = st.openIssues;
         Widget tab(ViewKind v) => Semantics(
             selected: st.view == v,
@@ -320,7 +324,7 @@ class WorkspaceState extends State<Workspace> {
                 borderRadius: BorderRadius.circular(5),
                 onTap: () => st.show(v),
                 child: Container(
-                    padding: EdgeInsets.symmetric(horizontal: compact ? 8 : 10.5, vertical: 7),
+                    padding: EdgeInsets.symmetric(horizontal: compact ? 5.5 : 10.5, vertical: 7),
                     decoration: BoxDecoration(color: st.view == v ? C.wool : null, borderRadius: BorderRadius.circular(5)),
                     child: Row(mainAxisSize: MainAxisSize.min, children: [
                       Text(v.label, style: TextStyle(fontWeight: FontWeight.w600, fontSize: compact ? 13 : 14, color: st.view == v ? C.deep : C.dim)),
@@ -343,7 +347,7 @@ class WorkspaceState extends State<Workspace> {
               tip: _wide ? tr('Montrer le panneau', 'Show the panel') : tr('Cacher le panneau', 'Hide the panel'),
               onTap: () => setState(() => _wide = !_wide)),
           const SizedBox(width: 8),
-          if (box.maxWidth < 830) views else Flexible(
+          if (box.maxWidth < 868) views else Flexible(
               child: Container(
                   padding: const EdgeInsets.all(3),
                   decoration: BoxDecoration(color: C.deep, borderRadius: BorderRadius.circular(7)),

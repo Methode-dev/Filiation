@@ -7,10 +7,12 @@ import 'package:url_launcher/url_launcher.dart';
 import '../i18n.dart';
 import '../model/kinship.dart';
 import '../model/bond.dart';
+import '../model/research.dart';
 import '../model/tree.dart';
 import '../model/witness.dart';
 import 'event_picker.dart';
 import 'forms.dart';
+import 'journal_view.dart';
 import 'settings.dart';
 import 'state.dart';
 import 'theme.dart';
@@ -151,6 +153,7 @@ class PersonCard extends StatelessWidget {
       for (final (_, row) in life) row,
       if (p.note != null)
         Padding(padding: const EdgeInsets.only(top: 12, left: 8), child: Linked(p.note!, style: const TextStyle(height: 1.45))),
+      ..._research(context, p),
       if (p.surname.isNotEmpty) ...[
         Section(tr('Chercher en ligne', 'Search online')),
         if (p.maybeLiving)
@@ -206,6 +209,16 @@ class PersonCard extends StatelessWidget {
       ],
       const SizedBox(height: 40),
     ]);
+  }
+
+  List<Widget> _research(BuildContext context, Person p) {
+    final all = [for (final Rec r in [p, ...p.families]) ...r.research]..sort(byUrgency);
+    return [
+      Section(tr('Recherches', 'Research'),
+          action: Btn(icon: Icons.add, tip: tr('Noter une recherche', 'Note a search'), onTap: () => noteResearch(context, state, p))),
+      if (all.isEmpty) Text(tr('Notez ce que vous cherchez, et ce qui n’a rien donné.', 'Note what you are looking for, and what gave nothing.'), style: small),
+      for (final r in all) ResearchRow(state, r),
+    ];
   }
 
   /// Les actes des autres où la personne est nommée, puis les liens sans acte.

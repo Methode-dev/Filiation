@@ -10,6 +10,7 @@ import '../i18n.dart';
 import 'search.dart';
 import 'tree.dart';
 import 'bond.dart';
+import 'research.dart';
 import 'witness.dart';
 
 /// Une différence que l'on peut prendre ou laisser.
@@ -298,6 +299,18 @@ class Comparison {
       _extras(twin.node, e.node, who, label, '$id/${e.index}', (mg) => mg.eventOf(m.id, twin.index));
     }
     _extras(m.node, t.node, who, prefix.trim(), id, (mg) => mg.e.rec(m.id));
+    for (final r in t.research) {
+      String say(Research x) => [x.question, x.state.label, x.result].nonNulls.join(', ');
+      final here = m.research.where(r.same).firstOrNull;
+      if (here != null && say(here) == say(r)) continue;
+      if (old != null && old.research.any((x) => x.same(r) && say(x) == say(r))) continue;
+      // Une recherche encore ouverte ici et terminée là-bas a simplement avancé.
+      final clash = here != null && !(here.state.open && here.result == null);
+      changes.add(Change._('$id/research/${r.index}', who, '$prefix${tr('Recherche', 'Research')}', say(r), (mg) {
+        final kids = mg.e.rec(m.id).children;
+        here == null ? kids.add(mg.copy(r.node)) : kids[here.index] = mg.copy(r.node);
+      }, mine: here == null ? null : say(here), conflict: clash));
+    }
   }
 
   static bool _compatible(Event a, Event b) =>

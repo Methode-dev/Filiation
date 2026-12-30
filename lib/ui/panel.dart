@@ -6,6 +6,7 @@ import '../i18n.dart';
 import '../model/kinship.dart';
 import '../model/search.dart';
 import '../model/tree.dart';
+import 'assistant_view.dart';
 import 'forms.dart';
 import 'frame.dart';
 import 'person_card.dart';
@@ -79,6 +80,14 @@ class SidePanelState extends State<SidePanel> {
                 if (p == null && st.view != ViewKind.frame) _tabs(),
               ])),
           const Divider(height: 1),
+          if (st.assistant.waiting.isNotEmpty)
+            Container(
+                color: C.banner,
+                padding: const EdgeInsets.fromLTRB(26, 7, 14, 7),
+                child: Row(children: [
+                  Expanded(child: Text(count(st.assistant.waiting.length, tr('proposition à relire', 'proposal to review'), tr('propositions à relire', 'proposals to review')), style: strong)),
+                  Btn(label: tr('Relire', 'Review'), onTap: () => showProposals(context, st)),
+                ])),
           if (st.highlightLabel != null) _highlightBar(),
           Expanded(
               child: Scrollbar(
