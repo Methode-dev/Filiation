@@ -4,6 +4,12 @@ Un logiciel de généalogie pour Windows, Linux et macOS. Il ouvre votre fichier
 
 Il s'adresse aux amateurs qui connaissent déjà leurs Sosa et leurs registres paroissiaux, mais qui ne veulent pas passer une soirée à apprendre un logiciel.
 
+## Installer
+
+Les versions prêtes à l'emploi sont dans les [releases](https://github.com/Methode-dev/GEDFI/releases). Décompressez l'archive, puis lancez `filiation.exe` sous Windows, `Filiation.app` sous macOS ou `filiation` sous Linux.
+
+L'application n'est pas signée. Windows affiche un avertissement au premier lancement : cliquez sur « Informations complémentaires » puis « Exécuter quand même ». Sous macOS, après un premier essai refusé, l'autorisation se donne dans Réglages Système, « Confidentialité et sécurité », « Ouvrir quand même ».
+
 ## Le fichier GEDCOM est l'arbre
 
 Filiation n'a pas de base de données. Vous ouvrez un `.ged`, vous le modifiez, et c'est ce même fichier qui est enregistré. Vous pouvez donc revenir à Heredis, Gramps ou Geneanet quand vous voulez. Les balises que Filiation ne connaît pas sont conservées telles quelles.
