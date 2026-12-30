@@ -173,7 +173,6 @@ class WorkspaceState extends State<Workspace> {
           MenuLine(Icons.redo, st.redoLabel == null ? tr('Rétablir', 'Redo') : tr('Rétablir : ${st.redoLabel}', 'Redo: ${st.redoLabel}'), st.redoLabel == null ? null : st.redo, keys: _cmd('⇧Z')),
         ]),
         (tr('Arbre', 'Tree'), [
-          MenuLine(Icons.add, tr('Nouvel arbre', 'New tree'), () => newTree(context, st)),
           MenuLine(Icons.folder_open, tr('Ouvrir un GEDCOM', 'Open a GEDCOM'), () => openTree(context, st), keys: _cmd('O')),
           MenuLine(Icons.merge, tr('Comparer et fusionner un GEDCOM', 'Compare and merge a GEDCOM'), () => compareWith(context, st)),
           MenuLine(Icons.copy, tr('Enregistrer une copie', 'Save a copy'), saveCopy),

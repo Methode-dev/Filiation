@@ -13,6 +13,16 @@ class Home extends StatelessWidget {
   final AppState st;
   const Home(this.st, {super.key});
 
+  void _forget(BuildContext context, String file) {
+    final before = st.prefs.recents;
+    st.setRecents([for (final r in before) if (r != file) r]);
+    ScaffoldMessenger.of(context)
+      ..clearSnackBars()
+      ..showSnackBar(SnackBar(
+          content: Text(tr('« ${p.basenameWithoutExtension(file)} » n’est plus dans la liste. Le fichier reste sur le disque.', '“${p.basenameWithoutExtension(file)}” is no longer in the list. The file stays on disk.')),
+          action: SnackBarAction(label: tr('Annuler', 'Undo'), onPressed: () => st.setRecents(before))));
+  }
+
   @override
   Widget build(BuildContext context) {
     final recents = st.prefs.recents;
@@ -36,7 +46,7 @@ class Home extends StatelessWidget {
                             Btn(label: tr('Voir un exemple', 'See an example'), onTap: st.openExample),
                           ]),
                           if (recents.isNotEmpty) ...[
-                            Section(tr('Reprendre', 'Continue')),
+                            Section(tr('Ouverts récemment', 'Recently opened')),
                             for (final r in recents)
                               RowTap(
                                   onTap: () => openTree(context, st, r),
@@ -44,6 +54,8 @@ class Home extends StatelessWidget {
                                     Text(p.basenameWithoutExtension(r), style: strong),
                                     const SizedBox(width: 12),
                                     Expanded(child: Text(p.dirname(r), style: small, maxLines: 1, overflow: TextOverflow.ellipsis)),
+                                    const SizedBox(width: 8),
+                                    Btn(icon: Icons.close, tip: tr('Retirer de la liste, sans supprimer le fichier', 'Remove from the list, without deleting the file'), onTap: () => _forget(context, r)),
                                   ])),
                           ],
                           const SizedBox(height: 34),

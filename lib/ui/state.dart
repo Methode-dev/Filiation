@@ -85,6 +85,12 @@ class AppState extends ChangeNotifier {
   final Prefs prefs;
   final updater = Updater();
   bool get checksUpdates => prefs.data['updates'] != false;
+  /// Change la liste de l'accueil. Les fichiers eux-mêmes ne sont pas touchés.
+  void setRecents(List<String> l) {
+    prefs.set('recents', l);
+    notifyListeners();
+  }
+
   void setChecksUpdates(bool v) => prefs.set('updates', v);
   AppState(this.prefs) {
     _loadLooks();
@@ -336,6 +342,8 @@ class AppState extends ChangeNotifier {
 
   // ------------------------------------------------------------- modification
 
+  /// Nombre de modifications que l'on peut annuler.
+  static const undoSteps = 100;
   final List<(String, FamilyTree)> _undo = [], _redo = [];
   String? get undoLabel => _undo.lastOrNull?.$1;
   String? get redoLabel => _redo.lastOrNull?.$1;
@@ -344,7 +352,7 @@ class AppState extends ChangeNotifier {
     final next = tree.edit(change);
     if (next.persons.isEmpty) return;
     _undo.add((label, tree));
-    if (_undo.length > 100) _undo.removeAt(0);
+    if (_undo.length > undoSteps) _undo.removeAt(0);
     _redo.clear();
     _swap(next);
   }

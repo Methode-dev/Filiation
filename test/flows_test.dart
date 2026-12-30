@@ -555,4 +555,58 @@ void main() {
     await screens.settle(t);
     expect(find.byType(AlertDialog), findsOneWidget);
   });
+
+  testWidgets('vingt-cinq modifications s’annulent au clavier, même enregistrées', (t) async {
+    final dir = Directory.systemTemp.createTempSync('filiation annuler ');
+    addTearDown(() => dir.deleteSync(recursive: true));
+    expect(AppState.undoSteps, greaterThanOrEqualTo(20));
+    final st = await screens.start(t, const Size(1280, 860));
+    await t.runAsync(() => st.saveAs('${dir.path}/arbre.ged'));
+    final start = st.root.events.length;
+    for (var i = 1; i <= 25; i++) {
+      st.edit('Étape $i', (e) => e.rec(st.root.id).children.add(GedNode('OCCU', value: 'Métier $i')));
+      if (i % 5 == 0) await t.runAsync(st.flush);
+    }
+    await screens.settle(t);
+    expect(st.root.occupations, contains('Métier 25'));
+    Future<void> press({bool redo = false}) async {
+      final cmd = Platform.isMacOS ? LogicalKeyboardKey.metaLeft : LogicalKeyboardKey.controlLeft;
+      await t.sendKeyDownEvent(cmd);
+      if (redo) await t.sendKeyDownEvent(LogicalKeyboardKey.shiftLeft);
+      await t.sendKeyEvent(LogicalKeyboardKey.keyZ);
+      if (redo) await t.sendKeyUpEvent(LogicalKeyboardKey.shiftLeft);
+      await t.sendKeyUpEvent(cmd);
+      await t.pump();
+    }
+
+    for (var i = 25; i >= 1; i--) {
+      expect(st.undoLabel, 'Étape $i');
+      await press();
+    }
+    expect(st.root.events.length, start);
+    expect(st.undoLabel, isNull);
+    for (var i = 0; i < 25; i++) {
+      await press(redo: true);
+    }
+    expect(st.root.occupations, contains('Métier 25'));
+    await t.runAsync(st.flush);
+    expect(File('${dir.path}/arbre.ged').readAsStringSync(), contains('Métier 25'));
+  });
+
+  testWidgets('accueil : un fichier récent se retire de la liste', (t) async {
+    final st = await screens.start(t, const Size(1280, 860), open: false);
+    st.setRecents(['/arbres/Famille Roux.ged', '/arbres/Essai.ged']);
+    await screens.settle(t);
+    await screens.shoot(t, 'accueil');
+    expect(find.text('Commencer un arbre'), findsOneWidget);
+    await t.tap(find.byIcon(Icons.close).last);
+    await screens.settle(t);
+    expect(find.text('Essai'), findsNothing);
+    expect(st.prefs.recents, ['/arbres/Famille Roux.ged']);
+    expect(st.isOpen, isFalse, reason: 'la croix n’ouvre pas le fichier');
+    await screens.shoot(t, 'accueil-retire');
+    await t.tap(find.text('Annuler'));
+    await screens.settle(t);
+    expect(st.prefs.recents.length, 2);
+  });
 }
