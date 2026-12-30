@@ -7,6 +7,7 @@ import 'package:url_launcher/url_launcher.dart';
 import '../i18n.dart';
 import '../model/kinship.dart';
 import '../model/tree.dart';
+import 'event_picker.dart';
 import 'forms.dart';
 import 'state.dart';
 import 'theme.dart';
@@ -112,7 +113,7 @@ class PersonCard extends StatelessWidget {
         _AddMenu(st, p),
       ]),
       Section(tr('Vie', 'Life'),
-          action: Btn(icon: Icons.add, tip: tr('Ajouter un fait', 'Add a fact'), onTap: () => editEvent(context, st, p, null))),
+          action: Btn(icon: Icons.add, tip: tr('Ajouter une étape de vie', 'Add a life event'), onTap: () => addEvent(context, st, p))),
       if (life.isEmpty) Text(tr('Aucun fait saisi.', 'No facts yet.'), style: small),
       for (final (_, row) in life) row,
       if (p.note != null)
@@ -125,8 +126,8 @@ class PersonCard extends StatelessWidget {
         Section(f.other(p) == null ? tr('Enfants', 'Children') : tr('Avec ${f.other(p)!.firstName}', 'With ${f.other(p)!.firstName}'),
             action: Btn(
                 icon: Icons.add,
-                tip: tr('Ajouter un fait au couple', 'Add a fact to the couple'),
-                onTap: () => editEvent(context, st, f, null))),
+                tip: tr('Ajouter à la vie du couple', 'Add to the couple’s life'),
+                onTap: () => addEvent(context, st, f))),
         if (f.other(p) != null) PersonRow(st, f.other(p)!),
         for (final c in [...f.children]..sort(byBirth))
           Padding(padding: const EdgeInsets.only(left: 18), child: PersonRow(st, c)),
@@ -304,6 +305,7 @@ class _MoreMenu extends StatelessWidget {
   const _MoreMenu(this.st, this.p);
   @override
   Widget build(BuildContext context) => MenuBtn(icon: Icons.more_horiz, tip: tr('Autres actions', 'More actions'), items: [
+        if (!p.isDead) (tr('Marquer comme décédé${p.isFemale ? 'e' : ''}', 'Mark as deceased'), () => markDead(context, st, [p])),
         (tr('Citer une source', 'Cite a source'), () => citeSource(context, st, p)),
         for (final f in p.parentFamilies)
           (tr('Détacher de ses parents', 'Detach from parents'),
@@ -323,6 +325,21 @@ class _MoreMenu extends StatelessWidget {
                   action: SnackBarAction(label: tr('Annuler', 'Undo'), onPressed: st.undo)));
           }),
       ]);
+}
+
+/// Note un décès dont la date est inconnue (« 1 DEAT Y » dans le fichier).
+void markDead(BuildContext context, AppState st, List<Person> who) {
+  final n = who.length;
+  final what = n == 1 ? tr('${who.first.name} : décès sans date', '${who.first.name}: death, undated') : tr('Décès sans date pour $n personnes', 'Undated death for $n people');
+  final bar = ScaffoldMessenger.of(context);
+  st.edit(what, (e) {
+    for (final p in who) {
+      e.dead(p.id);
+    }
+  });
+  bar
+    ..clearSnackBars()
+    ..showSnackBar(SnackBar(content: Text('$what.'), action: SnackBarAction(label: tr('Annuler', 'Undo'), onPressed: st.undo)));
 }
 
 /// Bouton qui déroule une liste d'actions.

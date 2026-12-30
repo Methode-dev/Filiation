@@ -471,6 +471,12 @@ class TreeEdit {
     return id;
   }
 
+  /// Décès connu, date inconnue. Sans effet si un décès ou une inhumation existe.
+  void dead(String id) {
+    final r = rec(id);
+    if (!r.children.any((c) => const {'DEAT', 'BURI', 'CREM'}.contains(c.tag))) r.add('DEAT', 'Y');
+  }
+
   static String nameValue(String given, String surname) =>
       '${given.trim()} /${surname.trim().replaceAll('/', '')}/'.trim();
 

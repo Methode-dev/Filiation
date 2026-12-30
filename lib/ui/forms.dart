@@ -462,18 +462,18 @@ Future<void> citeSource(BuildContext context, AppState st, Rec owner) {
       onSave: () => () => st.edit(tr('Sources', 'Sources'), (e) => _writeCites(st, e, e.rec(owner.id), list, before)));
 }
 
-Future<void> editEvent(BuildContext context, AppState st, Rec owner, Event? event) {
-  final isFamily = owner is Family;
-  final tag = ValueNotifier(event?.tag ?? (isFamily ? 'MARR' : 'OCCU'));
+/// [tag] : la nature d'un nouveau fait, choisie avec [addEvent].
+Future<void> editEvent(BuildContext context, AppState st, Rec owner, Event? event, {String? tag, String title = ''}) {
+  final kind = event?.tag ?? tag ?? 'EVEN';
   final date = TextEditingController(text: editableDate(event?.date)), place = TextEditingController(text: event?.place ?? '');
-  final detail = TextEditingController(text: event?.detail ?? ''), type = TextEditingController(text: event?.type ?? '');
+  final detail = TextEditingController(text: event?.detail ?? ''), type = TextEditingController(text: event?.type ?? title);
   final note = TextEditingController(text: event?.note ?? '');
   final before = event?.node.all('SOUR').toList() ?? <GedNode>[];
   final cites = _cites(st, before);
-  final tags = isFamily ? familyEventTags : eventTags.keys.where((t) => !familyEventTags.contains(t) || t == 'EVEN' || t == 'CENS' || t == 'RESI');
   const worded = {'OCCU', 'EDUC', 'TITL', 'RELI', 'PROP', 'DSCR', 'NATI', 'FACT', 'EVEN'};
   return showForm(context,
-      title: event == null ? tr('Ajouter un fait', 'Add a fact') : event.label,
+      title: event?.label ?? (kind == 'EVEN' ? tr('Autre événement', 'Other event') : eventLabel(kind)),
+      watch: Listenable.merge([detail, type, date, place, note]),
       extra: [
         if (event != null)
           Builder(
@@ -485,23 +485,10 @@ Future<void> editEvent(BuildContext context, AppState st, Rec owner, Event? even
                   child: Text(tr('Supprimer', 'Delete'), style: const TextStyle(color: C.redSoft)))),
       ],
       children: [
-        if (event == null) ...[
-          DropdownButtonFormField<String>(
-              value: tag.value,
-              dropdownColor: C.deep,
-              menuMaxHeight: 420,
-              decoration: InputDecoration(labelText: tr('Quoi', 'What')),
-              items: [for (final t in tags) DropdownMenuItem(value: t, child: Text(t == 'BAPM' ? tr('Baptême (adulte)', 'Baptism') : eventLabel(t)))],
-              onChanged: (v) => tag.value = v!),
-          gapH,
-        ],
-        ValueListenableBuilder(
-            valueListenable: tag,
-            builder: (_, t, __) => Column(children: [
-                  if (t == 'EVEN' || t == 'FACT') ...[field(type, tr('Intitulé', 'Title')), gapH],
-                  if (worded.contains(t) || detail.text.isNotEmpty) ...[field(detail, t == 'OCCU' ? tr('Métier', 'Occupation') : tr('Précision', 'Detail')), gapH],
-                ])),
+        if (kind == 'EVEN' || kind == 'FACT') ...[field(type, tr('Intitulé', 'Title')), gapH],
+        if (worded.contains(kind) || detail.text.isNotEmpty) ...[field(detail, kind == 'OCCU' ? tr('Métier', 'Occupation') : tr('Précision', 'Detail'), focus: event == null && kind != 'EVEN'), gapH],
         DateField(date, tr('Date', 'Date')),
+        if (kind == 'DEAT') Text(tr('Sans date ni lieu, la personne est notée décédée.', 'With no date or place, the person is recorded as deceased.'), style: small),
         const SizedBox(height: 6),
         PlaceField(st, place, tr('Lieu', 'Place')),
         gapH,
@@ -509,9 +496,12 @@ Future<void> editEvent(BuildContext context, AppState st, Rec owner, Event? even
         gapH,
         CiteEditor(st, cites),
       ],
-      onSave: () => () => st.edit(event == null ? tr('Fait ajouté', 'Fact added') : event.label, (e) {
+      // « Métier » sans dire lequel n'apprend rien.
+      onSave: () => event == null && worded.contains(kind) && [detail, type, date, place, note].every((c) => c.text.trim().isEmpty)
+          ? null
+          : () => st.edit(event == null ? tr('Fait ajouté', 'Fact added') : event.label, (e) {
             final r = e.rec(owner.id);
-            final n = event == null ? r.add(tag.value) : r.children[event.index];
+            final n = event == null ? r.add(kind) : r.children[event.index];
             if (event == null || date.text.trim() != editableDate(event.date)) n.setText('DATE', dateValue(date.text));
             _setPlace(n, place.text);
             n.setText('TYPE', type.text);

@@ -3,7 +3,10 @@ import 'dart:io';
 import 'package:filiation/i18n.dart';
 import 'package:filiation/gedcom/node.dart';
 import 'package:filiation/model/tree.dart';
+import 'package:filiation/model/checks.dart';
+import 'package:filiation/ui/checks_view.dart';
 import 'package:filiation/ui/compare_view.dart';
+import 'package:filiation/ui/event_picker.dart';
 import 'package:filiation/report/print_tree.dart';
 import 'package:filiation/ui/print_dialog.dart';
 import 'package:filiation/ui/update_bar.dart';
@@ -61,7 +64,10 @@ void main() {
     final forms = <String, void Function()>{
       'form-personne': () => editPerson(c, st, p),
       'form-fait': () => editEvent(c, st, p, p.birth),
-      'form-nouveau-fait': () => editEvent(c, st, p, null),
+      'form-etapes': () => addEvent(c, st, p),
+      'form-etapes-couple': () => addEvent(c, st, p.families.first),
+      'form-nouveau-fait': () => editEvent(c, st, p, null, tag: 'OCCU'),
+      'form-deces': () => editEvent(c, st, p, null, tag: 'DEAT'),
       'form-source': () => editSource(c, st, st.tree.sources.values.first),
       'form-premier': () => firstPerson(c, st),
       'form-centre': () => CenterPicker(st).choose(c),
@@ -207,5 +213,100 @@ void main() {
     t.view.physicalSize = const Size(700, 760);
     await screens.settle(t);
     await screens.shoot(t, 'imprimer-etroit');
+  });
+
+  testWidgets('étape de vie : recherche, fait existant, titre libre', (t) async {
+    final st = await screens.start(t, const Size(1280, 860));
+    final c = t.element(find.byType(Workspace));
+    final p = st.root.father!;
+    Person now() => st.tree.persons[p.id]!;
+    Finder search() => find.descendant(of: find.byType(AlertDialog), matching: find.byType(TextField)).first;
+
+    // Un synonyme et Entrée suffisent.
+    addEvent(c, st, p);
+    await screens.settle(t);
+    await t.enterText(search(), 'enterrement');
+    await t.pump();
+    await screens.shoot(t, 'etape-recherche');
+    await t.testTextInput.receiveAction(TextInputAction.done);
+    await screens.settle(t);
+    expect(find.text('Inhumation'), findsOneWidget);
+    await t.tap(find.text('Enregistrer'));
+    await screens.settle(t);
+    expect(now().burial, isNotNull);
+    st.undo();
+
+    // Une naissance déjà saisie s'ouvre au lieu de se dédoubler.
+    addEvent(c, st, now());
+    await screens.settle(t);
+    await t.tap(find.textContaining('Naissance  ('));
+    await screens.settle(t);
+    await t.tap(find.text('Enregistrer'));
+    await screens.settle(t);
+    expect(now().events.where((e) => e.tag == 'BIRT').length, 1);
+
+    // Un nom inconnu devient un événement libre.
+    addEvent(c, st, now());
+    await screens.settle(t);
+    await t.enterText(search(), 'Tour de France');
+    await t.pump();
+    await t.tap(find.textContaining('Créer l’événement'));
+    await screens.settle(t);
+    await t.tap(find.text('Enregistrer'));
+    await screens.settle(t);
+    expect(now().events.any((e) => e.type == 'Tour de France'), isTrue);
+  });
+
+  testWidgets('anomalies : sélection et décès sans date', (t) async {
+    final st = await screens.start(t, const Size(1280, 860));
+    st.edit('essai', (e) {
+      for (var i = 0; i < 6; i++) {
+        e.rec(e.person(given: 'Essai$i', surname: 'Ancien', sex: 'F')).add('BIRT').add('DATE', '${1800 + 7 * i}');
+      }
+    });
+    st.show(ViewKind.checks);
+    await screens.settle(t);
+    int old() => st.issues.where((i) => i.rule == Rule.noDeath).length;
+    final start = old();
+    expect(start, greaterThanOrEqualTo(6));
+    expect(find.byType(ChecksView), findsOneWidget);
+    await t.tap(find.textContaining('Encore en vie à plus de 110 ans  '));
+    await screens.settle(t);
+
+    // Un clic sur la ligne.
+    final alive = {for (final p in st.tree.persons.values) if (!p.isDead) p.id};
+    await t.tap(find.textContaining(RegExp(r'^\+  Décédée? sans date$')).first);
+    await screens.settle(t);
+    expect(old(), start - 1);
+    final done = st.tree.persons.values.where((p) => alive.contains(p.id) && p.isDead).single;
+    expect(done.death!.node.value, 'Y');
+
+    // Une plage avec Maj, puis l'action groupée et son annulation.
+    final boxes = find.descendant(of: find.byType(ListView), matching: find.byIcon(Icons.check_box_outline_blank));
+    await t.tap(boxes.first);
+    await t.pump();
+    await t.sendKeyDownEvent(LogicalKeyboardKey.shiftLeft);
+    await t.tap(boxes.at(1));
+    await t.sendKeyUpEvent(LogicalKeyboardKey.shiftLeft);
+    await screens.settle(t);
+    await screens.shoot(t, 'anomalies-selection');
+    await t.tap(find.textContaining('+  Décédés sans date (3)'));
+    await screens.settle(t);
+    expect(old(), start - 4);
+    st.undo();
+    expect(old(), start - 1);
+    await screens.settle(t);
+
+    // Toutes catégories : l'action de décès ne vise que les plus de 110 ans.
+    await t.tap(find.textContaining('Tout  '));
+    await screens.settle(t);
+    await t.tap(find.text('Tout sélectionner'));
+    await screens.settle(t);
+    await screens.shoot(t, 'anomalies-tout');
+    expect(find.text('+  Décédés sans date (${start - 1})'), findsOneWidget);
+    final open = st.issues.length;
+    await t.tap(find.text('Marquer vérifiées'));
+    await screens.settle(t);
+    expect(st.issues.where((i) => st.accepted.contains(i.key)).length, open);
   });
 }

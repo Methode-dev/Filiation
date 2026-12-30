@@ -50,6 +50,8 @@ Quand un autre logiciel modifie le fichier ouvert, un bandeau propose de le rech
 
 Dix-huit contrôles : baptême avant la naissance, mariage avant 15 ans, personne encore en vie à plus de 110 ans, parent trop jeune, naissance après le décès de la mère, etc. Deux fiches en double peuvent être fusionnées, et la fusion s'annule. Un constat relu peut être marqué comme vérifié ; il revient si les dates changent.
 
+Les lignes se cochent dans toutes les catégories, une par une, par plage avec Maj, ou toutes à la fois. La sélection peut être marquée comme vérifiée d'un coup. Pour les personnes encore en vie à plus de 110 ans, « Décédé sans date » note le décès sans ouvrir la fiche, pour une ligne ou pour la sélection.
+
 ## Exporter
 
 Quinze rapports, de la fiche individuelle au livre de famille, en PDF, Word, page web, Markdown ou texte, et en CSV pour les tableaux. Le nombre de générations va de 1 à 30, ou toutes. Chaque vue dessinée s'exporte aussi en PDF ou en PNG, jusqu'au format A2.
