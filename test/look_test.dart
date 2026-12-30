@@ -79,8 +79,8 @@ void main() {
       expect(n.$2.length, inInclusiveRange(1, 6));
     }
     expect(newsSince(null, known: false), isEmpty, reason: 'première installation');
-    expect(newsSince(null, known: true).map((n) => n.$1), ['0.5.1', '0.5.0']);
-    expect(newsSince('0.4.0', known: true).map((n) => n.$1), ['0.5.1', '0.5.0', '0.4.2']);
+    expect(newsSince(null, known: true).map((n) => n.$1), ['0.6.0', '0.5.1', '0.5.0']);
+    expect(newsSince('0.4.0', known: true).map((n) => n.$1), ['0.6.0', '0.5.1', '0.5.0', '0.4.2']);
     expect(newsSince(appVersion, known: true), isEmpty);
   });
 }

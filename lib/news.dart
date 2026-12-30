@@ -6,6 +6,12 @@ import 'i18n.dart';
 import 'update.dart';
 
 const news = <(String, List<(String, String)>)>[
+  ('0.6.0', [
+    ('Les actes nomment leurs témoins, parrains et marraines.', 'Records can name their witnesses and godparents.'),
+    ('Chaque source citée peut porter l’image de l’acte, son texte et sa fiabilité.', 'Each cited source can carry the image of the record, its text and its reliability.'),
+    ('Un enfant peut avoir des parents de naissance et des parents adoptifs, et vous choisissez la lignée suivie.', 'A child can have birth parents and adoptive parents, and you choose which line to follow.'),
+    ('Les mises à jour ne dépendent plus du nom du dépôt GitHub.', 'Updates no longer depend on the name of the GitHub repository.'),
+  ]),
   ('0.5.1', [
     ('Le menu est rangé par groupes, avec les raccourcis clavier.', 'The menu is sorted into groups, with keyboard shortcuts.'),
     ('À l’accueil, une croix retire un arbre de la liste « Ouverts récemment ».', 'On the start screen, a cross removes a tree from “Recently opened”.'),
