@@ -73,6 +73,42 @@ jobs:
           foreach ($d in 'msvcp140.dll', 'vcruntime140.dll', 'vcruntime140_1.dll') { Copy-Item "$($crt.FullName)/$d" Filiation }
           Copy-Item LICENSE Filiation/LICENSE.txt
           Compress-Archive Filiation ${{ matrix.archive }}
+      # Une version installée et ouverte est remplacée par la nouvelle, comme chez l'utilisateur.
+      - name: Essai de la mise à jour Windows
+        if: matrix.target == 'windows'
+        shell: pwsh
+        timeout-minutes: 4
+        run: |
+          $ErrorActionPreference = 'Stop'
+          $app = Join-Path $env:RUNNER_TEMP 'mon dossier\Filiation'
+          $new = "$app\.filiation-maj\nouveau"
+          New-Item (Split-Path $app) -ItemType Directory | Out-Null
+          Copy-Item Filiation $app -Recurse
+          Add-Content "$app\LICENSE.txt" 'ancienne version'
+          Set-Content "$app\mon arbre.ged" 'a garder'
+          New-Item $new -ItemType Directory | Out-Null
+          & "$env:SystemRoot\System32\tar.exe" -xf ${{ matrix.archive }} -C $new
+          if ($LASTEXITCODE) { throw 'archive illisible par tar.exe' }
+          # Le nettoyage du démarrage ne doit pas emporter la version préparée : elle est mise après.
+          Rename-Item "$app\.filiation-maj" 'attente'
+          $old = Start-Process "$app\filiation.exe" -PassThru
+          Start-Sleep 8
+          if ($old.HasExited) { throw 'l application ne demarre pas' }
+          Rename-Item "$app\attente" '.filiation-maj'
+          Start-Process "$new\Filiation\filiation.exe" -ArgumentList '--remplacer', "`"$app`"" -WorkingDirectory $env:TEMP
+          Start-Sleep 5
+          if (-not (Select-String 'ancienne version' "$app\LICENSE.txt" -Quiet)) { throw 'remplacement sans attendre la fermeture' }
+          Stop-Process $old
+          $ok = $false
+          for ($i = 0; $i -lt 60 -and -not $ok; $i++) {
+            Start-Sleep 1
+            $run = Get-Process filiation -ErrorAction SilentlyContinue | Where-Object Path -eq "$app\filiation.exe"
+            $ok = $run -and -not (Test-Path "$app\.filiation-maj") -and -not (Select-String 'ancienne version' "$app\LICENSE.txt" -Quiet)
+          }
+          Get-ChildItem $app -Force | Format-Table Name, Length
+          Get-Process filiation -ErrorAction SilentlyContinue | Stop-Process
+          if (-not $ok) { throw 'la nouvelle version n a pas pris la place de l ancienne' }
+          if ((Get-Content "$app\mon arbre.ged") -ne 'a garder') { throw 'fichier personnel perdu' }
       - name: Archive Linux
         if: matrix.target == 'linux'
         run: |

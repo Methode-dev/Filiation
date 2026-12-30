@@ -64,7 +64,7 @@ Un GEDCOM peut être limité à une branche. Les personnes en vie peuvent être 
 
 L'arbre ne quitte pas l'ordinateur. La carte et ses 112 000 noms de lieux sont fournis avec le logiciel. Seuls les liens de recherche d'une fiche (Geneanet, Gallica…) ouvrent votre navigateur, quand vous cliquez dessus, avec le nom de la personne.
 
-Au démarrage, Filiation demande à GitHub le numéro de la dernière version publiée. La requête ne contient rien de votre arbre. Elle se désactive dans le menu, sous « Mises à jour ».
+Au démarrage, Filiation demande à GitHub le numéro de la dernière version publiée. La requête ne contient rien de votre arbre. Elle se désactive dans le menu, sous « Mises à jour ». « Mettre à jour » télécharge la nouvelle version, contrôle son empreinte et la prépare, puis « Redémarrer maintenant » enregistre l'arbre, remplace l'application et le rouvre. Sous macOS, glissez d'abord Filiation dans le dossier Applications, sinon le système empêche son remplacement. Si le dossier d'installation est protégé, l'archive arrive dans vos téléchargements et vous la remplacez à la main.
 
 ## Compiler
 

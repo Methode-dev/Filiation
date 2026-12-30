@@ -8,6 +8,7 @@ import 'package:path/path.dart' as p;
 import 'package:path_provider/path_provider.dart';
 
 import 'i18n.dart';
+import 'install.dart';
 import 'ui/home.dart';
 import 'ui/scenes/scene.dart';
 import 'ui/state.dart';
@@ -17,10 +18,17 @@ import 'ui/workspace.dart';
 
 Future<void> main(List<String> args) async {
   WidgetsFlutterBinding.ensureInitialized();
+  if (args.length == 2 && args.first == replaceFlag && Platform.isWindows) {
+    await Installation(args.last, 'windows').takeOver();
+    exit(0);
+  }
   final dir = await getApplicationSupportDirectory();
   final state = AppState(Prefs(File(p.join(dir.path, 'reglages.json'))));
   await prepareCloth();
-  final file = args.where((a) => a.toLowerCase().endsWith('.ged')).firstOrNull;
+  // Après une mise à jour, l'arbre qui était ouvert revient.
+  final resume = state.prefs.data['reprendre'] as String?;
+  if (resume != null) state.prefs.set('reprendre', null);
+  final file = args.where((a) => a.toLowerCase().endsWith('.ged')).firstOrNull ?? resume;
   if (file != null) {
     try {
       await state.open(file);
@@ -29,7 +37,10 @@ Future<void> main(List<String> args) async {
     }
   }
   runApp(FiliationApp(state));
-  if (state.checksUpdates) unawaited(state.updater.check());
+  unawaited(state.updater.place?.cleanUp());
+  if (state.checksUpdates || args.contains(failedFlag)) {
+    unawaited(state.updater.check().then((found) => found == true && args.contains(failedFlag) ? state.updater.failed() : null));
+  }
 }
 
 class FiliationApp extends StatefulWidget {

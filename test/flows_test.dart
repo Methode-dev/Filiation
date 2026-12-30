@@ -4,13 +4,13 @@ import 'package:filiation/i18n.dart';
 import 'package:filiation/gedcom/node.dart';
 import 'package:filiation/model/tree.dart';
 import 'package:filiation/model/checks.dart';
+import 'package:filiation/update.dart';
 import 'package:filiation/ui/checks_view.dart';
 import 'package:filiation/ui/compare_view.dart';
 import 'package:filiation/ui/event_picker.dart';
 import 'package:filiation/report/print_tree.dart';
 import 'package:filiation/ui/print_dialog.dart';
 import 'package:filiation/ui/update_bar.dart';
-import 'package:filiation/update.dart';
 import 'package:filiation/ui/forms.dart';
 import 'package:filiation/ui/panel.dart';
 import 'package:filiation/ui/state.dart';
@@ -372,5 +372,21 @@ void main() {
     await screens.settle(t);
     expect(st.matching, isNull);
     expect(find.text('L’arbre est-il complet ?'), findsOneWidget);
+  });
+
+  testWidgets('bandeau de mise à jour', (t) async {
+    final st = await screens.start(t, const Size(1280, 860));
+    final u = st.updater;
+    u.release = Release('9.9.9', Uri.parse('https://github.com/Methode-dev/GEDFI/releases'), null, null, 'abc');
+    for (final (step, text) in [
+      (UpdateStep.available, 'est disponible'), (UpdateStep.preparing, 'Préparation'), (UpdateStep.ready, 'est prête'), (UpdateStep.failed, 'version actuelle est intacte') //
+    ]) {
+      u.step = step;
+      st.touch();
+      await screens.settle(t);
+      expect(find.textContaining(text), findsOneWidget);
+      await screens.shoot(t, 'maj-${step.name}');
+    }
+    expect(find.text('Redémarrer maintenant'), findsNothing);
   });
 }

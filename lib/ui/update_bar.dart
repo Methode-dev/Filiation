@@ -1,9 +1,11 @@
 import 'package:flutter/material.dart';
 
 import '../i18n.dart';
+import '../install.dart';
 import '../update.dart';
 import 'state.dart';
 import 'theme.dart';
+import 'workspace.dart';
 
 /// Bandeau discret en bas de fenêtre quand une version plus récente existe.
 class UpdateBar extends StatelessWidget {
@@ -25,19 +27,33 @@ class UpdateBar extends StatelessWidget {
                   Text(
                       switch (u.step) {
                         UpdateStep.downloading => tr('Téléchargement de Filiation $v : ${(u.progress * 100).round()} %', 'Downloading Filiation $v: ${(u.progress * 100).round()}%'),
+                        UpdateStep.preparing => tr('Préparation de Filiation $v…', 'Preparing Filiation $v…'),
+                        UpdateStep.ready => tr('Filiation $v est prête. Votre arbre sera enregistré, puis rouvert.', 'Filiation $v is ready. Your tree will be saved, then reopened.'),
                         UpdateStep.done => tr('Filiation $v est dans vos téléchargements. Quittez l’application avant de la remplacer.', 'Filiation $v is in your downloads. Quit the app before replacing it.'),
-                        UpdateStep.failed => tr('Le téléchargement n’a pas abouti.', 'The download did not complete.'),
+                        UpdateStep.failed => tr('La mise à jour n’a pas abouti. Votre version actuelle est intacte.', 'The update did not complete. Your current version is untouched.'),
                         _ => tr('Filiation $v est disponible. Vous avez la version $appVersion.', 'Filiation $v is available. You have version $appVersion.'),
                       },
                       style: strong),
+                  if (Installation.isolated && u.step != UpdateStep.downloading)
+                    Text(tr('Pour les mises à jour automatiques, glissez Filiation dans le dossier Applications.', 'For automatic updates, drag Filiation into the Applications folder.'), style: small),
                   if (u.step == UpdateStep.available || u.step == UpdateStep.failed) ...[
-                    Btn(icon: Icons.download, label: u.step == UpdateStep.failed ? tr('Réessayer', 'Try again') : tr('Télécharger', 'Download'), onTap: () => u.download()),
+                    Btn(icon: Icons.download, label: u.step == UpdateStep.failed ? tr('Réessayer', 'Try again') : u.canInstall ? tr('Mettre à jour', 'Update') : tr('Télécharger', 'Download'), onTap: u.install),
+                    if (u.step == UpdateStep.failed && u.canInstall) Btn(label: tr('Télécharger l’archive', 'Download the archive'), onTap: () => u.download()),
                     Btn(label: tr('Nouveautés', 'What’s new'), onTap: u.openPage),
                   ],
+                  if (u.step == UpdateStep.ready) Btn(icon: Icons.restart_alt, label: tr('Redémarrer maintenant', 'Restart now'), on: true, onTap: () => _restart(context, st)),
                   if (u.step == UpdateStep.done) Btn(label: tr('Montrer le fichier', 'Show file'), onTap: u.reveal),
-                  if (u.step != UpdateStep.downloading) Btn(label: u.step == UpdateStep.done ? tr('Fermer', 'Close') : tr('Plus tard', 'Later'), onTap: u.later),
+                  if (u.step != UpdateStep.downloading && u.step != UpdateStep.preparing) Btn(label: u.step == UpdateStep.done ? tr('Fermer', 'Close') : tr('Plus tard', 'Later'), onTap: u.later),
                 ])));
       });
+}
+
+/// Enregistre, note l'arbre ouvert pour le retrouver, puis change de version.
+Future<void> _restart(BuildContext context, AppState st) async {
+  if (!await canLeave(context, st)) return;
+  st.prefs.set('reprendre', st.isOpen && !st.isExample ? st.path : null);
+  await st.updater.restart();
+  st.prefs.set('reprendre', null);
 }
 
 /// Version installée, contrôle à la demande et réglage du démarrage.

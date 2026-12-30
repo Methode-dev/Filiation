@@ -1,7 +1,7 @@
 /// Compare la version installée à la dernière release publiée sur GitHub.
 ///
 /// Une seule requête, sans rien de l'arbre ni de l'utilisateur. Le programme
-/// n'est jamais remplacé tout seul : l'archive arrive dans les téléchargements.
+/// n'est remplacé qu'après deux clics : « Mettre à jour » puis « Redémarrer ».
 library;
 
 import 'dart:async';
@@ -13,6 +13,8 @@ import 'package:flutter/foundation.dart';
 import 'package:path/path.dart' as p;
 import 'package:path_provider/path_provider.dart';
 import 'package:url_launcher/url_launcher.dart';
+
+import 'install.dart';
 
 const appVersion = '0.4.2'; // suit pubspec.yaml, un test le contrôle
 const _repo = 'Methode-dev/GEDFI';
@@ -53,7 +55,7 @@ class Release {
   }
 }
 
-enum UpdateStep { none, available, downloading, done, failed }
+enum UpdateStep { none, available, downloading, preparing, ready, done, failed }
 
 class Updater extends ChangeNotifier {
   Release? release;
@@ -61,12 +63,16 @@ class Updater extends ChangeNotifier {
   double progress = 0;
   String? saved;
   bool _busy = false;
+  final Installation? place = Installation.current();
+
+  /// Sans empreinte publiée, rien ne s'installe : l'archive reste à ouvrir à la main.
+  bool get canInstall => place != null && release?.sha256 != null;
 
   static String get system => Platform.isWindows ? 'windows' : Platform.isMacOS ? 'macos' : 'linux';
 
   /// Rend null si le contrôle n'a pas pu se faire (hors connexion, par exemple).
   Future<bool?> check() async {
-    if (_busy || step == UpdateStep.downloading) return null;
+    if (_busy || {UpdateStep.downloading, UpdateStep.preparing, UpdateStep.ready}.contains(step)) return null;
     _busy = true;
     final http = HttpClient()..connectionTimeout = const Duration(seconds: 6);
     try {
@@ -98,9 +104,56 @@ class Updater extends ChangeNotifier {
     }
   }
 
+  /// L'échange a échoué hors de cette fenêtre (Windows) : le bandeau le dit.
+  void failed() {
+    step = UpdateStep.failed;
+    notifyListeners();
+  }
+
   void later() {
     step = UpdateStep.none;
     notifyListeners();
+  }
+
+  /// Télécharge, contrôle et prépare la nouvelle version à côté de l'actuelle.
+  Future<void> install() async {
+    final r = release!, it = place;
+    if (it == null || !canInstall || r.file == null) return download();
+    _start();
+    try {
+      it.prepare();
+      final f = File(p.join(it.work.path, r.name!));
+      await _fetch(r, f);
+      step = UpdateStep.preparing;
+      notifyListeners();
+      await it.unpack(f, r.version);
+      step = UpdateStep.ready;
+    } catch (_) {
+      _fail();
+    }
+    notifyListeners();
+  }
+
+  /// Échange les versions puis quitte. Ne revient qu'en cas d'échec.
+  Future<void> restart() async {
+    try {
+      await place!.replaceAndLaunch();
+      exit(0);
+    } catch (_) {
+      _fail();
+      notifyListeners();
+    }
+  }
+
+  void _start() {
+    step = UpdateStep.downloading;
+    progress = 0;
+    notifyListeners();
+  }
+
+  void _fail() {
+    step = UpdateStep.failed;
+    unawaited(place?.cleanUp());
   }
 
   Future<void> openPage() => launchUrl(release!.page);
@@ -108,11 +161,7 @@ class Updater extends ChangeNotifier {
   Future<void> download({bool show = true}) async {
     final r = release!;
     if (r.file == null || r.name == null) return openPage();
-    step = UpdateStep.downloading;
-    progress = 0;
-    notifyListeners();
-    final http = HttpClient()..connectionTimeout = const Duration(seconds: 15);
-    File? part;
+    _start();
     try {
       final dir = await getDownloadsDirectory() ?? await getApplicationSupportDirectory();
       final ext = r.name!.endsWith('.tar.gz') ? '.tar.gz' : p.extension(r.name!);
@@ -121,7 +170,20 @@ class Updater extends ChangeNotifier {
       for (var i = 2; target.existsSync(); i++) {
         target = File(p.join(dir.path, '$stem ($i)$ext'));
       }
-      part = File('${target.path}.part');
+      await _fetch(r, target);
+      saved = target.path;
+      step = UpdateStep.done;
+      if (show) reveal();
+    } catch (_) {
+      step = UpdateStep.failed;
+    }
+    notifyListeners();
+  }
+
+  Future<void> _fetch(Release r, File target) async {
+    final http = HttpClient()..connectionTimeout = const Duration(seconds: 15);
+    final part = File('${target.path}.part');
+    try {
       final q = await http.getUrl(r.file!);
       q.headers.set(HttpHeaders.userAgentHeader, 'Filiation');
       final a = await q.close();
@@ -145,16 +207,12 @@ class Updater extends ChangeNotifier {
       // L'empreinte publiée par GitHub écarte un fichier abîmé ou remplacé.
       if (r.sha256 != null && (await sha256.bind(part.openRead()).first).toString() != r.sha256) throw const HttpException('empreinte différente');
       await part.rename(target.path);
-      saved = target.path;
-      step = UpdateStep.done;
-      if (show) reveal();
     } catch (_) {
-      if (part != null && part.existsSync()) part.deleteSync();
-      step = UpdateStep.failed;
+      if (part.existsSync()) part.deleteSync();
+      rethrow;
     } finally {
       http.close(force: true);
     }
-    notifyListeners();
   }
 
   /// Montre l'archive dans le gestionnaire de fichiers, sans l'ouvrir.
