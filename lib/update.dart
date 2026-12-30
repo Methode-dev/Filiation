@@ -1,0 +1,170 @@
+/// Compare la version installée à la dernière release publiée sur GitHub.
+///
+/// Une seule requête, sans rien de l'arbre ni de l'utilisateur. Le programme
+/// n'est jamais remplacé tout seul : l'archive arrive dans les téléchargements.
+library;
+
+import 'dart:async';
+import 'dart:convert';
+import 'dart:io';
+
+import 'package:crypto/crypto.dart';
+import 'package:flutter/foundation.dart';
+import 'package:path/path.dart' as p;
+import 'package:path_provider/path_provider.dart';
+import 'package:url_launcher/url_launcher.dart';
+
+const appVersion = '0.1.0'; // suit pubspec.yaml, un test le contrôle
+const _repo = 'Methode-dev/GEDFI';
+
+/// Vrai si [a] est plus récente que [b]. « 0.10.0 » passe après « 0.9.2 ».
+bool newer(String a, String b) {
+  List<int>? n(String v) => RegExp(r'^v?(\d+)\.(\d+)\.(\d+)$').firstMatch(v.trim())?.groups([1, 2, 3]).map((x) => int.parse(x!)).toList();
+  final x = n(a), y = n(b);
+  if (x == null || y == null) return false;
+  for (var i = 0; i < 3; i++) {
+    if (x[i] != y[i]) return x[i] > y[i];
+  }
+  return false;
+}
+
+class Release {
+  final String version;
+  final Uri page;
+  final Uri? file;
+  final String? name, sha256;
+  Release(this.version, this.page, this.file, this.name, this.sha256);
+
+  static Release? parse(String body, String system) {
+    final j = jsonDecode(body);
+    if (j is! Map || j['tag_name'] is! String || j['draft'] == true || j['prerelease'] == true) return null;
+    // Seules les adresses de ce dépôt sont suivies.
+    Uri? ours(Object? u) {
+      final x = Uri.tryParse('$u');
+      return x != null && x.scheme == 'https' && x.host == 'github.com' && x.path.startsWith('/$_repo/releases/') ? x : null;
+    }
+
+    final page = ours(j['html_url']);
+    if (page == null) return null;
+    final a = (j['assets'] as List? ?? const []).whereType<Map>().where((a) => '${a['name']}'.startsWith('Filiation-$system.')).firstOrNull;
+    final digest = '${a?['digest'] ?? ''}';
+    return Release((j['tag_name'] as String).replaceFirst('v', ''), page, ours(a?['browser_download_url']), a == null ? null : p.basename('${a['name']}'),
+        digest.startsWith('sha256:') ? digest.substring(7) : null);
+  }
+}
+
+enum UpdateStep { none, available, downloading, done, failed }
+
+class Updater extends ChangeNotifier {
+  Release? release;
+  UpdateStep step = UpdateStep.none;
+  double progress = 0;
+  String? saved;
+  bool _busy = false;
+
+  static String get system => Platform.isWindows ? 'windows' : Platform.isMacOS ? 'macos' : 'linux';
+
+  /// Rend null si le contrôle n'a pas pu se faire (hors connexion, par exemple).
+  Future<bool?> check() async {
+    if (_busy || step == UpdateStep.downloading) return null;
+    _busy = true;
+    final http = HttpClient()..connectionTimeout = const Duration(seconds: 6);
+    try {
+      return await () async {
+        final q = await http.getUrl(Uri.https('api.github.com', '/repos/$_repo/releases/latest'));
+        q.headers
+          ..set(HttpHeaders.userAgentHeader, 'Filiation')
+          ..set(HttpHeaders.acceptHeader, 'application/vnd.github+json');
+        final r = await q.close();
+        final body = await utf8.decodeStream(r);
+        if (r.statusCode != 200) return null;
+        final found = Release.parse(body, system);
+        if (found == null) return null;
+        final fresh = newer(found.version, appVersion);
+        if (fresh) {
+          release = found;
+          step = UpdateStep.available;
+          notifyListeners();
+        }
+        return fresh;
+      }()
+          .timeout(const Duration(seconds: 12));
+    } catch (_) {
+      return null;
+    } finally {
+      http.close(force: true);
+      _busy = false;
+    }
+  }
+
+  void later() {
+    step = UpdateStep.none;
+    notifyListeners();
+  }
+
+  Future<void> openPage() => launchUrl(release!.page);
+
+  Future<void> download({bool show = true}) async {
+    final r = release!;
+    if (r.file == null || r.name == null) return openPage();
+    step = UpdateStep.downloading;
+    progress = 0;
+    notifyListeners();
+    final http = HttpClient()..connectionTimeout = const Duration(seconds: 15);
+    File? part;
+    try {
+      final dir = await getDownloadsDirectory() ?? await getApplicationSupportDirectory();
+      final ext = r.name!.endsWith('.tar.gz') ? '.tar.gz' : p.extension(r.name!);
+      final stem = '${r.name!.substring(0, r.name!.length - ext.length)}-${r.version}';
+      var target = File(p.join(dir.path, '$stem$ext'));
+      for (var i = 2; target.existsSync(); i++) {
+        target = File(p.join(dir.path, '$stem ($i)$ext'));
+      }
+      part = File('${target.path}.part');
+      final q = await http.getUrl(r.file!);
+      q.headers.set(HttpHeaders.userAgentHeader, 'Filiation');
+      final a = await q.close();
+      if (a.statusCode != 200) throw const HttpException('statut inattendu');
+      var got = 0, shown = 0.0;
+      final sink = part.openWrite();
+      try {
+        await sink.addStream(a.timeout(const Duration(seconds: 30)).map((chunk) {
+          got += chunk.length;
+          if (a.contentLength > 0) progress = got / a.contentLength;
+          if (progress - shown > .02) {
+            shown = progress;
+            notifyListeners();
+          }
+          return chunk;
+        }));
+      } finally {
+        await sink.close();
+      }
+      if (a.contentLength > 0 && got != a.contentLength) throw const HttpException('fichier incomplet');
+      // L'empreinte publiée par GitHub écarte un fichier abîmé ou remplacé.
+      if (r.sha256 != null && (await sha256.bind(part.openRead()).first).toString() != r.sha256) throw const HttpException('empreinte différente');
+      await part.rename(target.path);
+      saved = target.path;
+      step = UpdateStep.done;
+      if (show) reveal();
+    } catch (_) {
+      if (part != null && part.existsSync()) part.deleteSync();
+      step = UpdateStep.failed;
+    } finally {
+      http.close(force: true);
+    }
+    notifyListeners();
+  }
+
+  /// Montre l'archive dans le gestionnaire de fichiers, sans l'ouvrir.
+  void reveal() {
+    final f = saved!;
+    if (Platform.isMacOS) {
+      Process.run('open', ['-R', f]);
+    } else if (Platform.isWindows) {
+      Process.run('explorer', ['/select,', f]);
+    } else {
+      launchUrl(Uri.directory(p.dirname(f)));
+    }
+  }
+}

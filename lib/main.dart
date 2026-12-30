@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'dart:io';
 import 'dart:ui';
 
@@ -11,6 +12,7 @@ import 'ui/home.dart';
 import 'ui/scenes/scene.dart';
 import 'ui/state.dart';
 import 'ui/theme.dart';
+import 'ui/update_bar.dart';
 import 'ui/workspace.dart';
 
 Future<void> main(List<String> args) async {
@@ -27,6 +29,7 @@ Future<void> main(List<String> args) async {
     }
   }
   runApp(FiliationApp(state));
+  if (state.checksUpdates) unawaited(state.updater.check());
 }
 
 class FiliationApp extends StatefulWidget {
@@ -43,7 +46,7 @@ class _FiliationAppState extends State<FiliationApp> {
   @override
   void initState() {
     super.initState();
-    _life = AppLifecycleListener(onExitRequested: () async {
+    _life = AppLifecycleListener(onResume: widget.state.checkDisk, onShow: widget.state.checkDisk, onExitRequested: () async {
       final c = _nav.currentContext;
       if (c != null && !await canLeave(c, widget.state)) return AppExitResponse.cancel;
       return AppExitResponse.exit;
@@ -67,5 +70,8 @@ class _FiliationAppState extends State<FiliationApp> {
           locale: Locale(isFrench ? 'fr' : 'en'),
           supportedLocales: const [Locale('fr'), Locale('en')],
           localizationsDelegates: GlobalMaterialLocalizations.delegates,
-          home: widget.state.isOpen ? Workspace(widget.state) : Home(widget.state)));
+          home: Column(children: [
+            Expanded(child: widget.state.isOpen ? Workspace(widget.state) : Home(widget.state)),
+            UpdateBar(widget.state),
+          ])));
 }

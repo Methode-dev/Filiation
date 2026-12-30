@@ -8,6 +8,7 @@ import '../gedcom/node.dart';
 import '../i18n.dart';
 import '../model/tree.dart';
 import 'checks_view.dart';
+import 'compare_view.dart';
 import 'export_dialog.dart';
 import 'forms.dart';
 import 'frame.dart';
@@ -21,6 +22,7 @@ import 'scenes/time_scene.dart';
 import 'scenes/tree_scene.dart';
 import 'state.dart';
 import 'theme.dart';
+import 'update_bar.dart';
 
 const gedcomType = XTypeGroup(label: 'GEDCOM', extensions: ['ged', 'gedcom'], uniformTypeIdentifiers: ['public.data']);
 
@@ -164,11 +166,13 @@ class WorkspaceState extends State<Workspace> {
   Widget _menu() => MenuBtn(icon: Icons.menu, tip: tr('Menu', 'Menu'), items: [
         (tr('Nouvel arbre', 'New tree'), () => newTree(context, st)),
         (tr('Ouvrir un GEDCOM', 'Open a GEDCOM'), () => openTree(context, st)),
+        (tr('Comparer et fusionner un GEDCOM', 'Compare and merge a GEDCOM'), () => compareWith(context, st)),
         (tr('Enregistrer une copie', 'Save a copy'), saveCopy),
         (tr('Exporter et imprimer', 'Export and print'), export),
         if (st.undoLabel != null) (tr('Annuler : ${st.undoLabel}', 'Undo: ${st.undoLabel}'), st.undo),
         if (st.redoLabel != null) (tr('Rétablir : ${st.redoLabel}', 'Redo: ${st.redoLabel}'), st.redo),
         (tr('Signes et raccourcis', 'Signs and shortcuts'), legend),
+        (tr('Mises à jour', 'Updates'), () => showUpdates(context, st)),
         (isFrench ? 'English' : 'Français', () => st.setLanguage(!isFrench)),
         (tr('Retour à l’accueil', 'Back to start'), () async => await canLeave(context, st) ? st.close() : null),
       ]);
@@ -255,7 +259,7 @@ class WorkspaceState extends State<Workspace> {
         onKeyEvent: _key,
         child: Scaffold(
             body: Column(children: [
-          if (st.status == SaveStatus.failed) SaveGuard(st, saveCopy),
+          if (st.status == SaveStatus.failed || st.changedOutside) SaveGuard(st, saveCopy),
           Expanded(child: Row(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
           if (!_wide) ...[
             SidePanel(key: panel, state: st, frame: options, searchFocus: searchFocus, menu: _menu(), sites: _sites),
@@ -412,19 +416,51 @@ class ThreadBar extends StatelessWidget {
           }));
 }
 
-/// Avertit quand l'enregistrement échoue, avec la seule issue utile.
+/// Bandeau : l'enregistrement a échoué, ou le fichier a changé à côté.
 class SaveGuard extends StatelessWidget {
   final AppState st;
   final VoidCallback onCopy;
   const SaveGuard(this.st, this.onCopy, {super.key});
   @override
-  Widget build(BuildContext context) => Material(
-      color: C.red,
-      child: Padding(
-          padding: const EdgeInsets.fromLTRB(20, 8, 12, 8),
-          child: Row(children: [
-            Expanded(child: Text(tr('Vos modifications ne sont pas enregistrées. ${st.saveError ?? ''}', 'Your changes are not saved. ${st.saveError ?? ''}'), style: strong.copyWith(color: C.deep))),
-            FilledButton(onPressed: onCopy, child: Text(tr('Enregistrer une copie', 'Save a copy')))
-          ])));
+  Widget build(BuildContext context) {
+    final failed = st.status == SaveStatus.failed, ink = failed ? strong.copyWith(color: C.deep) : strong;
+    return Material(
+        color: failed ? C.red : C.deep,
+        child: Container(
+            width: double.infinity,
+            padding: const EdgeInsets.fromLTRB(20, 8, 12, 8),
+            decoration: failed ? null : const BoxDecoration(border: Border(bottom: BorderSide(color: C.red, width: 2))),
+            child: Wrap(spacing: 10, runSpacing: 8, crossAxisAlignment: WrapCrossAlignment.center, children: [
+              Text(
+                  failed
+                      ? tr('Vos modifications ne sont pas enregistrées. ${st.saveError ?? ''}', 'Your changes are not saved. ${st.saveError ?? ''}')
+                      : tr('Un autre logiciel a modifié ce fichier.', 'Another program changed this file.'),
+                  style: ink),
+              // Recharger effacerait des modifications non enregistrées.
+              if (!failed) Btn(label: tr('Recharger', 'Reload'), onTap: () => _tryRead(context, st.reload)),
+              if (st.changedOutside) Btn(label: tr('Comparer et fusionner', 'Compare and merge'), onTap: () => compareWith(context, st, st.path!)),
+              if (failed) Btn(label: tr('Enregistrer une copie', 'Save a copy'), onTap: onCopy),
+            ])));
+  }
 }
 
+Future<void> _tryRead(BuildContext context, Future<void> Function() f) async {
+  try {
+    await f();
+  } on GedcomFormatException catch (e) {
+    if (context.mounted) say(context, e.message);
+  } on FileSystemException {
+    if (context.mounted) say(context, tr('Ce fichier n’est plus accessible.', 'This file can no longer be opened.'));
+  }
+}
+
+/// Compare l'arbre ouvert avec un autre fichier, puis fusionne les choix.
+Future<void> compareWith(BuildContext context, AppState st, [String? file]) async {
+  file ??= (await openFile(acceptedTypeGroups: [gedcomType]))?.path;
+  if (file == null) return;
+  final from = file;
+  await _tryRead(context, () async {
+    final other = await st.readOther(from);
+    if (context.mounted) await showCompare(context, st, other, from);
+  });
+}

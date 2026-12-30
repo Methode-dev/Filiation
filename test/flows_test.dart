@@ -1,7 +1,11 @@
 import 'dart:io';
 
 import 'package:filiation/i18n.dart';
+import 'package:filiation/gedcom/node.dart';
 import 'package:filiation/model/tree.dart';
+import 'package:filiation/ui/compare_view.dart';
+import 'package:filiation/ui/update_bar.dart';
+import 'package:filiation/update.dart';
 import 'package:filiation/ui/forms.dart';
 import 'package:filiation/ui/panel.dart';
 import 'package:filiation/ui/state.dart';
@@ -107,5 +111,61 @@ void main() {
     await screens.settle(t);
     expect(find.byType(Dialog), findsNothing, reason: 'une lettre tapée dans la recherche n’est pas un raccourci');
     expect(st.view, view);
+  });
+
+  testWidgets('comparaison et mises à jour', (t) async {
+    final st = await screens.start(t, const Size(1280, 860));
+    final c = t.element(find.byType(Workspace));
+    final other = st.tree.edit((e) {
+      final kid = e.person(given: 'Zoé', surname: 'Lavergne', sex: 'F');
+      e.addChild(st.root.father!.id, kid);
+      e.rec(kid).add('BIRT').add('DATE', '3 MAY 1993');
+      e.rec(st.root.father!.id).child('BIRT')!.setText('DATE', '14 JUL 1953');
+      e.rec(st.root.mother!.id).add('OCCU', 'Institutrice');
+    });
+    // Un homonyme né la même année, sans rien d'autre pour trancher.
+    final twin = other.edit((e) => e.rec(e.person(given: 'Paul', surname: 'Testard', sex: 'M')).add('BIRT').add('DATE', '1851'));
+    st.edit('essai', (e) => e.rec(e.person(given: 'Paul', surname: 'Testard', sex: 'M')).add('BIRT').add('DATE', '1850'));
+    final before = st.tree.persons.length;
+    final renamed = FamilyTree(parseGedcom(writeGedcom(twin.roots).replaceAllMapped(RegExp('@I([0-9]+)@'), (m) => '@P${m[1]}@')));
+    showCompare(c, st, renamed, '/tmp/Export Heredis.ged');
+    await screens.settle(t);
+    await screens.shoot(t, 'fusion-rapprocher');
+    await t.tap(find.text('Même personne').first);
+    await screens.settle(t);
+    await screens.shoot(t, 'fusion-departager');
+    await t.tap(find.textContaining('Compléments'));
+    await screens.settle(t);
+    await screens.shoot(t, 'fusion-complements');
+    await t.tap(find.textContaining('Nouvelles personnes'));
+    await screens.settle(t);
+    await screens.shoot(t, 'fusion-personnes');
+    await t.tap(find.textContaining('Fusionner ('));
+    await screens.settle(t);
+    expect(find.byType(CompareView), findsNothing);
+    expect(st.tree.persons.length, before + 1);
+    expect(st.root.father!.children.map((p) => p.firstName), contains('Zoé'));
+    expect(st.root.mother!.occupations, contains('Institutrice'));
+    st.undo();
+    expect(st.tree.persons.length, before);
+
+    st.changedOutside = true;
+    st.updater
+      ..release = Release('0.2.0', Uri.parse('https://github.com'), null, null, null)
+      ..step = UpdateStep.available;
+    st.touch();
+    await screens.settle(t);
+    await screens.shoot(t, 'bandeaux');
+    expect(find.text('Recharger'), findsOneWidget);
+    st.status = SaveStatus.failed;
+    st.touch();
+    await screens.settle(t);
+    expect(find.text('Recharger'), findsNothing, reason: 'recharger effacerait les modifications');
+    expect(find.text('Comparer et fusionner'), findsOneWidget);
+    await screens.shoot(t, 'bandeau-echec');
+    st.status = SaveStatus.saved;
+    showUpdates(c, st);
+    await screens.settle(t);
+    await screens.shoot(t, 'mises-a-jour');
   });
 }

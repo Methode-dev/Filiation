@@ -9,10 +9,12 @@ import 'package:path/path.dart' as p;
 import '../gedcom/node.dart';
 import '../i18n.dart';
 import '../model/checks.dart';
+import '../model/compare.dart';
 import '../model/gazetteer.dart';
 import '../model/kinship.dart';
 import '../model/search.dart';
 import '../model/tree.dart';
+import '../update.dart';
 
 enum ViewKind { thread, up, down, hourglass, relations, wheel, time, map, list, frame, checks }
 
@@ -79,6 +81,9 @@ const _mime = {
 
 class AppState extends ChangeNotifier {
   final Prefs prefs;
+  final updater = Updater();
+  bool get checksUpdates => prefs.data['updates'] != false;
+  void setChecksUpdates(bool v) => prefs.set('updates', v);
   AppState(this.prefs) {
     isFrench = (prefs.data['lang'] as String? ?? Platform.localeName).startsWith('fr');
   }
@@ -203,6 +208,8 @@ class AppState extends ChangeNotifier {
     }
     _backedUp = false;
     _stamp = _modified();
+    _base = _tree;
+    changedOutside = false;
     status = SaveStatus.saved;
     prefs.opened(file);
     notifyListeners();
@@ -214,6 +221,8 @@ class AppState extends ChangeNotifier {
     await flush();
     final t = FamilyTree(parseGedcom(await rootBundle.loadString('assets/exemple.ged')));
     path = null;
+    _base = null;
+    changedOutside = false;
     isExample = true;
     status = SaveStatus.unsaved;
     _show(t, rootId: 'I1');
@@ -224,6 +233,8 @@ class AppState extends ChangeNotifier {
     path = file;
     isExample = false;
     _backedUp = true;
+    _base = null;
+    changedOutside = false;
     _stamp = null;
     _show(FamilyTree.empty().edit(first));
     selected = root;
@@ -378,11 +389,82 @@ class AppState extends ChangeNotifier {
   Timer? _timer;
   bool _backedUp = false;
   DateTime? _stamp;
+
+  /// Dernière version commune avec le disque ; sert à savoir qui a changé quoi.
+  FamilyTree? _base;
+  FamilyTree? get base => _base;
+
+  /// Le fichier a été modifié par un autre logiciel depuis la dernière lecture.
+  bool changedOutside = false;
   Future<void>? _saving;
 
   DateTime? _modified() {
     final f = File(path!);
     return f.existsSync() ? f.lastModifiedSync() : null;
+  }
+
+  /// À appeler au retour dans la fenêtre.
+  void checkDisk() {
+    if (!isOpen || path == null || _saving != null) return;
+    final now = _modified(), other = now != null && _stamp != null && now != _stamp;
+    if (other == changedOutside) return;
+    changedOutside = other;
+    notifyListeners();
+  }
+
+  /// Relit le fichier sans changer de vue ni de personne centrale.
+  Future<void> reload() async {
+    final keep = (view, root.id, selected?.id);
+    await open(path!);
+    final r = tree.persons[keep.$2];
+    if (r != null) center(r, remember: false);
+    view = keep.$1;
+    select(tree.persons[keep.$3]);
+    notifyListeners();
+  }
+
+  DateTime? _readAt;
+  Future<FamilyTree> readOther(String file) async {
+    _readAt = File(file).lastModifiedSync();
+    final t = FamilyTree(await compute(_parse, await File(file).readAsBytes()));
+    if (t.persons.isEmpty) throw GedcomFormatException(tr('Ce fichier ne contient personne.', 'This file contains nobody.'));
+    return t;
+  }
+
+  /// Fusionne [file] dans l'arbre ouvert, en une seule modification annulable.
+  Future<void> mergeFrom(Comparison c, String file) async {
+    final same = path != null && p.equals(file, path!);
+    final from = p.dirname(file), to = path == null ? null : p.dirname(path!);
+    final copies = <String, String>{};
+    // Les médias désignés depuis un autre dossier sont copiés à côté de l'arbre.
+    String media(String f) {
+      final norm = f.replaceAll('\\', '/');
+      if (to == null || p.equals(from, to) || norm.contains('://')) return f;
+      final src = [if (p.isAbsolute(norm)) norm, p.join(from, norm), p.join(from, mediaFolder(file), norm.split('/').last)].where((x) => File(x).existsSync()).firstOrNull;
+      if (src == null || p.isAbsolute(norm)) return f;
+      final folder = mediaFolder(path!), known = copies[src];
+      if (known != null) return '$folder/${p.basename(known)}';
+      var name = p.basename(src);
+      for (var i = 2; copies.containsValue(p.join(to, folder, name)) || File(p.join(to, folder, name)).existsSync(); i++) {
+        name = '${p.basenameWithoutExtension(src)} $i${p.extension(src)}';
+      }
+      copies[src] = p.join(to, folder, name);
+      return '$folder/$name';
+    }
+
+    if (same) {
+      // La version de l'autre logiciel est mise de côté avant d'être réécrite.
+      _stamp = _readAt;
+      _backedUp = false;
+      changedOutside = false;
+    }
+    edit(tr('Fusion avec ${p.basename(file)}', 'Merge with ${p.basename(file)}'), (e) => c.applyTo(e, media: media));
+    for (final x in copies.entries) {
+      await Directory(p.dirname(x.value)).create(recursive: true);
+      await File(x.key).copy(x.value);
+    }
+    _found.clear();
+    notifyListeners();
   }
 
   Future<void> flush() async {
@@ -405,8 +487,9 @@ class AppState extends ChangeNotifier {
     final target = path!;
     try {
       if (_stamp != null && _modified() != _stamp) {
-        throw FileSystemException(tr('Le fichier a été modifié par un autre logiciel. Enregistrez une copie pour ne rien perdre.',
-            'The file was changed by another program. Save a copy so nothing is lost.'));
+        changedOutside = _modified() != null;
+        throw FileSystemException(tr('Le fichier a été modifié par un autre logiciel.',
+            'The file was changed by another program.'));
       }
       if (!_backedUp && File(target).existsSync()) {
         // Première modification de la séance : l'original est mis de côté.
@@ -416,7 +499,9 @@ class AppState extends ChangeNotifier {
         await File(target).copy(p.join(dir.path, '${p.basenameWithoutExtension(target)} $d.ged'));
         _backedUp = true;
       }
-      await writeTree(tree, target);
+      final written = tree;
+      await writeTree(written, target);
+      _base = written;
       _stamp = _modified();
       status = SaveStatus.saved;
       saveError = null;
@@ -456,6 +541,7 @@ class AppState extends ChangeNotifier {
     path = file;
     isExample = false;
     _stamp = null;
+    changedOutside = false;
     _backedUp = false;
     prefs.opened(file);
     prefs.setRoot(file, root.id);
@@ -530,6 +616,7 @@ class AppState extends ChangeNotifier {
   @override
   void dispose() {
     _timer?.cancel();
+    updater.dispose();
     super.dispose();
   }
 }

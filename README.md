@@ -40,6 +40,12 @@ Les signes habituels sont partout : `°` naissance, `~` baptême, `x` mariage, `
 
 La recherche accepte un nom, un lieu, un métier, une année, une période (`1780-1820`) ou un numéro Sosa, dans n'importe quel ordre. « morel » trouve aussi Maurel. Les filtres se combinent et s'appliquent à toutes les vues. Sur un arbre de 50 000 personnes, une recherche prend de 15 à 100 millisecondes sur la machine de développement (`test/speed_test.dart`).
 
+## Fusionner deux fichiers
+
+« Comparer et fusionner un GEDCOM », dans le menu, rapproche un autre fichier de l'arbre ouvert, même si ses fiches ont été renumérotées. Filiation montre les nouvelles personnes, les informations qui manquaient et les contradictions. Vous cochez ce que vous gardez, et la fusion entière s'annule d'un coup. Rien n'est retiré de votre arbre : une personne supprimée dans l'autre fichier reste dans le vôtre.
+
+Quand un autre logiciel modifie le fichier ouvert, un bandeau propose de le recharger ou de fusionner les deux versions.
+
 ## Anomalies
 
 Dix-huit contrôles : baptême avant la naissance, mariage avant 15 ans, personne encore en vie à plus de 110 ans, parent trop jeune, naissance après le décès de la mère, etc. Deux fiches en double peuvent être fusionnées, et la fusion s'annule. Un constat relu peut être marqué comme vérifié ; il revient si les dates changent.
@@ -53,6 +59,8 @@ Un GEDCOM peut être limité à une branche. Les personnes en vie peuvent être 
 ## Vie privée
 
 L'arbre ne quitte pas l'ordinateur. La carte et ses 112 000 noms de lieux sont fournis avec le logiciel. Seuls les liens de recherche d'une fiche (Geneanet, Gallica…) ouvrent votre navigateur, quand vous cliquez dessus, avec le nom de la personne.
+
+Au démarrage, Filiation demande à GitHub le numéro de la dernière version publiée. La requête ne contient rien de votre arbre. Elle se désactive dans le menu, sous « Mises à jour ».
 
 ## Compiler
 
