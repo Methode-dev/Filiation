@@ -327,4 +327,50 @@ void main() {
     await screens.settle(t);
     expect(find.text('Geneanet'), findsOneWidget);
   });
+
+  testWidgets('chiffres filtrés', (t) async {
+    final st = await screens.start(t, const Size(1280, 860));
+    final total = st.tree.persons.length;
+    await t.tap(find.text('Chiffres'));
+    await screens.settle(t);
+    await t.tap(find.text('Filtrer les chiffres'));
+    await screens.settle(t);
+    await t.tap(find.text('Femmes'));
+    await screens.settle(t);
+    await screens.shoot(t, 'chiffres-filtres');
+    final women = st.tree.persons.values.where((p) => p.sex == 'F').toSet();
+    expect(st.matching, women);
+    expect(find.text('${women.length}'), findsWidgets);
+    expect(find.text('sur $total personnes'), findsOneWidget);
+    expect(find.text('L’arbre est-il complet ?'), findsNothing);
+    await t.tap(find.text('Replier les filtres'));
+    await screens.settle(t);
+    await screens.shoot(t, 'chiffres-replies');
+
+    // Une barre se combine au filtre, puis le rend intact.
+    final row = find.textContaining(RegExp(r'^\d{4}-\d{4}$')).first;
+    await t.ensureVisible(row);
+    await screens.settle(t);
+    await t.tap(row);
+    await screens.settle(t);
+    expect(st.highlight.length, lessThan(women.length));
+    expect(st.highlight.every((p) => p.sex == 'F'), isTrue);
+    expect(st.matching, women);
+    await t.tap(row);
+    await screens.settle(t);
+    expect(st.highlight, women);
+
+    // Le filtre suit l'arbre modifié, et une recherche sans résultat le dit.
+    st.edit('essai', (e) => e.person(given: 'Nouvelle', surname: 'Venue', sex: 'F'));
+    await screens.settle(t);
+    expect(st.matching!.length, women.length + 1);
+    st.filter.surname = 'zzzz';
+    st.applyFilter();
+    await screens.settle(t);
+    expect(find.text('Personne ne correspond à ces critères.'), findsOneWidget);
+    await t.tap(find.text('Effacer les critères'));
+    await screens.settle(t);
+    expect(st.matching, isNull);
+    expect(find.text('L’arbre est-il complet ?'), findsOneWidget);
+  });
 }

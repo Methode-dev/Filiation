@@ -110,11 +110,33 @@ class AppState extends ChangeNotifier {
 
   /// Le filtre commun ; ses résultats deviennent la mise en avant.
   PeopleFilter filter = PeopleFilter();
+
+  /// Résultat du filtre, ou nul sans filtre. Les statistiques portent sur lui.
+  Set<Person>? matching;
+
+  /// Barre des statistiques choisie, à l'intérieur du filtre.
+  String? bar;
+
+  void _runFilter() {
+    matching = filter.isEmpty ? null : index.filter(filter, lineOf: lineOf, direct: kinship.rootAncestors.containsKey);
+    bar = null;
+    highlight = matching ?? {};
+    highlightLabel = matching == null ? null : _filterLabel;
+  }
+
+  String get _filterLabel => filter.describe([for (final l in lines) l.head.name]);
+
   void applyFilter() {
-    highlight = filter.isEmpty
-        ? {}
-        : index.filter(filter, lineOf: lineOf, direct: kinship.rootAncestors.containsKey);
-    highlightLabel = filter.isEmpty ? null : filter.describe([for (final l in lines) l.head.name]);
+    _runFilter();
+    notifyListeners();
+  }
+
+  /// Met une barre en avant sans perdre le filtre ; la même barre la retire.
+  void toggleBar(String key, String label, Iterable<Person> who) {
+    if (bar == key) return applyFilter();
+    bar = key;
+    highlight = who.toSet();
+    highlightLabel = [if (!filter.isEmpty) _filterLabel, label].join(', ');
     notifyListeners();
   }
 
@@ -186,6 +208,8 @@ class AppState extends ChangeNotifier {
     selected = null;
     highlight = {};
     highlightLabel = null;
+    matching = null;
+    bar = null;
     filter = PeopleFilter();
     root = t.persons[rootId] ?? defaultRoot(t) ?? (throw GedcomFormatException(tr('Ce fichier ne contient personne.', 'This file contains nobody.')));
     view = ViewKind.thread;
@@ -306,7 +330,9 @@ class AppState extends ChangeNotifier {
     _thread();
     if (!filter.isEmpty) {
       if (filter.line != null && filter.line! >= lines.length) filter.line = null;
-      highlight = index.filter(filter, lineOf: lineOf, direct: kinship.rootAncestors.containsKey);
+      _runFilter();
+    } else if (bar != null) {
+      _runFilter(); // la barre portait sur l'arbre d'avant
     }
     revision++;
     notifyListeners();
@@ -354,6 +380,8 @@ class AppState extends ChangeNotifier {
 
   void emphasize(String? label, Iterable<Person> who) {
     filter = PeopleFilter();
+    matching = null;
+    bar = null;
     highlightLabel = label;
     highlight = label == null ? {} : who.toSet();
     notifyListeners();
@@ -376,6 +404,8 @@ class AppState extends ChangeNotifier {
     selected = t.persons[selected?.id];
     highlight = {};
     highlightLabel = null;
+    matching = null;
+    bar = null;
     filter = PeopleFilter();
     _refresh();
   }

@@ -379,24 +379,66 @@ class CenterPicker extends StatelessWidget {
       ]);
 }
 
-class FilterPanel extends StatefulWidget {
+class FilterPanel extends StatelessWidget {
   final AppState st;
   const FilterPanel(this.st, {super.key});
   @override
-  State<FilterPanel> createState() => _FilterPanelState();
+  Widget build(BuildContext context) {
+    final f = st.filter;
+    return Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+      Text(
+          f.isEmpty
+              ? tr('Les critères se combinent et s’appliquent à toutes les vues et aux chiffres.', 'Criteria combine and apply to every view and to the figures.')
+              : count(st.highlight.length, tr('personne correspond', 'person matches'), tr('personnes correspondent', 'people match')),
+          style: f.isEmpty ? null : strong),
+      const SizedBox(height: 14),
+      FilterFields(st),
+      if (!f.isEmpty) ...[
+        const SizedBox(height: 18),
+        Btn(icon: Icons.close, label: tr('Effacer les critères', 'Clear criteria'), onTap: st.clearFilter),
+        const SizedBox(height: 10),
+        for (final p in ([...st.highlight]..sort((a, b) => a.sortKey.compareTo(b.sortKey))).take(40)) PersonRow(st, p),
+        if (st.highlight.length > 40) Btn(icon: Icons.list, label: tr('Voir toute la liste', 'See the full list'), onTap: () => st.show(ViewKind.list)),
+      ]
+    ]);
+  }
 }
 
-class _FilterPanelState extends State<FilterPanel> {
-  late final c = {
-    'surname': TextEditingController(text: st.filter.surname), 'given': TextEditingController(text: st.filter.given), //
-    'place': TextEditingController(text: st.filter.place), 'job': TextEditingController(text: st.filter.job),
-    'from': TextEditingController(text: '${st.filter.from ?? ''}'), 'to': TextEditingController(text: '${st.filter.to ?? ''}'),
-  };
+/// Les critères du filtre commun, pour l'onglet Filtrer et pour les chiffres.
+class FilterFields extends StatefulWidget {
+  final AppState st;
+  const FilterFields(this.st, {super.key});
+  @override
+  State<FilterFields> createState() => _FilterFieldsState();
+}
+
+class _FilterFieldsState extends State<FilterFields> {
+  final c = {for (final k in ['surname', 'given', 'place', 'job', 'from', 'to']) k: TextEditingController()};
   AppState get st => widget.st;
+  late PeopleFilter _seen = st.filter;
+
+  void _read() {
+    final f = _seen = st.filter;
+    final now = {'surname': f.surname, 'given': f.given, 'place': f.place, 'job': f.job, 'from': '${f.from ?? ''}', 'to': '${f.to ?? ''}'};
+    now.forEach((k, v) => c[k]!.text = v);
+  }
+
+  @override
+  void initState() {
+    super.initState();
+    _read();
+  }
+
+  @override
+  void dispose() {
+    for (final x in c.values) {
+      x.dispose();
+    }
+    super.dispose();
+  }
 
   void _apply() {
-    final f = st.filter;
-    f
+    st.filter
       ..surname = c['surname']!.text
       ..given = c['given']!.text
       ..place = c['place']!.text
@@ -414,25 +456,13 @@ class _FilterPanelState extends State<FilterPanel> {
   @override
   Widget build(BuildContext context) {
     final f = st.filter;
-    // Vidé d'ailleurs (bouton « Tout afficher ») : les champs suivent.
-    if (f.isEmpty && st.highlightLabel == null && c.values.any((x) => x.text.isNotEmpty)) {
-      WidgetsBinding.instance.addPostFrameCallback((_) {
-        if (mounted && st.filter.isEmpty) {
-          for (final x in c.values) {
-            x.clear();
-          }
-        }
-      });
+    // Remplacé d'ailleurs (« Tout afficher », une lignée…) : les champs suivent.
+    if (!identical(_seen, f)) {
+      WidgetsBinding.instance.addPostFrameCallback((_) => mounted && !identical(_seen, st.filter) ? _read() : null);
     }
     Widget box(String k, String label) => TextField(controller: c[k], onChanged: (_) => _apply(), decoration: InputDecoration(labelText: label));
     Widget chip(String l, bool on, void Function(PeopleFilter) change) => Semantics(selected: on, child: Btn(label: l, on: on, onTap: () => _set(change)));
     return Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-      Text(
-          f.isEmpty
-              ? tr('Les critères se combinent et s’appliquent à toutes les vues.', 'Criteria combine and apply to every view.')
-              : count(st.highlight.length, tr('personne correspond', 'person matches'), tr('personnes correspondent', 'people match')),
-          style: f.isEmpty ? null : strong),
-      const SizedBox(height: 14),
       box('surname', tr('Nom, orthographes voisines comprises', 'Surname, similar spellings included')),
       const SizedBox(height: 9),
       box('given', tr('Prénom', 'Given name')),
@@ -458,32 +488,28 @@ class _FilterPanelState extends State<FilterPanel> {
       Wrap(spacing: 7, runSpacing: 7, children: [
         for (final g in Gap.values) chip(PeopleFilter.gapLabel(g), f.gaps.contains(g), (f) => f.gaps.contains(g) ? f.gaps.remove(g) : f.gaps.add(g))
       ]),
-      if (!f.isEmpty) ...[
-        const SizedBox(height: 18),
-        Btn(
-            icon: Icons.close,
-            label: tr('Effacer les critères', 'Clear criteria'),
-            onTap: () {
-              for (final x in c.values) {
-                x.clear();
-              }
-              st.clearFilter();
-            }),
-        const SizedBox(height: 10),
-        for (final p in ([...st.highlight]..sort((a, b) => a.sortKey.compareTo(b.sortKey))).take(40)) PersonRow(st, p),
-        if (st.highlight.length > 40) Btn(icon: Icons.list, label: tr('Voir toute la liste', 'See the full list'), onTap: () => st.show(ViewKind.list)),
-      ]
+      if (st.lines.length > 1) ...[
+        Section(tr('Lignée', 'Line')),
+        Wrap(spacing: 7, runSpacing: 7, children: [for (final l in st.lines) chip(l.head.name, f.line == l.index, (f) => f.line = f.line == l.index ? null : l.index)]),
+      ],
     ]);
   }
 }
 
-class Figures extends StatelessWidget {
+class Figures extends StatefulWidget {
   final AppState st;
   const Figures(this.st, {super.key});
+  @override
+  State<Figures> createState() => _FiguresState();
+}
+
+class _FiguresState extends State<Figures> {
+  AppState get st => widget.st;
+  bool filtering = false;
 
   @override
   Widget build(BuildContext context) {
-    final people = st.tree.persons.values;
+    final all = st.tree.persons.values, people = st.matching ?? all, filtered = st.matching != null;
     final near = st.kinship.rootAncestors;
     final gens = near.values.fold(0, max);
     Widget big(String n, String l) => Expanded(
@@ -492,14 +518,15 @@ class Figures extends StatelessWidget {
           const SizedBox(height: 4),
           Text(l, style: small.copyWith(fontSize: 13, height: 1.25))
         ]));
-    Widget bars(List<(String, List<Person>)> rows) {
-      final top = rows.isEmpty ? 1 : rows.map((r) => r.$2.length).reduce(max);
+    Widget bars(String kind, List<(String, List<Person>)> rows) {
+      if (rows.isEmpty) return Text(tr('Rien de saisi.', 'Nothing recorded.'), style: small);
+      final top = rows.map((r) => r.$2.length).reduce(max);
       return Column(children: [
         for (final (n, l) in rows)
           RowTap(
-              on: st.highlightLabel == n,
+              on: st.bar == '$kind:$n',
               padding: const EdgeInsets.symmetric(vertical: 5, horizontal: 6),
-              onTap: () => st.highlightLabel == n ? st.emphasize(null, const []) : st.emphasize(n, l),
+              onTap: () => st.toggleBar('$kind:$n', n, l),
               child: Row(children: [
                 SizedBox(width: 118, child: Text(n, maxLines: 1, overflow: TextOverflow.ellipsis, style: const TextStyle(fontSize: 14.5))),
                 const SizedBox(width: 8),
@@ -511,7 +538,7 @@ class Figures extends StatelessWidget {
                             child: Container(
                                 height: 11,
                                 decoration: BoxDecoration(
-                                    color: st.highlightLabel == n ? C.red : C.wool, borderRadius: const BorderRadius.horizontal(right: Radius.circular(4))))))),
+                                    color: st.bar == '$kind:$n' ? C.red : C.wool, borderRadius: const BorderRadius.horizontal(right: Radius.circular(4))))))),
                 SizedBox(width: 40, child: Text('${l.length}', textAlign: TextAlign.right, style: small)),
               ]))
       ]);
@@ -529,33 +556,48 @@ class Figures extends StatelessWidget {
     final ages = [for (final p in people) if (p.birthYear != null && p.deathYear != null && p.deathYear! >= p.birthYear!) p.deathYear! - p.birthYear!]..sort();
     return Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
       Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
-        big('${people.length}', tr('personnes', 'people')),
-        big('$gens', tr('générations d’ancêtres', 'generations of ancestors')),
+        big('${people.length}', filtered ? tr('sur ${all.length} personnes', 'of ${all.length} people') : people.length == 1 ? tr('personne', 'person') : tr('personnes', 'people')),
+        if (!filtered) big('$gens', tr('générations d’ancêtres', 'generations of ancestors')),
         if (ages.isNotEmpty) big('${ages[ages.length ~/ 2]}', tr('ans, âge médian au décès', 'years, median age at death')),
       ]),
-      Section(tr('L’arbre est-il complet ?', 'How complete is the tree?'), note: tr('Part des ancêtres possibles déjà trouvés.', 'Share of possible ancestors already found.')),
-      for (var g = 1; g <= cover.length; g++)
-        Padding(
-            padding: const EdgeInsets.symmetric(vertical: 4),
-            child: Row(children: [
-              SizedBox(width: 118, child: Text(cover[g - 1].$1, style: const TextStyle(fontSize: 14.5))),
-              const SizedBox(width: 14),
-              Expanded(
-                  child: ClipRRect(
-                      borderRadius: BorderRadius.circular(3),
-                      child: LinearProgressIndicator(value: min(1, cover[g - 1].$2.length / pow(2, g)), minHeight: 11, color: C.wool, backgroundColor: C.lift))),
-              SizedBox(width: 78, child: Text(tr('${cover[g - 1].$2.length} sur ${1 << g}', '${cover[g - 1].$2.length} of ${1 << g}'), textAlign: TextAlign.right, style: small)),
-            ])),
-      Section(tr('Naissances', 'Births'), note: tr('Par demi-siècle. Cliquez sur une barre pour voir ces personnes.', 'By half-century. Click a bar to see those people.')),
-      bars([for (final y in births.keys.toList()..sort()) ('$y-${y + 49}', births[y]!)]),
-      Section(tr('Noms de famille', 'Surnames')),
-      bars(tally(people, (p) => [p.surname], top: 10)),
-      Section(tr('Prénoms', 'Given names')),
-      bars(tally(people, (p) => [if (p.given.isNotEmpty) p.firstName])),
-      Section(tr('Métiers', 'Occupations')),
-      bars(tally(people, (p) => p.occupations)),
-      Section(tr('Lieux de naissance', 'Birthplaces')),
-      bars(tally(people, (p) => [if (p.birthPlace != null) shortPlace(p.birthPlace!)])),
+      const SizedBox(height: 16),
+      Wrap(spacing: 7, runSpacing: 7, children: [
+        Semantics(
+            expanded: filtering,
+            child: Btn(icon: filtering ? Icons.expand_less : Icons.tune, label: filtering ? tr('Replier les filtres', 'Hide filters') : tr('Filtrer les chiffres', 'Filter the figures'), onTap: () => setState(() => filtering = !filtering))),
+        if (filtered) Btn(icon: Icons.close, label: tr('Effacer les critères', 'Clear criteria'), onTap: st.clearFilter),
+      ]),
+      if (filtering) Padding(padding: const EdgeInsets.only(top: 14), child: FilterFields(st)),
+      if (people.isEmpty)
+        Padding(padding: const EdgeInsets.only(top: 18), child: Text(tr('Personne ne correspond à ces critères.', 'Nobody matches these criteria.')))
+      else ...[
+        // La part d'ancêtres trouvés n'a de sens que sur l'arbre entier.
+        if (!filtered) ...[
+          Section(tr('L’arbre est-il complet ?', 'How complete is the tree?'), note: tr('Part des ancêtres possibles déjà trouvés.', 'Share of possible ancestors already found.')),
+          for (var g = 1; g <= cover.length; g++)
+            Padding(
+                padding: const EdgeInsets.symmetric(vertical: 4),
+                child: Row(children: [
+                  SizedBox(width: 118, child: Text(cover[g - 1].$1, style: const TextStyle(fontSize: 14.5))),
+                  const SizedBox(width: 14),
+                  Expanded(
+                      child: ClipRRect(
+                          borderRadius: BorderRadius.circular(3),
+                          child: LinearProgressIndicator(value: min(1, cover[g - 1].$2.length / pow(2, g)), minHeight: 11, color: C.wool, backgroundColor: C.lift))),
+                  SizedBox(width: 78, child: Text(tr('${cover[g - 1].$2.length} sur ${1 << g}', '${cover[g - 1].$2.length} of ${1 << g}'), textAlign: TextAlign.right, style: small)),
+                ])),
+        ],
+        Section(tr('Naissances', 'Births'), note: tr('Par demi-siècle. Cliquez sur une barre pour voir ces personnes.', 'By half-century. Click a bar to see those people.')),
+        bars('naissance', [for (final y in births.keys.toList()..sort()) ('$y-${y + 49}', births[y]!)]),
+        Section(tr('Noms de famille', 'Surnames')),
+        bars('nom', tally(people, (p) => [p.surname], top: 10)),
+        Section(tr('Prénoms', 'Given names')),
+        bars('prenom', tally(people, (p) => [if (p.given.isNotEmpty) p.firstName])),
+        Section(tr('Métiers', 'Occupations')),
+        bars('metier', tally(people, (p) => p.occupations)),
+        Section(tr('Lieux de naissance', 'Birthplaces')),
+        bars('lieu', tally(people, (p) => [if (p.birthPlace != null) shortPlace(p.birthPlace!)])),
+      ],
     ]);
   }
 }

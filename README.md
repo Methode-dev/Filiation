@@ -38,7 +38,7 @@ Les signes habituels sont partout : `°` naissance, `~` baptême, `x` mariage, `
 
 ## Chercher
 
-La recherche accepte un nom, un lieu, un métier, une année, une période (`1780-1820`) ou un numéro Sosa, dans n'importe quel ordre. « morel » trouve aussi Maurel. Les filtres se combinent et s'appliquent à toutes les vues. Sur un arbre de 50 000 personnes, une recherche prend de 15 à 100 millisecondes sur la machine de développement (`test/speed_test.dart`).
+La recherche accepte un nom, un lieu, un métier, une année, une période (`1780-1820`) ou un numéro Sosa, dans n'importe quel ordre. « morel » trouve aussi Maurel. Les filtres se combinent et s'appliquent à toutes les vues, ainsi qu'aux statistiques de l'onglet Chiffres. Sur un arbre de 50 000 personnes, une recherche prend de 15 à 100 millisecondes sur la machine de développement (`test/speed_test.dart`).
 
 ## Fusionner deux fichiers
 
