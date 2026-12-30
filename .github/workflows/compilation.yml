@@ -18,7 +18,8 @@ jobs:
       fail-fast: false
       matrix:
         include:
-          - { os: windows-latest, target: windows, out: build/windows/x64/runner/Release }
+          # Flutter 3.27 ne connaît pas Visual Studio 2026, présent sur windows-latest.
+          - { os: windows-2022, target: windows, out: build/windows/x64/runner/Release }
           - { os: macos-latest, target: macos, out: build/macos/Build/Products/Release/Filiation.app }
           - { os: ubuntu-22.04, target: linux, out: build/linux/x64/release/bundle }
     runs-on: ${{ matrix.os }}
@@ -28,7 +29,14 @@ jobs:
         with: { flutter-version: 3.27.4, cache: true }
       - if: matrix.target == 'linux'
         run: sudo apt-get update && sudo apt-get install -y clang cmake ninja-build pkg-config libgtk-3-dev liblzma-dev
-      - run: flutter build ${{ matrix.target }} --release
+      - name: Compilation
+        shell: bash
+        run: |
+          set -o pipefail
+          flutter build ${{ matrix.target }} --release 2>&1 | tee compilation.log || {
+            echo "::error::$(grep -iE 'error|unable|failed' compilation.log | head -15 | tr '\n' ' ')"
+            exit 1
+          }
       # tar garde les liens et les droits d'exécution que l'envoi perdrait.
       - run: tar -czf Filiation-${{ matrix.target }}.tar.gz -C "${{ matrix.out }}/.." "$(basename "${{ matrix.out }}")"
         shell: bash
