@@ -511,4 +511,48 @@ void main() {
     await screens.settle(t);
     expect({for (final (x, who) in scene.counted) x: who.length}, all);
   });
+
+  testWidgets('menu : groupes, annulation grisée puis active', (t) async {
+    final st = await screens.start(t, const Size(1280, 860));
+    Future<void> open() async {
+      await t.tap(find.byIcon(Icons.menu));
+      await screens.settle(t);
+    }
+
+    await open();
+    await screens.shoot(t, 'menu');
+    for (final g in ['Arbre', 'Imprimer et partager', 'Réglages', 'Aide']) {
+      expect(find.text(g), findsOneWidget);
+    }
+    await t.tap(find.text('Annuler'));
+    await screens.settle(t);
+    expect(find.text('Aide'), findsOneWidget, reason: 'une ligne grisée ne fait rien');
+    await t.tap(find.text('Signes et raccourcis'));
+    await screens.settle(t);
+    expect(find.byType(AlertDialog), findsOneWidget);
+    await t.tap(find.text('Fermer'));
+    await screens.settle(t);
+
+    final had = st.root.events.length;
+    st.edit('Essai avec un nom de modification vraiment très long pour le menu', (e) => e.rec(st.root.id).children.removeWhere((n) => n.tag == 'BIRT'));
+    st.setLook(builtInLooks[1]);
+    await screens.settle(t);
+    await open();
+    await screens.shoot(t, 'menu-lin');
+    await t.tap(find.textContaining('Annuler : Essai'));
+    await screens.settle(t);
+    expect(st.root.events.length, had);
+    st.setLook(builtInLooks.first);
+
+    // Petite fenêtre : le menu défile jusqu'à la dernière ligne.
+    t.view.physicalSize = const Size(1000, 480);
+    await screens.settle(t);
+    await open();
+    await t.ensureVisible(find.text('Mises à jour'));
+    await screens.settle(t);
+    await screens.shoot(t, 'menu-petit');
+    await t.tap(find.text('Mises à jour'));
+    await screens.settle(t);
+    expect(find.byType(AlertDialog), findsOneWidget);
+  });
 }

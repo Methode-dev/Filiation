@@ -1,0 +1,77 @@
+/// Le menu principal, rangé par groupes titrés.
+library;
+
+import 'package:flutter/material.dart';
+
+import '../i18n.dart';
+import 'theme.dart';
+
+/// Une ligne du menu. Sans [onTap], elle reste visible mais grisée.
+class MenuLine {
+  final IconData icon;
+  final String label;
+  final String? keys;
+  final VoidCallback? onTap;
+  const MenuLine(this.icon, this.label, this.onTap, {this.keys});
+}
+
+class MainMenu extends StatelessWidget {
+  /// Titre du groupe (vide pour aucun) et ses lignes, relus à chaque ouverture.
+  final List<(String, List<MenuLine>)> Function() groups;
+  const MainMenu(this.groups, {super.key});
+
+  Future<void> _open(BuildContext context) async {
+    final box = context.findRenderObject() as RenderBox, over = Overlay.of(context).context.findRenderObject() as RenderBox;
+    final at = box.localToGlobal(Offset(0, box.size.height + 6), ancestor: over) & Size(box.size.width, 0);
+    final all = groups();
+    final picked = await showMenu<MenuLine>(
+        context: context,
+        position: RelativeRect.fromRect(at, Offset.zero & over.size),
+        constraints: const BoxConstraints.tightFor(width: 340),
+        items: [
+          for (final (i, (title, lines)) in all.indexed) ...[
+            if (i > 0) const PopupMenuDivider(height: 13),
+            if (title.isNotEmpty) _Heading(title),
+            for (final l in lines) PopupMenuItem(value: l, height: 36, enabled: l.onTap != null, child: _line(l)),
+          ]
+        ]);
+    picked?.onTap?.call();
+  }
+
+  Widget _line(MenuLine l) {
+    final on = l.onTap != null;
+    return Opacity(
+        opacity: on ? 1 : .5,
+        child: Row(children: [
+          Icon(l.icon, size: 19, color: C.inkDim),
+          const SizedBox(width: 13),
+          Expanded(child: Text(l.label, maxLines: 1, overflow: TextOverflow.ellipsis, style: TextStyle(color: C.deep, fontWeight: FontWeight.w600))),
+          if (l.keys != null) Padding(padding: const EdgeInsets.only(left: 12), child: Text(l.keys!, style: small.copyWith(color: C.inkDim))),
+        ]));
+  }
+
+  @override
+  Widget build(BuildContext context) => Builder(builder: (ctx) => Btn(icon: Icons.menu, tip: tr('Menu', 'Menu'), onTap: () => _open(ctx)));
+}
+
+class _Heading extends PopupMenuEntry<MenuLine> {
+  final String title;
+  const _Heading(this.title);
+  @override
+  double get height => 28;
+  @override
+  bool represents(MenuLine? value) => false;
+  @override
+  State<_Heading> createState() => _HeadingState();
+}
+
+class _HeadingState extends State<_Heading> {
+  @override
+  Widget build(BuildContext context) => Semantics(
+      header: true,
+      child: Container(
+          height: widget.height,
+          alignment: Alignment.centerLeft,
+          padding: const EdgeInsets.symmetric(horizontal: 16),
+          child: Text(widget.title, style: small.copyWith(color: C.redInk, fontWeight: FontWeight.w800))));
+}

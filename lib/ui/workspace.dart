@@ -21,6 +21,7 @@ import 'scenes/round_scenes.dart';
 import 'scenes/scene.dart';
 import 'scenes/time_scene.dart';
 import 'scenes/tree_scene.dart';
+import 'main_menu.dart';
 import 'settings.dart';
 import 'state.dart';
 import 'print_dialog.dart';
@@ -166,22 +167,32 @@ class WorkspaceState extends State<Workspace> {
               ]))
       ]);
 
-  Widget _menu() => MenuBtn(icon: Icons.menu, tip: tr('Menu', 'Menu'), items: [
-        (tr('Nouvel arbre', 'New tree'), () => newTree(context, st)),
-        (tr('Ouvrir un GEDCOM', 'Open a GEDCOM'), () => openTree(context, st)),
-        (tr('Comparer et fusionner un GEDCOM', 'Compare and merge a GEDCOM'), () => compareWith(context, st)),
-        (tr('Enregistrer une copie', 'Save a copy'), saveCopy),
-        (tr('Imprimer un arbre', 'Print a tree'), () => openPrint(context, st)),
-        (tr('Exporter et imprimer', 'Export and print'), export),
-        if (st.undoLabel != null) (tr('Annuler : ${st.undoLabel}', 'Undo: ${st.undoLabel}'), st.undo),
-        if (st.redoLabel != null) (tr('Rétablir : ${st.redoLabel}', 'Redo: ${st.redoLabel}'), st.redo),
-        (tr('Emplacement des médias', 'Media location'), () => showMediaPlaces(context, st)),
-        (tr('Thème', 'Theme'), () => showThemes(context, st)),
-        (tr('Signes et raccourcis', 'Signs and shortcuts'), legend),
-        (tr('Mises à jour', 'Updates'), () => showUpdates(context, st)),
-        (tr('Nouveautés', 'What’s new'), () => showNews(context, news.take(3).toList())),
-        (isFrench ? 'English' : 'Français', () => st.setLanguage(!isFrench)),
-        (tr('Retour à l’accueil', 'Back to start'), () async => await canLeave(context, st) ? st.close() : null),
+  Widget _menu() => MainMenu(() => [
+        ('', [
+          MenuLine(Icons.undo, st.undoLabel == null ? tr('Annuler', 'Undo') : tr('Annuler : ${st.undoLabel}', 'Undo: ${st.undoLabel}'), st.undoLabel == null ? null : st.undo, keys: _cmd('Z')),
+          MenuLine(Icons.redo, st.redoLabel == null ? tr('Rétablir', 'Redo') : tr('Rétablir : ${st.redoLabel}', 'Redo: ${st.redoLabel}'), st.redoLabel == null ? null : st.redo, keys: _cmd('⇧Z')),
+        ]),
+        (tr('Arbre', 'Tree'), [
+          MenuLine(Icons.add, tr('Nouvel arbre', 'New tree'), () => newTree(context, st)),
+          MenuLine(Icons.folder_open, tr('Ouvrir un GEDCOM', 'Open a GEDCOM'), () => openTree(context, st), keys: _cmd('O')),
+          MenuLine(Icons.merge, tr('Comparer et fusionner un GEDCOM', 'Compare and merge a GEDCOM'), () => compareWith(context, st)),
+          MenuLine(Icons.copy, tr('Enregistrer une copie', 'Save a copy'), saveCopy),
+          MenuLine(Icons.home_outlined, tr('Retour à l’accueil', 'Back to start'), () async => await canLeave(context, st) ? st.close() : null),
+        ]),
+        (tr('Imprimer et partager', 'Print and share'), [
+          MenuLine(Icons.print_outlined, tr('Imprimer un arbre', 'Print a tree'), () => openPrint(context, st)),
+          MenuLine(Icons.ios_share, tr('Exporter un rapport ou une image', 'Export a report or picture'), export, keys: _cmd('E')),
+        ]),
+        (tr('Réglages', 'Settings'), [
+          MenuLine(Icons.palette_outlined, tr('Thème', 'Theme'), () => showThemes(context, st)),
+          MenuLine(Icons.photo_library_outlined, tr('Emplacement des médias', 'Media location'), () => showMediaPlaces(context, st)),
+          MenuLine(Icons.language, isFrench ? 'English' : 'Français', () => st.setLanguage(!isFrench)),
+        ]),
+        (tr('Aide', 'Help'), [
+          MenuLine(Icons.keyboard_outlined, tr('Signes et raccourcis', 'Signs and shortcuts'), legend),
+          MenuLine(Icons.auto_awesome_outlined, tr('Nouveautés', 'What’s new'), () => showNews(context, news.take(3).toList())),
+          MenuLine(Icons.system_update_alt, tr('Mises à jour', 'Updates'), () => showUpdates(context, st)),
+        ]),
       ]);
 
   void _walk(LogicalKeyboardKey k, bool shift) {
