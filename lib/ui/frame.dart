@@ -152,7 +152,7 @@ class InkTree {
     for (var i = 0; i < all.length; i++) {
       final l = all[i];
       if (l.gen >= depth) continue;
-      for (final p in [l.person.father, l.person.mother, ...l.person.parents].nonNulls) {
+      for (final p in [l.person.father, l.person.mother, ...l.person.lineParents].nonNulls) {
         if (!seen.add(p)) continue;
         final n = _Limb(p, l.gen + 1, l);
         l.above.add(n);

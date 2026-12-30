@@ -29,7 +29,7 @@ const _words = {
   'OCCU': 'profession travail emploi job work', 'EDUC': 'ecole universite school', 'GRAD': 'brevet bac certificat degree',
   'RESI': 'domicile adresse habite maison home address', 'CENS': 'denombrement menage', 'EMIG': 'depart exil', 'IMMI': 'arrivee',
   'NATU': 'citoyennete citizenship', 'WILL': 'notaire', 'PROB': 'heritage notaire inheritance', 'PROP': 'terre maison bien land',
-  'TITL': 'noblesse nobility', 'DSCR': 'physique taille yeux', 'EVEN': 'militaire guerre service armee medaille autre military war',
+  'TITL': 'noblesse nobility', 'ADOP': 'adopte filiation', 'DSCR': 'physique taille yeux', 'EVEN': 'militaire guerre service armee medaille autre military war',
   'MARR': 'noces epoux epouse wedding', 'DIV': 'separation', 'MARC': 'notaire', 'MARB': 'publication',
 };
 
@@ -89,6 +89,13 @@ class _PickerState extends State<_Picker> {
             for (final f in o.families) _choice(f, 'MARR', f.other(o) == null ? tr('Mariage', 'Marriage') : tr('Mariage avec ${f.other(o)!.firstName}', 'Marriage to ${f.other(o)!.firstName}')),
             _Choice(o.families.isEmpty ? tr('Mariage, avec un nouveau conjoint', 'Marriage, to a new partner') : tr('Avec un autre conjoint', 'To another partner'), 'mariage marriage ${_words['MARR']}',
                 () => _then(() => _marry(widget.page, widget.st, o)), symbol: 'x'),
+          ]),
+        if (i == 0 && o is Person)
+          (tr('Filiation', 'Parentage'), [
+            for (final (fr, en) in const [('Reconnaissance', 'Recognition'), ('Légitimation', 'Legitimation')])
+              _Choice(tr(fr, en), 'filiation naturel $fr $en', () => _then(() => editEvent(widget.page, widget.st, o, null, tag: 'EVEN', title: tr(fr, en)))),
+            _Choice(tr('Lien avec les parents, enfant naturel…', 'Link to the parents, birth status…'), 'filiation adopte naturel pere inconnu trouve parentage foundling',
+                () => _then(() => editBonds(widget.page, widget.st, o))),
           ]),
       ]
     ];

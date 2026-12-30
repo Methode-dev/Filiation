@@ -6,6 +6,7 @@ import 'dart:math';
 import 'package:flutter/material.dart';
 
 import '../../i18n.dart';
+import '../../model/bond.dart';
 import '../../model/tree.dart';
 import '../state.dart';
 import '../theme.dart';
@@ -30,7 +31,7 @@ class WheelScene extends Scene {
       for (final p in ring) {
         next
           ..add(p?.father)
-          ..add(p?.mother ?? (p != null && p.father == null && p.parents.isNotEmpty ? p.parents.first : null));
+          ..add(p?.mother ?? (p != null && p.father == null && p.lineParents.isNotEmpty ? p.lineParents.first : null));
       }
       for (var i = 0; i < next.length; i++) {
         // Une case vide se dessine tant que l'enfant est connu : c'est là qu'il reste à chercher.
@@ -189,6 +190,7 @@ class RelationScene extends Scene {
   final Map<Person, Offset> at = {};
   final Map<Person, Offset> _old = {};
   final List<(Person, Person, _Tie)> _links = [];
+  bool _blood((Person, Person, _Tie) l) => switch (l.$3) { _Tie.parent => l.$1.bondWith(l.$2) == Bond.birth, _Tie.child => l.$2.bondWith(l.$1) == Bond.birth, _ => true };
   final List<double> _rings = [];
   static const _w = 164.0, _h = 36.0;
 
@@ -341,7 +343,7 @@ class RelationScene extends Scene {
       final alpha = m.faded(b) ? .25 : (path.isEmpty ? 1.0 : .5);
       switch (tie) {
         case _Tie.parent || _Tie.child:
-          drawWool(c, line, m.colorOf(tie == _Tie.parent ? b : a), a == m.state.root ? 5 : 2.6, alpha: alpha);
+          drawWool(c, _blood((a, b, tie)) ? line : dashed(line), m.colorOf(tie == _Tie.parent ? b : a), a == m.state.root ? 5 : 2.6, alpha: alpha);
         case _Tie.partner:
           drawWool(c, line.shift(const Offset(0, -2.4)), C.trunk, 2, alpha: alpha, shadow: false);
           drawWool(c, line.shift(const Offset(0, 2.4)), C.trunk, 2, alpha: alpha, shadow: false);
@@ -381,6 +383,8 @@ class RelationScene extends Scene {
     var x = 24.0, up = 52.0;
     for (final (name, tie) in [
       (tr('parent et enfant', 'parent and child'), _Tie.parent),
+      // Le marqueur « enfant » sert ici aux liens qui ne sont pas de sang.
+      if (!_links.every(_blood)) (tr('lien adoptif, d’accueil ou par remariage', 'adoptive, foster or step link'), _Tie.child),
       (tr('conjoints', 'partners'), _Tie.partner),
       (tr('frères et sœurs', 'siblings'), _Tie.sibling),
       if (_links.any((l) => l.$3 == _Tie.record)) (tr('témoin, parrain ou marraine', 'witness or godparent'), _Tie.record)
@@ -393,6 +397,10 @@ class RelationScene extends Scene {
       }
       final y = s.height - up, line = Paint()..strokeWidth = 2..color = C.trunk;
       if (tie == _Tie.parent) c.drawLine(Offset(x, y), Offset(x + 26, y), line..strokeWidth = 4.5);
+      if (tie == _Tie.child) {
+        c.drawLine(Offset(x, y), Offset(x + 10, y), line..strokeWidth = 4.5);
+        c.drawLine(Offset(x + 16, y), Offset(x + 26, y), line);
+      }
       if (tie == _Tie.partner) {
         c.drawLine(Offset(x, y - 2.4), Offset(x + 26, y - 2.4), line);
         c.drawLine(Offset(x, y + 2.4), Offset(x + 26, y + 2.4), line);

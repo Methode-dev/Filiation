@@ -14,6 +14,7 @@ import 'package:pdf/pdf.dart';
 
 import '../i18n.dart';
 import '../model/kinship.dart';
+import '../model/bond.dart';
 import '../model/tree.dart';
 
 enum PrintKind { up, down, hourglass, wheel, half }
@@ -204,7 +205,7 @@ class _People {
       final n = queue[i], p = n.person;
       if (n.level >= limit || n.twin != null) continue;
       final two = [p.father, p.mother];
-      if (two.nonNulls.isEmpty) two.setRange(0, min(2, p.parents.length), p.parents);
+      if (two.nonNulls.isEmpty) two.setRange(0, min(2, p.lineParents.length), p.lineParents);
       for (final (k, q) in two.indexed) {
         if (q == null || r.cut.contains(q.id)) continue;
         final m = PNode(q, n.level + 1, n, sosa: n.sosa! * BigInt.two + BigInt.from(k));
@@ -303,7 +304,7 @@ class _People {
     var c = 0;
     if (n.level >= 0 && r.kind.goesUp) {
       final shown = {for (final k in n.parents) if (k.on) k.person};
-      for (final q in n.person.parents) {
+      for (final q in n.person.lineParents) {
         if (!shown.contains(q) && !r.cut.contains(q.id) && !(r.hideLiving && q.maybeLiving)) c += behind(q);
       }
     }
@@ -835,7 +836,12 @@ class PrintPlan {
       marks.add(Shape(_rounded(b, round), closed: true, fill: _fill(n) ?? 0xFFFFFFFF, stroke: n.level == 0 && !n.partner ? _red : _color(n), width: n.level == 0 && !n.partner ? 1.6 : .8));
       spots.add((n, b.x, b.y, b.w, b.h));
       final wed = union[n] == null ? '' : _wedding(union[n]!.family, n.masked || n.from!.masked);
-      final facts = [wed, dates].where((s) => s.isNotEmpty).join('  ');
+      // Un lien qui n'est pas de sang se lit sur la carte de l'enfant.
+      final ties = {
+        for (final k in n.parents) if (k.on && !k.masked) n.person.bondWith(k.person).child(n.person),
+        if (n.from != null && !n.partner && n.level < 0 && !n.from!.masked) n.person.bondWith(n.from!.person).child(n.person)
+      }..remove('');
+      final facts = [if (!n.masked) ...ties, wed, dates].where((s) => s.isNotEmpty).join('  ');
       final no = request.sosa && n.sosa != null && n.level > 0 ? '${n.sosa}' : '';
       if (side) {
         final all = '$given $surname'.trim(), room = b.w - 14;

@@ -337,7 +337,7 @@ FamilyTree partialTree(FamilyTree t, Set<Person> keep, Set<Person> mask) {
       if (masked.contains(r.xref)) {
         final p = t.persons[r.xref]!;
         n.add('NAME', TreeEdit.nameValue(tr('En vie', 'Living'), p.surname));
-        n.children.addAll(r.children.where((c) => {'SEX', 'FAMC', 'FAMS'}.contains(c.tag)).map((c) => c.clone()));
+        n.children.addAll(r.children.where((c) => {'SEX', 'FAMC', 'FAMS'}.contains(c.tag)).map((c) => GedNode(c.tag, value: c.value)));
       } else {
         n.children.addAll(r.children.map((c) => c.clone()));
       }
@@ -349,6 +349,10 @@ FamilyTree partialTree(FamilyTree t, Set<Person> keep, Set<Person> mask) {
       if (n.children.where((c) => {'HUSB', 'WIFE', 'CHIL'}.contains(c.tag)).length < 2) {
         gone.add(r.xref!);
         continue;
+      }
+      // Une adoption ne se lit pas à côté d'une personne masquée.
+      for (final c in n.children) {
+        if (c.tag == 'CHIL' && masked.contains(c.pointer)) c.children.clear();
       }
       if (f.partners.any((p) => masked.contains(p.id))) {
         n.children.removeWhere((c) => !{'HUSB', 'WIFE', 'CHIL'}.contains(c.tag));

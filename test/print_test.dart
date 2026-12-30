@@ -2,6 +2,7 @@ import 'dart:io';
 
 import 'package:filiation/gedcom/node.dart';
 import 'package:filiation/i18n.dart';
+import 'package:filiation/model/bond.dart';
 import 'package:filiation/model/kinship.dart';
 import 'package:filiation/model/tree.dart';
 import 'package:filiation/report/print_tree.dart';
@@ -49,7 +50,18 @@ void main() {
   }
 
   for (final k in PrintKind.values) {
-    test('${k.name} : découpé en A4, puis forcé sur une feuille', () async {
+    test('un lien adoptif se lit sur la carte de l’enfant', () {
+    if (ged != null) return;
+    final kid = tree.persons.values.firstWhere((p) => p.parents.any((q) => p.bondWith(q) == Bond.adopted));
+    final word = Bond.adopted.child(kid);
+    for (final (k, who) in [(PrintKind.up, kid), (PrintKind.down, kid.father!), (PrintKind.hourglass, kid)]) {
+      final p = plan(k, null, who);
+      sound(p);
+      expect(p.marks.whereType<Label>().where((l) => l.text.contains(word)).length, 1, reason: '$k');
+    }
+  });
+
+  test('${k.name} : découpé en A4, puis forcé sur une feuille', () async {
       for (final gens in [2, 5, 8, 0]) {
         final p = plan(k, (r) => r..up = gens..down = gens);
         sound(p);

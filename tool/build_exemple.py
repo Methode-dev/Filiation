@@ -56,6 +56,7 @@ for f in FAM:
 o = ["0 HEAD", "1 SOUR FILIATION", "2 NAME Filiation", "1 SUBM @U1@", "1 GEDC", "2 VERS 5.5.1", "2 FORM LINEAGE-LINKED", "1 CHAR UTF-8", "1 LANG French", "1 NOTE Famille inventée, fournie pour découvrir le logiciel.", "0 @U1@ SUBM", "1 NAME Exemple"]
 S = ["Registres paroissiaux et d’état civil", "Recensements de population", "Livret de famille Lavergne", "Souvenirs recueillis auprès d’Hélène"]
 def cite(l, p, k=0): return [f"{l} SOUR @S{k+1}@", f"{l+1} PAGE vue {R.randint(3, 240)}, acte {R.randint(1, 180)}"] if p["src"] else []
+adopte = next(p for p in P if p["g"] == 2 and not p["fams"] and p["famc"])
 def prouve(l, p):
     if not l or p["g"] > 3: return l
     texte = f"… est né en cette commune un enfant du sexe masculin, auquel ont été donnés les prénoms de {p['given']}, en présence de deux témoins majeurs."
@@ -70,7 +71,7 @@ for p in P:
     if p["dec"]: o += ["1 DEAT", f"2 DATE {flou(p['dec'], p['g'])}", f"2 PLAC {lieu()}"] + cite(2, p)
     if p["g"] > 1 and R.random() < .6: o += [f"1 OCCU {R.choice(M[p['reg']])}"] + (cite(2, p, 1) if R.random() < .4 else [])
     if p["g"] == 2 and p["nom"] == "Roussel": o += ["1 NOTE Sa fille racontait qu’on l’entendait chanter depuis la route."]
-    if p["famc"]: o.append(f"1 FAMC @{p['famc']['id']}@")
+    if p["famc"]: o += [f"1 FAMC @{p['famc']['id']}@"] + (["2 PEDI adopted"] if p is adopte else [])
     o += [f"1 FAMS @{f['id']}@" for f in p["fams"]]
     if p["g"] < 2: o.append(f"1 SOUR @S{3 + p['g']}@")
 for f in FAM:

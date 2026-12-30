@@ -2,6 +2,7 @@
 library;
 
 import '../i18n.dart';
+import 'bond.dart';
 import 'search.dart';
 import 'tree.dart';
 
@@ -72,7 +73,8 @@ List<Issue> checkTree(FamilyTree t) {
     if (by != null && dy != null && dy - by > 110) add(Rule.tooOld, [p], years(dy - by));
     if (by != null && !p.isDead && now.year - by > 110) add(Rule.noDeath, [p], tr('né${p.isFemale ? 'e' : ''} il y a ${now.year - by} ans, sans décès saisi', 'born ${now.year - by} years ago, no death recorded'));
     if (_isOwnAncestor(p)) add(Rule.ownAncestor, [p], tr('figure parmi ses propres ancêtres', 'is among their own ancestors'));
-    if (p.parentFamilies.length > 1) add(Rule.severalParents, [p], tr('${p.parentFamilies.length} couples', '${p.parentFamilies.length} couples'));
+    // Des parents adoptifs ou un remariage déclarés expliquent la seconde famille.
+    if (p.parentFamilies.where((f) => !f.explained(p)).length > 1) add(Rule.severalParents, [p], tr('${p.parentFamilies.length} couples', '${p.parentFamilies.length} couples'));
     if (p.parentFamilies.isEmpty && p.families.isEmpty && p.company.isEmpty && t.persons.length > 1) add(Rule.alone, [p], '');
     for (final e in p.events) {
       if (e.date == null) continue;
@@ -81,6 +83,7 @@ List<Issue> checkTree(FamilyTree t) {
     }
     if (by == null) continue;
     for (final q in p.parents) {
+      if (p.bondWith(q) != Bond.birth) continue;
       final y = q.birthYear;
       if (y != null) {
         final age = by - y;
@@ -121,7 +124,9 @@ List<Issue> checkTree(FamilyTree t) {
     final kids = [for (final c in f.children) if (c.birth?.date?.exact ?? false) c]..sort(byBirth);
     for (var i = 1; i < kids.length; i++) {
       final gap = (kids[i].birthDate!.ordinal! - kids[i - 1].birthDate!.ordinal!) * 365;
-      if (gap > 3 && gap < 215) add(Rule.closeSiblings, [kids[i - 1], kids[i]], tr('${gap.round()} jours d’écart', '${gap.round()} days apart'));
+      final a = kids[i - 1], b = kids[i];
+      final blood = f.partners.isEmpty || f.partners.any((p) => f.bond(a, p) == Bond.birth && f.bond(b, p) == Bond.birth);
+      if (blood && gap > 3 && gap < 215) add(Rule.closeSiblings, [kids[i - 1], kids[i]], tr('${gap.round()} jours d’écart', '${gap.round()} days apart'));
     }
   }
   _duplicates(t, add);

@@ -66,6 +66,10 @@ Every date can carry its proof. When you cite a source, you can attach the image
 
 > Chaque date peut porter sa preuve. En citant une source, vous pouvez joindre l'image de l'acte, recopier son texte et dire s'il s'agit d'un acte original ou d'une copie. Le dépôt d'archives et la cote restent avec la source. Le filtre « Source sans page ni image » donne la liste de ce qui reste à préciser.
 
+An adopted child can keep both sets of parents. On the card, say whether each parent is biological, adoptive, foster or by remarriage, then choose which line the tree follows. Links that are not by birth are drawn with dashes. You can also note a child born out of wedlock, an unknown father or a foundling.
+
+> Un enfant adopté peut garder ses deux couples de parents. Sur la fiche, indiquez si chaque parent est biologique, adoptif, d'accueil ou par remariage, puis choisissez la lignée que suit l'arbre. Les liens qui ne sont pas de naissance sont dessinés en tirets. Vous pouvez aussi noter un enfant naturel, un père inconnu ou un enfant trouvé.
+
 ## Find someone · Retrouver quelqu'un
 
 Type a name, a place, a year or a job in the search box. The “Filter” tab narrows the whole tree, for example to one job or one period. Below, the map shows where the fishermen of the family lived, and how many there were in each town.

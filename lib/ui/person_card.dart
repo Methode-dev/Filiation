@@ -6,6 +6,7 @@ import 'package:url_launcher/url_launcher.dart';
 
 import '../i18n.dart';
 import '../model/kinship.dart';
+import '../model/bond.dart';
 import '../model/tree.dart';
 import '../model/witness.dart';
 import 'event_picker.dart';
@@ -24,7 +25,10 @@ class PersonRow extends StatelessWidget {
   final Person person;
   final Widget? trailing;
   final VoidCallback? onTap;
-  const PersonRow(this.state, this.person, {super.key, this.trailing, this.onTap});
+
+  /// Lien qui n'est pas de sang, écrit sous le nom.
+  final String tie;
+  const PersonRow(this.state, this.person, {super.key, this.trailing, this.onTap, this.tie = ''});
   @override
   Widget build(BuildContext context) => RowTap(
       on: person == state.selected,
@@ -32,7 +36,10 @@ class PersonRow extends StatelessWidget {
       child: Row(children: [
         SexMark(person.sex, color: lineColor(state, person)),
         const SizedBox(width: 10),
-        Expanded(child: Text(person.name, style: strong)),
+        Expanded(
+            child: tie.isEmpty
+                ? Text(person.name, style: strong)
+                : Column(crossAxisAlignment: CrossAxisAlignment.start, children: [Text(person.name, style: strong), Text(tie, style: small)])),
         const SizedBox(width: 8),
         Text(person.span, style: small),
         if (trailing != null) trailing!,
@@ -153,8 +160,20 @@ class PersonCard extends StatelessWidget {
           ResearchLinks(p),
       ],
       if (p.parents.isNotEmpty) ...[
-        Section(tr('Parents', 'Parents')),
-        for (final q in p.parents) PersonRow(st, q),
+        Section(tr('Parents', 'Parents'),
+            action: Btn(icon: Icons.family_restroom, tip: tr('Nature de la filiation', 'Parentage'), onTap: () => editBonds(context, st, p))),
+        for (final (i, f) in p.parentFamilies.indexed) ...[
+          if (i > 0) const SizedBox(height: 10),
+          for (final q in f.partners) PersonRow(st, q, tie: _tie(p, f, q)),
+          if (p.lineFamilies.isNotEmpty && !p.lineFamilies.contains(f) && f.partners.any((q) => f.bond(p, q).lineal))
+            Padding(
+                padding: const EdgeInsets.only(left: 28, top: 3),
+                child: Btn(
+                    icon: Icons.alt_route,
+                    label: tr('Suivre cette lignée', 'Follow this line'),
+                    tip: tr('L’ascendance et les numéros Sosa passeront par ces parents', 'Ancestors and Sosa numbers will go through these parents'),
+                    onTap: () => st.edit(tr('Lignée suivie', 'Line followed'), (e) => followLine(e, p.id, f.id)))),
+        ],
       ],
       for (final f in p.families) ...[
         Section(f.other(p) == null ? tr('Enfants', 'Children') : tr('Avec ${f.other(p)!.firstName}', 'With ${f.other(p)!.firstName}'),
@@ -164,7 +183,7 @@ class PersonCard extends StatelessWidget {
                 onTap: () => addEvent(context, st, f))),
         if (f.other(p) != null) PersonRow(st, f.other(p)!),
         for (final c in [...f.children]..sort(byBirth))
-          Padding(padding: const EdgeInsets.only(left: 18), child: PersonRow(st, c)),
+          Padding(padding: const EdgeInsets.only(left: 18), child: PersonRow(st, c, tie: f.bond(c, p).child(c))),
       ],
       if (p.siblings.isNotEmpty) ...[
         Section(tr('Frères et sœurs', 'Siblings')),
@@ -211,6 +230,12 @@ class PersonCard extends StatelessWidget {
           _Derived(symbol: null, label: w.label, text: w.name, detail: w.person?.span ?? '', age: null, onTap: () => editAssociates(context, state, r)),
       ],
     ];
+  }
+
+  /// « parent de naissance » n'est utile qu'à côté d'autres parents.
+  static String _tie(Person p, Family f, Person q) {
+    final b = f.bond(p, q);
+    return b == Bond.birth && !p.parentFamilies.any((x) => x.explained(p)) ? '' : b.parent(q);
   }
 
   static String _sentence(List<String> g) {
@@ -323,7 +348,7 @@ class EventRow extends StatelessWidget {
           _Mark(e.tag == 'MARR' ? 'x' * order.clamp(1, 4) : e.symbol, e.label),
           Expanded(
               child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-            Text(what.isEmpty ? e.label : e.tag == 'OCCU' ? what : '${e.label} $what', style: strong),
+            Text(what.isEmpty ? e.label : e.tag == 'OCCU' || (e.tag == 'FACT' && e.detail != null && e.type == 'Filiation') ? e.detail ?? what : '${e.label} $what', style: strong),
             if (e.date != null) Text(e.date!.label),
             if (e.place != null) Text(e.place!, style: TextStyle(color: C.dim)),
             if (e.note != null) Padding(padding: const EdgeInsets.only(top: 2), child: Text(e.note!, style: small)),
@@ -369,6 +394,7 @@ class _AddMenu extends StatelessWidget {
         items: [
           if (p.father == null) (tr('Père', 'Father'), () => addRelative(context, st, p, Relative.father)),
           if (p.mother == null) (tr('Mère', 'Mother'), () => addRelative(context, st, p, Relative.mother)),
+          (tr('Parent adoptif', 'Adoptive parent'), () => addRelative(context, st, p, Relative.adopter)),
           (tr('Conjoint', 'Partner'), () => addRelative(context, st, p, Relative.partner)),
           (tr('Enfant', 'Child'), () => addRelative(context, st, p, Relative.child)),
           (tr('Frère ou sœur', 'Sibling'), () => addRelative(context, st, p, Relative.sibling)),
@@ -384,8 +410,9 @@ class _MoreMenu extends StatelessWidget {
   Widget build(BuildContext context) => MenuBtn(icon: Icons.more_horiz, tip: tr('Autres actions', 'More actions'), items: [
         if (!p.isDead) (tr('Marquer comme décédé${p.isFemale ? 'e' : ''}', 'Mark as deceased'), () => markDead(context, st, [p])),
         (tr('Citer une source', 'Cite a source'), () => citeSource(context, st, p)),
+        (tr('Nature de la filiation', 'Parentage'), () => editBonds(context, st, p)),
         for (final f in p.parentFamilies)
-          (tr('Détacher de ses parents', 'Detach from parents'),
+          (p.parentFamilies.length == 1 ? tr('Détacher de ses parents', 'Detach from parents') : tr('Détacher de ${f.partners.map((q) => q.firstName).join(' et ')}', 'Detach from ${f.partners.map((q) => q.firstName).join(' and ')}'),
               () => st.edit(tr('Lien retiré', 'Link removed'), (e) => e.unlink(f.id, p.id))),
         for (final f in p.families)
           if (f.other(p) != null)

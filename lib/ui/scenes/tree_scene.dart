@@ -8,6 +8,7 @@ import 'package:flutter/material.dart';
 
 import '../../i18n.dart';
 import '../../model/layout.dart';
+import '../../model/bond.dart';
 import '../../model/tree.dart';
 import '../state.dart';
 import '../theme.dart';
@@ -19,6 +20,7 @@ class TreeScene extends Scene {
   final Map<Person, Offset> at = {};
   final Map<Person, Offset> _old = {};
   final List<(Person, Person)> _links = []; // enfant, parent
+  final Set<(Person, Person)> _notBlood = {};
   final List<(Person, Person)> _couples = [];
   late final List<Person> _byWeight;
 
@@ -26,7 +28,9 @@ class TreeScene extends Scene {
     layout.spots.forEach((p, s) => at[p] = Offset(-s.generation.toDouble(), s.row));
     for (final p in at.keys) {
       for (final q in p.parents) {
-        if (at.containsKey(q)) _links.add((p, q));
+        if (!at.containsKey(q)) continue;
+        _links.add((p, q));
+        if (p.bondWith(q) != Bond.birth) _notBlood.add((p, q));
       }
       for (final f in p.families) {
         final q = f.other(p);
@@ -154,7 +158,8 @@ class TreeScene extends Scene {
       final off = m.faded(child) || m.faded(parent);
       final main = w != null && layout.weight.containsKey(child);
       final width = main ? (1.3 + 1.05 * log(w + 1)) * zoomed : 1.0;
-      drawWool(c, link(a, b), main ? m.colorOf(parent) : C.other, max(width, .9),
+      final way = link(a, b);
+      drawWool(c, _notBlood.contains((child, parent)) ? dashed(way) : way, main ? m.colorOf(parent) : C.other, max(width, .9),
           alpha: (off ? .22 : main ? 1 : .55) * dimAll);
     }
 

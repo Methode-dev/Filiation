@@ -7,6 +7,7 @@ import '../i18n.dart';
 import '../model/checks.dart';
 import '../model/kinship.dart';
 import '../model/layout.dart';
+import '../model/bond.dart';
 import '../model/tree.dart';
 import '../model/witness.dart';
 
@@ -261,13 +262,18 @@ class ReportBuilder {
       }
     }
 
-    group(tr('Parents', 'Parents'), p.parents);
+    if (p.parents.isNotEmpty) {
+      _h(2, tr('Parents', 'Parents'));
+      for (final q in p.parents) {
+        _p([Span('${named(q)}${_tie(p, q)}')]);
+      }
+    }
     for (final f in p.families) {
       final q = f.other(p);
       _h(2, q == null ? tr('Enfants', 'Children') : tr('Avec ${named(q)}', 'With ${named(q)}'));
       _facts(f);
       for (final c in f.children) {
-        _p([Span(named(c))], indent: 1);
+        _p([Span('${named(c)}${_kid(f, c, p)}')], indent: 1);
       }
     }
     group(tr('Frères et sœurs', 'Siblings'), p.siblings);
@@ -287,6 +293,18 @@ class ReportBuilder {
     }
   }
 
+  /// « , père adoptif », rien pour un parent de sang sans autre parent déclaré.
+  String _tie(Person child, Person parent) {
+    if (hidden(child) || hidden(parent)) return '';
+    final b = child.bondWith(parent);
+    return b == Bond.birth && !child.parentFamilies.any((f) => f.explained(child)) ? '' : ', ${b.parent(parent)}';
+  }
+
+  String _kid(Family f, Person c, Person parent) {
+    final w = hidden(c) || hidden(parent) ? '' : f.bond(c, parent).child(c);
+    return w.isEmpty ? '' : ', $w';
+  }
+
   void _families() {
     for (final f in center.families) {
       _h(1, f.partners.map(name).join(tr(' et ', ' and ')));
@@ -295,7 +313,7 @@ class ReportBuilder {
         _h(2, name(p));
         _photo(p);
         _facts(p);
-        if (p.parents.isNotEmpty) _p([Span('${tr('Parents :', 'Parents:')} ${p.parents.map(named).join(', ')}')]);
+        if (p.parents.isNotEmpty) _p([Span('${tr('Parents :', 'Parents:')} ${p.parents.map((q) => '${named(q)}${_tie(p, q)}').join(', ')}')]);
       }
       if (f.partners.any(hidden)) continue;
       if (f.events.isNotEmpty) {
@@ -319,7 +337,7 @@ class ReportBuilder {
     for (var g = 0; g < o.depth && level.isNotEmpty; g++) {
       final next = <(BigInt, Person)>[];
       for (final (n, p) in level) {
-        final f = p.father ?? (p.mother == null ? p.parents.firstOrNull : null);
+        final f = p.father ?? (p.mother == null ? p.lineParents.firstOrNull : null);
         for (final (q, k) in [(f, n * BigInt.two), (p.mother, n * BigInt.two + BigInt.one)]) {
           if (q == null) continue;
           final seen = first[q];
@@ -352,6 +370,8 @@ class ReportBuilder {
         if (same != null) return _p([Span('$n  '), Span(name(p), bold: true), Span(tr(' : voir le n° $same', ': see no. $same'))]);
         _p([Span('$n  '), Span(name(p), bold: true)]);
         if (hidden(p)) return;
+        final ties = [for (final q in p.lineParents) if (p.bondWith(q) != Bond.birth) '${name(q)}${_tie(p, q)}'].where((x) => x.contains(',')).join(' ; ');
+        if (ties.isNotEmpty) _p([Span('${tr('Filiation :', 'Parentage:')} $ties')], indent: 1);
         _facts(p, indent: 1);
         if (n.isEven || n == BigInt.one) {
           for (final f in p.families) {
@@ -407,7 +427,10 @@ class ReportBuilder {
         }
 
         present(p, p.baptism);
-        if (p.parents.isNotEmpty) s.add(tr(' Ses parents sont ${p.parents.map(name).join(' et ')}.', ' The parents were ${p.parents.map(name).join(' and ')}.'));
+        if (p.parents.isNotEmpty) {
+          final l = [for (final q in p.parents) '${name(q)}${_tie(p, q).replaceFirst(', ', ' (')}${_tie(p, q).isEmpty ? '' : ')'}'];
+          s.add(tr(' Ses parents sont ${l.join(' et ')}.', ' The parents were ${l.join(' and ')}.'));
+        }
         final jobs = p.occupations.toSet().toList();
         if (jobs.isNotEmpty) s.add(tr(' On lui connaît ${jobs.length == 1 ? 'un métier' : 'plusieurs métiers'} : ${jobs.join(', ').toLowerCase()}.', ' Known occupation: ${jobs.join(', ').toLowerCase()}.'));
         for (final f in p.families) {
@@ -438,9 +461,9 @@ class ReportBuilder {
         }
       });
 
-  void _descent(Person p, String n, int g, Set<Person> seen) {
+  void _descent(Person p, String n, int g, Set<Person> seen, [String tie = '']) {
     final again = !seen.add(p);
-    _p([Span('$n  '), Span(name(p), bold: true), if (span(p).isNotEmpty) Span('  ${span(p)}'), if (again) Span(tr(', déjà cité', ', already listed'))], indent: min(g, 8));
+    _p([Span('$n  '), Span(name(p), bold: true), if (span(p).isNotEmpty) Span('  ${span(p)}'), Span(tie), if (again) Span(tr(', déjà cité', ', already listed'))], indent: min(g, 8));
     if (again) return;
     if (!hidden(p)) {
       final b = [
@@ -459,7 +482,7 @@ class ReportBuilder {
       }
       for (final c in [...f.children]..sort(byBirth)) {
         i++;
-        if (g < o.depth) _descent(c, '$n.$i', g + 1, seen);
+        if (g < o.depth) _descent(c, '$n.$i', g + 1, seen, _kid(f, c, p));
       }
     }
   }

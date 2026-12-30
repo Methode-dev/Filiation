@@ -6,6 +6,7 @@ import 'dart:math';
 import '../gedcom/date.dart';
 import '../gedcom/node.dart';
 import '../i18n.dart';
+import 'bond.dart';
 import 'witness.dart';
 
 const eventTags = {
@@ -39,6 +40,7 @@ List<(String, String)> get symbolLegend => [
       ('ca', tr('environ (circa)', 'about (circa)')), ('<', tr('avant', 'before')), ('>', tr('après', 'after')),
       ('/', tr('entre deux dates', 'between two dates')),
       ('Sosa', tr('numéro d’ancêtre : père = 2n, mère = 2n + 1', 'ancestor number: father = 2n, mother = 2n + 1')),
+      ('- -', tr('dans les arbres, lien adoptif, d’accueil ou par remariage', 'in trees, adoptive, foster or step link')),
     ];
 
 const familyEventTags = ['ENGA', 'MARB', 'MARC', 'MARL', 'MARR', 'ANUL', 'DIV', 'DIVF', 'CENS', 'RESI', 'EVEN'];
@@ -238,12 +240,32 @@ class Person extends Rec {
   Person? get father => _parent(true);
   Person? get mother => _parent(false);
   Person? _parent(bool first) {
-    for (final f in parentFamilies) {
+    for (final f in lineFamilies) {
       final p = first ? f.husband : f.wife;
-      if (p != null) return p;
+      if (p != null && f.bond(this, p).lineal) return p;
     }
     return null;
   }
+
+  /// La famille dont on suit la lignée : la première citée. Une seconde
+  /// famille ne s'y mêle que si le fichier n'explique ni l'une ni l'autre.
+  late final List<Family> lineFamilies = () {
+    final l = parentFamilies.where((f) => f.partners.any((p) => f.bond(this, p).lineal)).toList();
+    return [for (final f in l) if (f == l.first || (!f.explained(this) && !l.first.explained(this))) f];
+  }();
+
+  /// Parents par le sang ou l'adoption, dans la lignée suivie.
+  late final List<Person> lineParents = {
+    for (final f in lineFamilies) ...f.partners.where((p) => f.bond(this, p).lineal)
+  }.toList();
+
+  /// Le lien le plus fort quand un parent figure dans deux familles.
+  Bond bondWith(Person parent) {
+    final all = {for (final f in parentFamilies) if (f.partners.contains(parent)) f.bond(this, parent)};
+    return Bond.values.where(all.contains).firstOrNull ?? Bond.birth;
+  }
+
+  bool status(BirthStatus s) => node.children.any(s.matches);
 
   late final List<Person> parents = {
     for (final f in parentFamilies) ...f.partners
@@ -288,6 +310,19 @@ class Family extends Rec {
   List<Person> get partners => [husband, wife].nonNulls.toList();
   Event? get marriage => event('MARR');
   Person? other(Person p) => husband == p ? wife : husband;
+
+  final Map<Person, (Bond?, Bond?)> _bonds = {};
+
+  /// Le lien écrit dans le fichier, null s'il n'en dit rien.
+  Bond? stated(Person child, Person parent) {
+    final b = _bonds[child] ??= readBonds(node, child.node);
+    return parent == husband ? b.$1 : b.$2;
+  }
+
+  Bond bond(Person child, Person parent) => stated(child, parent) ?? Bond.birth;
+
+  /// Vrai si un des parents ne l'est pas par le sang, et que le fichier le dit.
+  bool explained(Person child) => partners.any((p) => bond(child, p) != Bond.birth);
 }
 
 class Source extends Rec {
@@ -373,6 +408,12 @@ class FamilyTree {
       }
     }
     for (final p in persons.values) {
+      if (p.parentFamilies.length > 1) {
+        final order = [for (final n in p.node.all('FAMC')) n.pointer];
+        int at(Family f) => order.contains(f.id) ? order.indexOf(f.id) : order.length;
+        final before = [...p.parentFamilies];
+        p.parentFamilies.sort((a, b) => at(a) != at(b) ? at(a).compareTo(at(b)) : before.indexOf(a).compareTo(before.indexOf(b)));
+      }
       if (p.families.length > 1) {
         double at(Family f) =>
             f.marriage?.date?.ordinal ?? f.children.map((c) => c.birthDate?.ordinal).nonNulls.firstOrNull ?? 9999;
@@ -695,6 +736,11 @@ class TreeEdit {
       final same = keep.children.where((k) => k.tag == c.tag);
       if (same.any((k) => flat(k) == flat(c))) continue;
       if (c.tag == 'SEX' && same.isNotEmpty) continue;
+      final link = same.where((k) => (c.tag == 'FAMC' || c.tag == 'FAMS') && k.value == c.value).firstOrNull;
+      if (link != null) {
+        absorb(link, c);
+        continue;
+      }
       if (c.tag == 'NAME' && same.any((k) => fold(k.value) == fold(c.value))) continue;
       final twin = same.where((k) => eventTags.containsKey(c.tag) && _agrees(k, c)).firstOrNull;
       if (twin == null) {

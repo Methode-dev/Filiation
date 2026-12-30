@@ -40,7 +40,7 @@ class TreeLayout {
       // D'abord l'ascendance, pour que rien ne vienne la couper.
       for (var i = from; i < order.length; i++) {
         final p = order[i];
-        for (final q in [p.father, p.mother, ...p.parents].nonNulls) {
+        for (final q in [p.father, p.mother, ...p.lineParents].nonNulls) {
           if (free(q, gen)) attach(q, p, gen[p]! + 1);
         }
       }
@@ -171,7 +171,7 @@ class TreeLayout {
     final queue = [root];
     while (queue.isNotEmpty) {
       final p = queue.removeLast();
-      if (direct.add(p)) queue.addAll(p.parents);
+      if (direct.add(p)) queue.addAll(p.lineParents);
     }
     final weight = <Person, int>{};
     for (final p in order.reversed) {

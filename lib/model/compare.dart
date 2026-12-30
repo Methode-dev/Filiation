@@ -9,6 +9,7 @@ import '../gedcom/node.dart';
 import '../i18n.dart';
 import 'search.dart';
 import 'tree.dart';
+import 'bond.dart';
 import 'witness.dart';
 
 /// Une différence que l'on peut prendre ou laisser.
@@ -401,10 +402,26 @@ class Comparison {
       for (final c in f.children) {
         final m = match[c.id];
         if (m == null || f.partners.isEmpty) continue;
-        if (g != null && g.children.contains(m)) continue;
+        if (g != null && g.children.contains(m)) {
+          final news = <Person, Bond>{}; // parent d'ici → lien dit là-bas
+          for (final p in f.partners) {
+            final q = match[p.id], said = f.stated(c, p);
+            if (q == null || said == null || !g.partners.contains(q) || said == g.bond(m, q)) continue;
+            news[q] = said;
+          }
+          if (news.isNotEmpty) {
+            String say(Person q, Bond b) => '${q.name}, ${b.parent(q)}';
+            final clash = news.keys.any((q) => g.stated(m, q) != null);
+            changes.add(Change._('${f.id}/bond/${c.id}', m, tr('Filiation', 'Parentage'), [for (final x in news.entries) say(x.key, x.value)].join('\n'),
+                (mg) => writeBonds(mg.e, g.id, m.id, {for (final x in news.entries) x.key.id: x.value}),
+                mine: clash ? [for (final q in news.keys) say(q, g.bond(m, q))].join('\n') : null, conflict: clash));
+          }
+          continue;
+        }
         if (base?.persons[m.id]?.parentFamilies.any((x) => x.id == f.id) ?? false) continue;
         final has = m.parents.toList();
-        final others = has.isNotEmpty;
+        // Une seconde famille expliquée s'ajoute, elle ne contredit pas la première.
+        final others = has.isNotEmpty && !f.explained(c) && !m.parentFamilies.any((x) => x.explained(m));
         changes.add(Change._('${f.id}/child/${c.id}', m, tr('Parents', 'Parents'), parents, (mg) {
           if (others) {
             for (final x in m.parentFamilies) {
@@ -561,6 +578,7 @@ class _Merger {
         }
         for (final k in kids) {
           e.addChildTo(id, ids[k]!);
+          _bind(f, k, id);
         }
       } else {
         for (final p in partners.where(fresh.contains)) {
@@ -568,6 +586,7 @@ class _Merger {
         }
         for (final k in kids) {
           e.addChildTo(mine.id, ids[k]!);
+          _bind(f, k, mine.id);
         }
       }
     }
@@ -576,6 +595,13 @@ class _Merger {
     for (final id in created) {
       if (!e.rec(id).children.any((k) => const {'HUSB', 'WIFE', 'CHIL'}.contains(k.tag))) e.delete(id);
     }
+  }
+
+  /// Le nouveau lien garde la nature qu'il avait dans le second arbre.
+  void _bind(Family f, String child, String to) {
+    final k = c.theirs.persons[child]!;
+    final said = {for (final p in f.partners) if (ids[p.id] != null && f.stated(k, p) != null) ids[p.id]!: f.stated(k, p)};
+    if (said.isNotEmpty) writeBonds(e, to, ids[child]!, said);
   }
 
   /// Un lien refusé peut laisser derrière lui des proches sans attache : ils

@@ -11,6 +11,7 @@ import 'package:filiation/ui/settings.dart';
 import 'package:filiation/ui/theme.dart';
 import 'package:filiation/i18n.dart';
 import 'package:filiation/gedcom/node.dart';
+import 'package:filiation/model/bond.dart';
 import 'package:filiation/model/tree.dart';
 import 'package:filiation/model/checks.dart';
 import 'package:filiation/update.dart';
@@ -332,6 +333,56 @@ void main() {
     await tap(find.text('Enregistrer'));
     expect(st.tree.mediaOf(now().death!.citations.last), isEmpty);
     expect(now().media, hasLength(1), reason: 'l’image reste sur la fiche');
+    for (var i = 0; i < 3; i++) {
+      st.undo();
+    }
+    expect(writeGedcom(st.tree.roots), before);
+    await t.pumpWidget(const SizedBox());
+  });
+
+  testWidgets('filiation : adopter, choisir la lignée, annuler', (t) async {
+    final st = await screens.start(t, const Size(1280, 1000));
+    final before = writeGedcom(st.tree.roots), id = st.root.id, father = st.root.father!.id;
+    Person me() => st.tree.persons[id]!;
+    Future<void> tap(Finder f) async {
+      await t.ensureVisible(f);
+      await screens.settle(t);
+      await t.tap(f);
+      await screens.settle(t);
+    }
+
+    st.edit('adoption', (e) => adoptBy(e, id, e.person(given: 'Rose', surname: 'Adoptante', sex: 'F')));
+    st.select(me());
+    await screens.settle(t);
+    expect(me().mother!.name, isNot(contains('Adoptante')), reason: 'la lignée de naissance reste suivie');
+    expect(find.text('mère adoptive'), findsOneWidget);
+    expect(find.text('père de naissance'), findsOneWidget);
+    await t.ensureVisible(find.text('Suivre cette lignée'));
+    await screens.settle(t);
+    await screens.shoot(t, 'filiation-fiche');
+    await tap(find.text('Suivre cette lignée'));
+    expect(me().mother!.name, 'Rose Adoptante');
+    expect(st.sosa[me().mother], BigInt.from(3));
+    expect(st.sosa[st.tree.persons[father]], isNull);
+    await tap(find.text('Suivre cette lignée'));
+    expect(me().father!.id, father);
+
+    editBonds(t.element(find.byType(Workspace)), st, me());
+    await screens.settle(t);
+    await tap(find.text('Par remariage').first);
+    await tap(find.text('Enfant naturel'));
+    await screens.shoot(t, 'filiation-saisie');
+    await tap(find.text('Enregistrer'));
+    expect(me().bondWith(st.tree.persons[father]!), Bond.step);
+    expect(me().father, isNull, reason: 'un beau-père n’est pas un ancêtre');
+    expect(me().status(BirthStatus.natural), isTrue);
+    st.undo();
+    st.select(null);
+    await screens.settle(t);
+    await screens.shoot(t, 'filiation-fil');
+    st.show(ViewKind.relations);
+    await screens.settle(t);
+    await screens.shoot(t, 'filiation-relations');
     for (var i = 0; i < 3; i++) {
       st.undo();
     }

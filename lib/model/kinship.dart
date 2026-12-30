@@ -4,6 +4,7 @@ library;
 import 'dart:math';
 
 import '../i18n.dart';
+import 'bond.dart';
 import 'tree.dart';
 import 'witness.dart';
 
@@ -12,7 +13,7 @@ Map<Person, int> ancestors(Person p) {
   final depth = {p: 0};
   final queue = [p];
   for (var i = 0; i < queue.length; i++) {
-    for (final q in queue[i].parents) {
+    for (final q in queue[i].lineParents) {
       if (depth.containsKey(q)) continue;
       depth[q] = depth[queue[i]]! + 1;
       queue.add(q);
@@ -63,7 +64,7 @@ class Kinship {
       final line = [common!];
       while (line.last != from) {
         final d = depth[line.last]!;
-        line.add(line.last.children.firstWhere((c) => depth[c] == d - 1));
+        line.add(line.last.children.firstWhere((c) => depth[c] == d - 1 && c.lineParents.contains(line.last)));
       }
       return line;
     }
@@ -96,7 +97,13 @@ class Kinship {
     if (p == root) return tr('De cujus, au centre de l’arbre', 'Central person of the tree');
     final who = root.firstName;
     final b = _blood(p);
-    if (b != null) return _name(p, b.$2, b.$3, who);
+    if (b != null) return _through(p, b);
+    // Hors de la lignée suivie : l'autre couple de parents, ou un beau-parent.
+    if (root.parents.contains(p)) return _of(root.bondWith(p).parent(p), who);
+    if (p.parents.contains(root)) {
+      final word = p.bondWith(root).child(p);
+      return word.isEmpty ? tr('${p.isFemale ? 'Fille' : p.isMale ? 'Fils' : 'Enfant'} de naissance ${_de(who)}', 'Birth child of $who') : _of(word, who, by: p.bondWith(root) != Bond.step);
+    }
     if (root.partners.contains(p)) return tr('${_g(p, 'Conjoint', 'Conjointe')} ${_de(who)}', 'Partner of $who');
     for (final q in p.partners) {
       final c = _blood(q);
@@ -109,6 +116,20 @@ class Kinship {
         ? tr('Sans lien connu avec $who', 'No known link to $who')
         : tr('Parenté par alliance avec $who', 'Related to $who by marriage');
   }
+
+  /// Un lien d'adoption sur le chemin se dit : « Grand-père de Zoé, par adoption ».
+  String _through(Person p, (List<Person>, int, int, Person) b) {
+    final way = b.$1, plain = _name(p, b.$2, b.$3, root.firstName);
+    var adopted = false;
+    for (var i = 0; i + 1 < way.length; i++) {
+      final (c, q) = way[i + 1].lineParents.contains(way[i]) ? (way[i + 1], way[i]) : (way[i], way[i + 1]);
+      adopted |= c.bondWith(q) == Bond.adopted;
+    }
+    if (!adopted) return plain;
+    return way.length == 2 && b.$3 == 0 ? _of(Bond.adopted.parent(p), root.firstName) : tr('$plain, par adoption', '$plain, by adoption');
+  }
+
+  static String _of(String word, String who, {bool by = false}) => '${word[0].toUpperCase()}${word.substring(1)} ${by ? tr('par $who', 'by $who') : tr(_de(who), 'of $who')}';
 
   static String _g(Person p, String m, String f) => p.isFemale ? f : m;
   static String _de(String who) => RegExp(r'^[aeiouyh]').hasMatch(fold(who)) ? 'd’$who' : 'de $who';
@@ -178,7 +199,7 @@ Map<Person, BigInt> sosaNumbers(Person root) {
   final queue = [root];
   for (var i = 0; i < queue.length; i++) {
     final p = queue[i], k = n[p]! * BigInt.two;
-    final f = p.father ?? (p.mother == null ? p.parents.firstOrNull : null), m = p.mother;
+    final f = p.father ?? (p.mother == null ? p.lineParents.firstOrNull : null), m = p.mother;
     if (f != null && !n.containsKey(f)) {
       n[f] = k;
       queue.add(f);
@@ -214,7 +235,7 @@ List<Lineage> lineages(Person root, {int wanted = 6}) {
       queue.add(heads[i]);
     }
     for (var i = 0; i < queue.length; i++) {
-      for (final p in queue[i].parents) {
+      for (final p in queue[i].lineParents) {
         if (taken.contains(p) || owner.containsKey(p) || open.values.any((m) => m.contains(p))) continue;
         owner[p] = owner[queue[i]]!;
         queue.add(p);
@@ -227,7 +248,7 @@ List<Lineage> lineages(Person root, {int wanted = 6}) {
   }
 
   void expand(Person p) {
-    final heads = p.parents;
+    final heads = p.lineParents;
     final parts = split(heads);
     for (var i = 0; i < heads.length; i++) {
       if (parts[i].isNotEmpty) open[heads[i]] = parts[i];
@@ -259,14 +280,18 @@ List<Lineage> lineages(Person root, {int wanted = 6}) {
   return [for (var i = 0; i < order.length; i++) Lineage(order[i], open[order[i]]!, i)];
 }
 
+/// Un père dit inconnu par l'acte, ou un enfant trouvé : rien à chercher là.
+bool _missesParent(Person p) =>
+    p.lineParents.length < (p.status(BirthStatus.fatherUnknown) ? 1 : 2) && !p.status(BirthStatus.foundling);
+
 /// Ce qu'il manque sur une fiche, du plus utile au moins utile.
 List<String> gaps(Person p) => [
       if (p.birthDate == null) tr('la date de naissance', 'the birth date'),
       if (p.birthPlace == null) tr('le lieu de naissance', 'the birthplace'),
-      if (p.parents.length < 2)
-        p.parents.isEmpty
+      if (_missesParent(p))
+        p.lineParents.isEmpty && !p.status(BirthStatus.fatherUnknown)
             ? tr('les parents', 'the parents')
-            : p.father == null
+            : p.father == null && !p.status(BirthStatus.fatherUnknown)
                 ? tr('le père', 'the father')
                 : tr('la mère', 'the mother'),
       if (p.families.any((f) => f.partners.length == 2 && f.marriage?.date == null))
@@ -279,7 +304,7 @@ List<String> gaps(Person p) => [
 /// c'est là que l'arbre peut encore pousser.
 List<(Person, int)> brickWalls(Person root) => [
       for (final e in ancestors(root).entries)
-        if (e.key.parents.length < 2) (e.key, e.value)
+        if (_missesParent(e.key)) (e.key, e.value)
     ]..sort((a, b) => a.$2.compareTo(b.$2));
 
 List<(String, List<Person>)> tally(Iterable<Person> people, Iterable<String> Function(Person) keys, {int top = 8}) {

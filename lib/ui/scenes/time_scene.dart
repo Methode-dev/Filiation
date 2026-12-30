@@ -33,7 +33,7 @@ class TimeScene extends Scene {
       if (!seen.add(p) || near[p]! > state.depth) return;
       if (p.father != null) walk(p.father!, seen);
       who.add(p);
-      for (final q in p.parents.where((q) => q != p.father)) {
+      for (final q in p.lineParents.where((q) => q != p.father)) {
         walk(q, seen);
       }
     }

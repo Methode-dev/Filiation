@@ -4,6 +4,7 @@ import 'package:flutter/material.dart';
 import '../gedcom/date.dart';
 import '../gedcom/node.dart';
 import '../i18n.dart';
+import '../model/bond.dart';
 import '../model/tree.dart';
 import '../model/witness.dart';
 import 'person_card.dart' show MediaThumb, MenuBtn, showMedia;
@@ -245,7 +246,7 @@ Future<void> editPerson(BuildContext context, AppState st, Person p) {
           }));
 }
 
-enum Relative { father, mother, partner, child, sibling }
+enum Relative { father, mother, adopter, partner, child, sibling }
 
 Future<void> addRelative(BuildContext context, AppState st, Person p, Relative kind) async {
   final f = _PersonFields();
@@ -265,6 +266,7 @@ Future<void> addRelative(BuildContext context, AppState st, Person p, Relative k
   final title = switch (kind) {
     Relative.father => tr('Père de ${p.firstName}', 'Father of ${p.firstName}'),
     Relative.mother => tr('Mère de ${p.firstName}', 'Mother of ${p.firstName}'),
+    Relative.adopter => tr('Parent adoptif de ${p.firstName}', 'Adoptive parent of ${p.firstName}'),
     Relative.partner => tr('Conjoint de ${p.firstName}', 'Partner of ${p.firstName}'),
     Relative.child => tr('Enfant de ${p.firstName}', 'Child of ${p.firstName}'),
     Relative.sibling => tr('Frère ou sœur de ${p.firstName}', 'Sibling of ${p.firstName}'),
@@ -313,6 +315,8 @@ Future<void> addRelative(BuildContext context, AppState st, Person p, Relative k
                 switch (kind) {
                   case Relative.father || Relative.mother:
                     e.addParent(p.id, id);
+                  case Relative.adopter:
+                    adoptBy(e, p.id, id);
                   case Relative.partner:
                     e.addPartner(p.id, id);
                   case Relative.child:
@@ -342,6 +346,43 @@ Future<void Function(TreeEdit)?> firstPerson(BuildContext context, AppState st) 
   ], onSave: () => f.named ? () {} : null);
   if (ok != true) return null;
   return (e) => f.apply(e, e.person(given: f.given.text, surname: f.surname.text, sex: f.sex.value));
+}
+
+/// Le lien avec chaque parent, puis ce que l'acte de naissance dit de l'enfant.
+Future<void> editBonds(BuildContext context, AppState st, Person p) {
+  final bonds = {for (final f in p.parentFamilies) for (final q in f.partners) (f, q): f.bond(p, q)};
+  final before = {...bonds};
+  final status = {for (final s in BirthStatus.values) if (p.status(s)) s}, was = {...status};
+  return showForm(context, title: tr('Filiation de ${p.firstName}', 'Parentage of ${p.firstName}'), width: 560, children: [
+    StatefulBuilder(
+        builder: (_, set) => Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+              if (bonds.isEmpty) Text(tr('Aucun parent saisi. Vous pouvez tout de même noter la situation à la naissance.', 'No parents yet. You can still record the birth status.'), style: small),
+              for (final k in bonds.keys) ...[
+                Row(children: [SexMark(k.$2.sex), const SizedBox(width: 10), Expanded(child: Text('${k.$2.name}  ${k.$2.span}', style: strong))]),
+                const SizedBox(height: 8),
+                Wrap(spacing: 7, runSpacing: 7, children: [
+                  for (final b in Bond.values) Semantics(selected: bonds[k] == b, child: Btn(label: b.label, on: bonds[k] == b, onTap: () => set(() => bonds[k] = b)))
+                ]),
+                const SizedBox(height: 20),
+              ],
+              Text(tr('À la naissance', 'At birth'), style: strong),
+              const SizedBox(height: 8),
+              Wrap(spacing: 7, runSpacing: 7, children: [
+                for (final s in BirthStatus.values)
+                  Semantics(selected: status.contains(s), child: Btn(icon: status.contains(s) ? Icons.check : null, label: s.label, on: status.contains(s), onTap: () => set(() => status.contains(s) ? status.remove(s) : status.add(s))))
+              ]),
+              const SizedBox(height: 12),
+              Text(tr('Une reconnaissance, une légitimation ou un jugement d’adoption s’ajoutent dans « Vie », avec leur date.', 'A recognition, a legitimation or an adoption order goes under “Life”, with its date.'), style: small),
+            ])),
+  ], onSave: () => () => st.edit(tr('Filiation de ${p.name}', 'Parentage of ${p.name}'), (e) {
+        for (final f in p.parentFamilies) {
+          final news = {for (final q in f.partners) if (bonds[(f, q)] != before[(f, q)]) q.id: bonds[(f, q)]};
+          if (news.isNotEmpty) writeBonds(e, f.id, p.id, news);
+        }
+        for (final s in BirthStatus.values) {
+          if (status.contains(s) != was.contains(s)) writeStatus(e.rec(p.id), s, status.contains(s));
+        }
+      }));
 }
 
 class PersonPicker extends StatelessWidget {

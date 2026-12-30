@@ -145,6 +145,17 @@ class Labels {
 
 // ------------------------------------------------------------ fil et textile
 
+/// Le même tracé en tirets, pour un lien qui n'est pas de sang.
+Path dashed(Path path, [double on = 9, double off = 6]) {
+  final out = Path();
+  for (final k in path.computeMetrics()) {
+    for (var d = 0.0; d < k.length; d += on + off) {
+      out.addPath(k.extractPath(d, d + on), Offset.zero);
+    }
+  }
+  return out;
+}
+
 /// Tire un brin de laine le long de [path], avec ses torsades quand il est épais.
 void drawWool(Canvas c, Path path, Color color, double w, {double alpha = 1, bool shadow = true}) {
   final stroke = Paint()

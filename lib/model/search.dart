@@ -2,6 +2,7 @@
 library;
 
 import '../i18n.dart';
+import 'bond.dart';
 import 'tree.dart';
 
 /// Forme sonore approximative d'un nom français (Maurel et Morelle se valent).
@@ -185,7 +186,7 @@ class SearchIndex {
         Gap.source => !e.p.sourced,
         Gap.proof => e.p.allCitations.any((c) => !c.precise),
         Gap.birth => e.born == null,
-        Gap.parents => e.p.parents.isEmpty,
+        Gap.parents => e.p.parents.isEmpty && !e.p.status(BirthStatus.foundling),
         Gap.death => e.died == null && !e.p.maybeLiving,
         Gap.marriage => e.p.families.any((f) => f.partners.length == 2 && f.marriage?.date == null),
       };
