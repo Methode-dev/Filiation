@@ -226,6 +226,7 @@ class _ExportState extends State<_Export> {
             Wrap(spacing: 7, runSpacing: 7, children: [
               _check(tr('Signes ° x +', 'Signs ° x +'), o.symbols, (v) => o.symbols = v),
               _check(tr('Notes', 'Notes'), o.notes, (v) => o.notes = v),
+              _check(tr('Témoins', 'Witnesses'), o.witnesses, (v) => o.witnesses = v),
               _check(tr('Sources', 'Sources'), o.sources, (v) => o.sources = v),
               _check(tr('Photos', 'Photos'), o.photos, (v) => o.photos = v),
               _check(tr('Masquer les vivants', 'Hide the living'), o.hideLiving, (v) => o.hideLiving = v),

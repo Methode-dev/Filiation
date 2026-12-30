@@ -4,6 +4,8 @@ import '../gedcom/date.dart';
 import '../gedcom/node.dart';
 import '../i18n.dart';
 import '../model/tree.dart';
+import '../model/witness.dart';
+import 'person_card.dart' show MenuBtn;
 import 'state.dart';
 import 'theme.dart';
 
@@ -454,6 +456,122 @@ void _writeCites(AppState st, TreeEdit e, GedNode target, List<_Cite> list, Iter
   target.children.addAll(keep);
 }
 
+// ------------------------------------------------------------------- témoins
+
+class _Present {
+  final Witness? before; // ligne d'origine, gardée si rien ne change
+  final name = TextEditingController(), other = TextEditingController();
+  Person? person;
+  Role role;
+  _Present(this.role, [this.before]) {
+    name.text = before?.name ?? '';
+    other.text = before?.roleText ?? '';
+    person = before?.person;
+  }
+}
+
+class WitnessEditor extends StatefulWidget {
+  final AppState st;
+  final List<_Present> list;
+  final List<Role> suggested;
+  final Set<Person> exclude;
+  const WitnessEditor(this.st, this.list, {super.key, this.suggested = const [Role.witness], this.exclude = const {}});
+  @override
+  State<WitnessEditor> createState() => _WitnessEditorState();
+}
+
+class _WitnessEditorState extends State<WitnessEditor> {
+  @override
+  Widget build(BuildContext context) => Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+        for (final w in widget.list)
+          Container(
+              key: ObjectKey(w),
+              margin: const EdgeInsets.only(bottom: 10),
+              padding: const EdgeInsets.all(12),
+              decoration: BoxDecoration(color: C.lift, borderRadius: BorderRadius.circular(6)),
+              child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+                Row(children: [
+                  MenuBtn(icon: Icons.expand_more, label: w.role.label, tip: tr('Changer le rôle', 'Change the role'), items: [
+                    for (final r in Role.values) (r.label, () => setState(() => w.role = r))
+                  ]),
+                  const Spacer(),
+                  Btn(icon: Icons.close, tip: tr('Retirer de l’acte', 'Remove from this record'), onTap: () => setState(() => widget.list.remove(w)))
+                ]),
+                if (w.role == Role.other) ...[const SizedBox(height: 10), field(w.other, tr('Son rôle dans l’acte', 'Their role in the record'))],
+                const SizedBox(height: 10),
+                LayoutBuilder(
+                    builder: (_, box) => Autocomplete<Person>(
+                          initialValue: w.name.value,
+                          displayStringForOption: (p) => p.name,
+                          optionsBuilder: (v) => v.text.trim().isEmpty || w.person != null ? const [] : widget.st.index.find(v.text).where((p) => !widget.exclude.contains(p)).take(6),
+                          onSelected: (p) => setState(() {
+                            w.person = p;
+                            w.name.text = p.name;
+                          }),
+                          fieldViewBuilder: (_, t, f, submit) => TextField(
+                              controller: t,
+                              focusNode: f,
+                              autofocus: w.before == null,
+                              onChanged: (s) => setState(() {
+                                    w.name.text = s;
+                                    w.person = null;
+                                  }),
+                              decoration: InputDecoration(
+                                  labelText: tr('Nom', 'Name'),
+                                  helperText: w.person != null
+                                      ? tr('Relié à sa fiche ${w.person!.span}', 'Linked to their card ${w.person!.span}').trim()
+                                      : tr('Choisissez une fiche proposée, ou gardez le nom seul', 'Pick a suggested card, or keep just the name'))),
+                          optionsViewBuilder: (_, pick, options) {
+                            final l = options.toList();
+                            final names = [for (final p in l) '${p.name}  ${p.span}'];
+                            return OptionList(width: box.maxWidth, options: names, onPick: (s) => pick(l[names.indexOf(s)]));
+                          },
+                        )),
+              ])),
+        Wrap(spacing: 7, runSpacing: 7, children: [
+          for (final r in widget.suggested)
+            Btn(
+                icon: Icons.add,
+                label: switch (r) {
+                  Role.godfather => tr('Ajouter un parrain', 'Add a godfather'),
+                  Role.godmother => tr('Ajouter une marraine', 'Add a godmother'),
+                  Role.informant => tr('Ajouter un déclarant', 'Add an informant'),
+                  _ => tr('Ajouter un témoin', 'Add a witness'),
+                },
+                onTap: () => setState(() => widget.list.add(_Present(r))))
+        ]),
+      ]);
+}
+
+List<_Present> _presents(List<Witness> l) => [for (final w in l) _Present(w.role, w)];
+
+/// [origin] : la ligne d'avant la modification, dont [target] est la copie.
+void _writePresents(AppState st, GedNode target, List<_Present> list, GedNode? origin) {
+  final v7 = isVersion7(st.tree.roots);
+  final copies = <GedNode, GedNode>{
+    if (origin != null) for (var i = 0; i < origin.children.length; i++) if (isWitness(origin.children[i])) origin.children[i]: target.children[i]
+  };
+  final kept = {for (final w in list) if (w.name.text.trim().isNotEmpty) w.before?.node};
+  // Les liens illisibles ne sont pas montrés, donc jamais retirés ici.
+  for (final w in origin == null ? const <Witness>[] : witnessesIn(st.tree, origin)) {
+    if (!kept.contains(w.node)) target.children.remove(copies[w.node]);
+  }
+  for (final w in list) {
+    final name = w.name.text.trim(), old = w.before;
+    if (name.isEmpty) continue;
+    final n = old == null ? target.add('ASSO') : copies[old.node]!;
+    if (old == null || old.person != w.person || old.name != name) writeWho(n, id: w.person?.id, name: name, v7: v7);
+    if (old == null || old.role != w.role || old.roleText != w.other.text.trim()) writeRole(n, w.role, w.other.text, v7: v7);
+  }
+}
+
+/// Personnes liées à une fiche sans acte précis, comme certains logiciels les notent.
+Future<void> editAssociates(BuildContext context, AppState st, Rec owner) {
+  final list = _presents(owner.witnesses());
+  return showForm(context, title: tr('Personnes liées', 'Associated people'), children: [WitnessEditor(st, list, exclude: {if (owner is Person) owner})],
+      onSave: () => () => st.edit(tr('Personnes liées', 'Associated people'), (e) => _writePresents(st, e.rec(owner.id), list, owner.node)));
+}
+
 Future<void> citeSource(BuildContext context, AppState st, Rec owner) {
   final before = owner.node.all('SOUR').toList();
   final list = _cites(st, before);
@@ -470,6 +588,10 @@ Future<void> editEvent(BuildContext context, AppState st, Rec owner, Event? even
   final note = TextEditingController(text: event?.note ?? '');
   final before = event?.node.all('SOUR').toList() ?? <GedNode>[];
   final cites = _cites(st, before);
+  final present = _presents(event == null ? const [] : owner.witnesses(event));
+  const attended = {
+    'BIRT', 'CHR', 'BAPM', 'ADOP', 'CONF', 'FCOM', 'NATU', 'WILL', 'PROB', 'DEAT', 'BURI', 'CREM', 'ENGA', 'MARB', 'MARC', 'MARL', 'MARR', 'ANUL', 'DIV', 'EVEN' //
+  };
   const worded = {'OCCU', 'EDUC', 'TITL', 'RELI', 'PROP', 'DSCR', 'NATI', 'FACT', 'EVEN'};
   return showForm(context,
       title: event?.label ?? (kind == 'EVEN' ? tr('Autre événement', 'Other event') : eventLabel(kind)),
@@ -494,6 +616,14 @@ Future<void> editEvent(BuildContext context, AppState st, Rec owner, Event? even
         gapH,
         field(note, tr('Notes', 'Notes'), lines: 2),
         gapH,
+        if (attended.contains(kind) || present.isNotEmpty) ...[
+          WitnessEditor(st, present, exclude: {if (owner is Person) owner, if (owner is Family) ...owner.partners}, suggested: switch (kind) {
+            'CHR' || 'BAPM' => const [Role.godfather, Role.godmother, Role.witness],
+            'BIRT' || 'DEAT' => const [Role.informant, Role.witness],
+            _ => const [Role.witness]
+          }),
+          gapH,
+        ],
         CiteEditor(st, cites),
       ],
       // « Métier » sans dire lequel n'apprend rien.
@@ -502,6 +632,7 @@ Future<void> editEvent(BuildContext context, AppState st, Rec owner, Event? even
           : () => st.edit(event == null ? tr('Fait ajouté', 'Fact added') : event.label, (e) {
             final r = e.rec(owner.id);
             final n = event == null ? r.add(kind) : r.children[event.index];
+            _writePresents(st, n, present, event?.node);
             if (event == null || date.text.trim() != editableDate(event.date)) n.setText('DATE', dateValue(date.text));
             _setPlace(n, place.text);
             n.setText('TYPE', type.text);

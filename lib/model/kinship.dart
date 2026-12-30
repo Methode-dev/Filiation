@@ -5,6 +5,7 @@ import 'dart:math';
 
 import '../i18n.dart';
 import 'tree.dart';
+import 'witness.dart';
 
 /// Distance de chaque ancêtre, la personne elle-même comprise (0).
 Map<Person, int> ancestors(Person p) {
@@ -102,6 +103,8 @@ class Kinship {
       if (c == null) continue;
       return tr('${_g(p, 'Conjoint', 'Conjointe')} ${_de(q.name)}', 'Partner of ${q.name}');
     }
+    final seen = p.appearances.firstOrNull;
+    if (_any(p).isEmpty && seen != null) return '${seen.$3.label}${isFrench ? ' ' : ''}: ${recordTitle(seen.$1, seen.$2)}';
     return _any(p).isEmpty
         ? tr('Sans lien connu avec $who', 'No known link to $who')
         : tr('Parenté par alliance avec $who', 'Related to $who by marriage');

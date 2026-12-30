@@ -7,6 +7,7 @@ import 'package:url_launcher/url_launcher.dart';
 import '../i18n.dart';
 import '../model/kinship.dart';
 import '../model/tree.dart';
+import '../model/witness.dart';
 import 'event_picker.dart';
 import 'forms.dart';
 import 'settings.dart';
@@ -146,6 +147,7 @@ class PersonCard extends StatelessWidget {
         Section(tr('Frères et sœurs', 'Siblings')),
         for (final q in p.siblings) PersonRow(st, q),
       ],
+      ..._records(context, p),
       Section(tr('Médias', 'Media'),
           action: Btn(icon: Icons.add_photo_alternate_outlined, tip: tr('Ajouter des fichiers', 'Add files'), onTap: () => pickMedia(context, st, p))),
       if (p.media.isEmpty)
@@ -164,6 +166,30 @@ class PersonCard extends StatelessWidget {
     ]);
   }
 
+  /// Les actes des autres où la personne est nommée, puis les liens sans acte.
+  List<Widget> _records(BuildContext context, Person p) {
+    final seen = [...p.appearances]..sort((a, b) => (a.$2?.date?.ordinal ?? 9999).compareTo(b.$2?.date?.ordinal ?? 9999));
+    final loose = [for (final Rec r in [p, ...p.families]) for (final w in r.witnesses()) (r, w)];
+    return [
+      if (seen.isNotEmpty) ...[
+        Section(tr('Présent${p.isFemale ? 'e' : ''} dans les actes', 'Named in records')),
+        for (final (r, e, w) in seen)
+          _Derived(
+              symbol: e?.symbol,
+              label: w.label,
+              text: recordTitle(r, e),
+              detail: [e?.date?.label, if (e?.place != null) shortPlace(e!.place!)].nonNulls.join(', '),
+              age: null,
+              onTap: () => state.select(r is Person ? r : r is Family ? r.partners.firstOrNull ?? r.children.firstOrNull : null)),
+      ],
+      if (loose.isNotEmpty) ...[
+        Section(tr('Personnes liées', 'Associated people')),
+        for (final (r, w) in loose)
+          _Derived(symbol: null, label: w.label, text: w.name, detail: w.person?.span ?? '', age: null, onTap: () => editAssociates(context, state, r)),
+      ],
+    ];
+  }
+
   static String _sentence(List<String> g) {
     final s = g.length == 1 ? g.first : '${g.take(g.length - 1).join(', ')} ${tr('et', 'and')} ${g.last}';
     return '${s[0].toUpperCase()}${s.substring(1)}.';
@@ -179,7 +205,7 @@ class PersonCard extends StatelessWidget {
     }
 
     final out = <(double, Widget)>[
-      for (final e in p.events) (_rank(e), EventRow(state, p, e, age: e.tag == 'BURI' || e.tag == 'CREM' ? null : age(e.date?.ordinal)))
+      for (final e in p.events) (_rank(e, p), EventRow(state, p, e, age: e.tag == 'BURI' || e.tag == 'CREM' ? null : age(e.date?.ordinal)))
     ];
     for (var i = 0; i < p.families.length; i++) {
       final f = p.families[i], q = f.other(p);
@@ -210,8 +236,8 @@ class PersonCard extends StatelessWidget {
     return out..sort((a, b) => a.$1.compareTo(b.$1));
   }
 
-  static double _rank(Event e) =>
-      (e.date?.ordinal ?? switch (e.tag) { 'BIRT' => 0, 'CHR' || 'BAPM' => 1, 'DEAT' => 9998, 'BURI' || 'CREM' => 9999, _ => 5000 }) +
+  static double _rank(Event e, [Person? p]) =>
+      lifeOrder(e, p?.birth?.date) +
       (e.tag == 'BIRT' ? -.01 : e.tag == 'BURI' ? .01 : 0);
 }
 
@@ -233,7 +259,8 @@ class _Mark extends StatelessWidget {
 
 /// Un fait lu sur la fiche d'un proche.
 class _Derived extends StatelessWidget {
-  final String symbol, label, text, detail;
+  final String? symbol;
+  final String label, text, detail;
   final String? age;
   final VoidCallback onTap;
   const _Derived({required this.symbol, required this.label, required this.text, required this.detail, required this.age, required this.onTap});
@@ -277,6 +304,7 @@ class EventRow extends StatelessWidget {
             if (e.date != null) Text(e.date!.label),
             if (e.place != null) Text(e.place!, style: TextStyle(color: C.dim)),
             if (e.note != null) Padding(padding: const EdgeInsets.only(top: 2), child: Text(e.note!, style: small)),
+            for (final (role, who) in byRole(owner.witnesses(e))) _present(role, who),
             for (final c in e.citations)
               Padding(
                   padding: const EdgeInsets.only(top: 3),
@@ -288,6 +316,23 @@ class EventRow extends StatelessWidget {
           if (age != null) Text(age!, style: small),
         ]));
   }
+
+  /// Un nom souligné mène à sa fiche.
+  Widget _present(String role, List<Witness> who) => Padding(
+      padding: const EdgeInsets.only(top: 2),
+      child: Wrap(children: [
+        Text('$role${isFrench ? ' ' : ''}: ', style: small),
+        for (var i = 0; i < who.length; i++)
+          if (who[i].person == null)
+            Text('${who[i].name}${i < who.length - 1 ? ', ' : ''}', style: small)
+          else
+            InkWell(
+                onTap: () => state.select(who[i].person),
+                child: Text.rich(TextSpan(children: [
+                  TextSpan(text: who[i].name, style: const TextStyle(decoration: TextDecoration.underline)),
+                  if (i < who.length - 1) const TextSpan(text: ', ')
+                ]), style: small)),
+      ]));
 }
 
 class _AddMenu extends StatelessWidget {

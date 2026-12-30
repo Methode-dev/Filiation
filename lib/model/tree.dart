@@ -6,6 +6,7 @@ import 'dart:math';
 import '../gedcom/date.dart';
 import '../gedcom/node.dart';
 import '../i18n.dart';
+import 'witness.dart';
 
 const eventTags = {
   'BIRT': ('Naissance', 'Birth'), 'CHR': ('Baptême', 'Christening'), 'BAPM': ('Baptême', 'Baptism'), //
@@ -95,6 +96,9 @@ abstract class Rec {
   ];
   Event? event(String tag) => events.where((e) => e.tag == tag).firstOrNull;
   List<Citation> get citations => [for (final s in node.all('SOUR')) Citation(s)];
+
+  /// Personnes nommées dans l'acte [e], ou liées à la fiche sans acte précis.
+  List<Witness> witnesses([Event? e]) => witnessesIn(tree, e?.node ?? node);
   late final List<Media> media = [
     for (var i = 0; i < node.children.length; i++)
       if (node.children[i].tag == 'OBJE') tree._media(node.children[i], id, i)
@@ -126,6 +130,18 @@ class Person extends Rec {
 
   final List<Family> parentFamilies = [];
   final List<Family> families = [];
+
+  /// Actes des autres où cette personne est nommée.
+  final List<(Rec, Event?, Witness)> appearances = [];
+
+  /// Personnes rencontrées dans les actes : ses témoins, et ceux dont elle l'est.
+  late final List<Person> company = {
+    for (final Rec r in [this, ...families]) ...[
+      for (final w in r.witnesses()) w.person,
+      for (final e in r.events) for (final w in r.witnesses(e)) w.person
+    ],
+    for (final (r, _, _) in appearances) ...switch (r) { Person p => [p], Family f => f.partners, _ => const <Person>[] }
+  }.nonNulls.where((p) => p != this).toList();
 
   late final GedNode? _name = node.child('NAME');
   late final String given = () {
@@ -219,6 +235,14 @@ class Person extends Rec {
 
   /// Un fait précis s'appuie sur une cote ou une page, pas seulement sur un livre.
   late final bool hasRecord = events.any((e) => e.citations.any((c) => c.page != null));
+}
+
+/// Place d'un fait dans une vie. Un baptême dont on ne sait que l'année suit la
+/// naissance de cette année-là.
+double lifeOrder(Event e, [GedDate? birth]) {
+  final at = e.date?.ordinal ?? switch (e.tag) { 'BIRT' => 0.0, 'CHR' || 'BAPM' => 1.0, 'DEAT' => 9998.0, 'BURI' || 'CREM' => 9999.0, _ => 5000.0 };
+  if ((e.tag == 'CHR' || e.tag == 'BAPM') && e.date?.exact == false && birth?.ordinal != null && e.date!.year == birth!.year) return max(at, birth.ordinal!);
+  return at;
 }
 
 int byBirth(Person a, Person b) =>
@@ -317,9 +341,15 @@ class FamilyTree {
       for (final c in r.citations) {
         sources[c.sourceId]?.uses.add((r, c, null));
       }
+      for (final w in r.witnesses()) {
+        w.person?.appearances.add((r, null, w));
+      }
       for (final e in r.events) {
         for (final c in e.citations) {
           sources[c.sourceId]?.uses.add((r, c, e));
+        }
+        for (final w in r.witnesses(e)) {
+          w.person?.appearances.add((r, e, w));
         }
       }
     }
@@ -444,10 +474,18 @@ class TreeEdit {
     return id;
   }
 
-  /// Retire la fiche et tous les liens qui y mènent.
+  late final bool _v7 = isVersion7(before.roots);
+
+  /// Retire la fiche et tous les liens qui y mènent. Un témoin reste nommé
+  /// dans l'acte : supprimer sa fiche ne change pas ce que dit le registre.
   void delete(String id) {
+    final gone = _roots[_at[id]!];
+    final name = gone.tag == 'INDI' ? (gone.text('NAME') ?? '').replaceAll('/', '').replaceAll(RegExp(r'\s+'), ' ').trim() : '';
     bool refers(GedNode n) => n.pointer == id || n.children.any(refers);
     void strip(GedNode n) {
+      for (final c in n.children) {
+        if (name.isNotEmpty && isWitness(c) && c.pointer == id) writeWho(c, name: name, v7: _v7);
+      }
       n.children.removeWhere((c) => c.pointer == id);
       n.children.forEach(strip);
     }
@@ -562,8 +600,26 @@ class TreeEdit {
   /// Réunit deux fiches d'une même personne. Rien n'est perdu : une seconde
   /// date de naissance, par exemple, reste comme un fait supplémentaire.
   void merge(String keepId, String dropId) {
+    // Les actes où la fiche écartée est nommée désignent maintenant l'autre.
+    bool named(GedNode n) => (isWitness(n) && n.pointer == dropId) || n.children.any(named);
+    void repoint(GedNode n) {
+      if (isWitness(n) && n.pointer == dropId) n.value = '@$keepId@';
+      n.children.forEach(repoint);
+    }
+
+    for (final r in [..._roots]) {
+      if (r.xref != null && r.children.any(named)) rec(r.xref!).children.forEach(repoint);
+    }
     final keep = rec(keepId), drop = rec(dropId);
     String flat(GedNode n) => '${n.tag}|${n.value}|${n.children.map(flat).join(';')}';
+    void absorb(GedNode twin, GedNode c) {
+      if (twin.value.isEmpty || twin.value == 'Y') twin.value = c.value;
+      for (final d in c.children) {
+        final several = d.tag == 'SOUR' || d.tag == 'NOTE' || isWitness(d);
+        if (!twin.children.any((k) => several ? flat(k) == flat(d) : k.tag == d.tag)) twin.children.add(d.clone());
+      }
+    }
+
     for (final c in drop.children) {
       final same = keep.children.where((k) => k.tag == c.tag);
       if (same.any((k) => flat(k) == flat(c))) continue;
@@ -574,10 +630,7 @@ class TreeEdit {
         keep.children.add(c.clone());
         continue;
       }
-      if (twin.value.isEmpty || twin.value == 'Y') twin.value = c.value;
-      for (final d in c.children) {
-        if (!twin.children.any((k) => d.tag == 'SOUR' || d.tag == 'NOTE' ? flat(k) == flat(d) : k.tag == d.tag)) twin.children.add(d.clone());
-      }
+      absorb(twin, c);
     }
     for (final f in [..._roots]) {
       if (f.tag != 'FAM' || !f.children.any((c) => c.pointer == dropId)) continue;
@@ -595,7 +648,12 @@ class TreeEdit {
         if (couple(fams[i]) != couple(fams[j]) || rec(fams[i]).child('HUSB') == null || rec(fams[i]).child('WIFE') == null) continue;
         final a = rec(fams[i]), b = rec(fams[j]);
         for (final c in b.children) {
-          if (a.children.any((k) => flat(k) == flat(c) || (k.tag == c.tag && eventTags.containsKey(k.tag) && _agrees(k, c)))) continue;
+          if (a.children.any((k) => flat(k) == flat(c))) continue;
+          final twin = a.children.where((k) => k.tag == c.tag && eventTags.containsKey(k.tag) && _agrees(k, c)).firstOrNull;
+          if (twin != null) {
+            absorb(twin, c);
+            continue;
+          }
           a.children.add(c.clone());
           if (c.tag == 'CHIL') _link(c.pointer!, 'FAMC', fams[i]);
         }

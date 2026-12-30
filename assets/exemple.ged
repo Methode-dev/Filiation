@@ -26,6 +26,12 @@
 1 BIRT
 2 DATE 4 APR 1952
 2 PLAC Solutré-Pouilly, 71
+1 BAPM
+2 DATE 1952
+2 _ASSO Gaston Lagarde
+3 RELA Parrain
+2 ASSO @I103@
+3 RELA Marraine
 1 FAMC @F2@
 1 FAMS @F1@
 1 SOUR @S4@
@@ -37,6 +43,12 @@
 2 PLAC Roubaix, 59
 2 SOUR @S1@
 3 PAGE vue 164, acte 127
+1 BAPM
+2 DATE 1954
+2 ASSO @I187@
+3 RELA Parrain
+2 ASSO @I271@
+3 RELA Marraine
 1 FAMC @F77@
 1 FAMS @F1@
 1 SOUR @S4@
@@ -56,6 +68,10 @@
 1 BIRT
 2 DATE 9 NOV 1925
 2 PLAC Solutré-Pouilly, 71
+1 BAPM
+2 DATE 1925
+2 ASSO @I12@
+3 RELA Parrain
 1 DEAT
 2 DATE 2 AUG 1992
 2 PLAC Tournus, 71
@@ -82,6 +98,12 @@
 2 PLAC Mâcon, 71
 2 SOUR @S1@
 3 PAGE vue 152, acte 35
+1 BAPM
+2 DATE 1950
+2 _ASSO Blaise Lagarde
+3 RELA Parrain
+2 ASSO @I103@
+3 RELA Marraine
 1 FAMC @F2@
 1 SOUR @S4@
 0 @I8@ INDI
@@ -108,6 +130,10 @@
 2 PLAC Solutré-Pouilly, 71
 2 SOUR @S1@
 3 PAGE vue 41, acte 17
+1 BAPM
+2 DATE 1900
+2 ASSO @I48@
+3 RELA Parrain
 1 DEAT
 2 DATE 22 JUN 1970
 2 PLAC Beaune, 21
@@ -556,6 +582,10 @@
 1 BIRT
 2 DATE 19 SEP 1894
 2 PLAC Mâcon, 71
+1 BAPM
+2 DATE 1894
+2 ASSO @I48@
+3 RELA Parrain
 1 DEAT
 2 DATE 7 MAY 1944
 2 PLAC Mâcon, 71
@@ -2341,6 +2371,10 @@
 2 PLAC Aubusson, 23
 2 SOUR @S1@
 3 PAGE vue 48, acte 35
+1 BAPM
+2 DATE 1931
+2 ASSO @I274@
+3 RELA Parrain
 1 DEAT
 2 DATE 7 JUL 1972
 2 PLAC Aubusson, 23
@@ -2359,6 +2393,12 @@
 2 PLAC Roubaix, 59
 2 SOUR @S1@
 3 PAGE vue 38, acte 46
+1 BAPM
+2 DATE 1890
+2 _ASSO Mathieu Ravel
+3 RELA Parrain
+2 ASSO @I202@
+3 RELA Marraine
 1 DEAT
 2 DATE 13 MAR 1966
 2 PLAC Roubaix, 59
@@ -2374,6 +2414,10 @@
 2 PLAC Roubaix, 59
 2 SOUR @S1@
 3 PAGE vue 44, acte 22
+1 BAPM
+2 DATE 1890
+2 ASSO @I223@
+3 RELA Parrain
 1 DEAT
 2 DATE 4 SEP 1983
 2 PLAC Roubaix, 59
@@ -2443,6 +2487,12 @@
 1 BIRT
 2 DATE 1 JAN 1894
 2 PLAC Tourcoing, 59
+1 BAPM
+2 DATE 1894
+2 _ASSO Jean Meunier
+3 RELA Parrain
+2 ASSO @I202@
+3 RELA Marraine
 1 EVEN
 2 TYPE Départ
 2 DATE (l’année de la grande neige)
@@ -2827,6 +2877,10 @@
 2 PLAC Bailleul, 59
 2 SOUR @S1@
 3 PAGE vue 117, acte 54
+1 BAPM
+2 DATE 1884
+2 ASSO @I223@
+3 RELA Parrain
 1 DEAT
 2 DATE 24 NOV 1936
 2 PLAC Lille, 59
@@ -3476,6 +3530,12 @@
 2 PLAC Limoges, 87
 2 SOUR @S1@
 3 PAGE vue 200, acte 134
+1 BAPM
+2 DATE 1895
+2 ASSO @I278@
+3 RELA Parrain
+2 ASSO @I289@
+3 RELA Marraine
 1 DEAT
 2 DATE 11 JAN 1951
 2 PLAC Brive-la-Gaillarde, 19
@@ -3491,6 +3551,12 @@
 2 PLAC Tournus, 71
 2 SOUR @S1@
 3 PAGE vue 218, acte 82
+1 BAPM
+2 DATE 1897
+2 _ASSO Étienne Brunel
+3 RELA Parrain
+2 ASSO @I332@
+3 RELA Marraine
 1 DEAT
 2 DATE 9 NOV 1940
 2 PLAC Cluny, 71
@@ -3509,6 +3575,10 @@
 2 PLAC Tulle, 19
 2 SOUR @S1@
 3 PAGE vue 179, acte 38
+1 BAPM
+2 DATE 1937
+2 ASSO @I274@
+3 RELA Parrain
 1 DEAT
 2 DATE 5 NOV 2019
 2 PLAC Limoges, 87
@@ -3551,6 +3621,12 @@
 2 PLAC Aubusson, 23
 2 SOUR @S1@
 3 PAGE vue 51, acte 106
+1 BAPM
+2 DATE 1899
+2 ASSO @I278@
+3 RELA Parrain
+2 ASSO @I289@
+3 RELA Marraine
 1 DEAT
 2 DATE 26 SEP 1956
 2 PLAC Aubusson, 23
@@ -4073,6 +4149,12 @@
 2 PLAC Cluny, 71
 2 SOUR @S1@
 3 PAGE vue 84, acte 12
+1 BAPM
+2 DATE 1895
+2 _ASSO Joseph Brunel
+3 RELA Parrain
+2 ASSO @I332@
+3 RELA Marraine
 1 DEAT
 2 DATE 8 DEC 1950
 2 PLAC Tournus, 71
@@ -4088,6 +4170,12 @@
 2 PLAC Beaune, 21
 2 SOUR @S1@
 3 PAGE vue 23, acte 114
+1 BAPM
+2 DATE 1891
+2 _ASSO Émile Meunier
+3 RELA Parrain
+2 ASSO @I332@
+3 RELA Marraine
 1 DEAT
 2 DATE 15 AUG 1918
 2 PLAC Mâcon, 71
@@ -4642,6 +4730,8 @@
 1 MARR
 2 DATE 10 JUL 1948
 2 PLAC Lorient, 56
+2 _ASSO Étienne Meunier
+3 RELA Témoin
 0 @F3@ FAM
 1 HUSB @I8@
 1 WIFE @I9@
@@ -4649,6 +4739,12 @@
 1 MARR
 2 DATE 26 NOV 1922
 2 PLAC Cluny, 71
+2 ASSO @I12@
+3 RELA Témoin
+2 ASSO @I44@
+3 RELA Témoin
+2 _ASSO Georges Brunel
+3 RELA Témoin
 2 SOUR @S1@
 3 PAGE vue 166, acte 104
 0 @F4@ FAM
@@ -4659,6 +4755,10 @@
 1 MARR
 2 DATE 5 AUG 1893
 2 PLAC Quimper, 29
+2 ASSO @I26@
+3 RELA Témoin
+2 _ASSO André Costes
+3 RELA Témoin
 2 SOUR @S1@
 3 PAGE vue 121, acte 33
 0 @F5@ FAM
@@ -4766,6 +4866,12 @@
 1 MARR
 2 DATE 22 AUG 1892
 2 PLAC Beaune, 21
+2 ASSO @I48@
+3 RELA Témoin
+2 ASSO @I47@
+3 RELA Témoin
+2 _ASSO Jean Costes
+3 RELA Témoin
 0 @F18@ FAM
 1 HUSB @I45@
 1 WIFE @I46@
@@ -4977,6 +5083,8 @@
 1 MARR
 2 DATE 20 MAY 1923
 2 PLAC Bailleul, 59
+2 _ASSO Auguste Lagarde
+3 RELA Témoin
 2 SOUR @S1@
 3 PAGE vue 176, acte 67
 0 @F44@ FAM
@@ -4987,6 +5095,8 @@
 1 MARR
 2 DATE 22 FEB 1885
 2 PLAC Quimper, 29
+2 _ASSO Joseph Meunier
+3 RELA Témoin
 2 SOUR @S1@
 3 PAGE vue 120, acte 127
 0 @F45@ FAM
@@ -5124,6 +5234,8 @@
 1 MARR
 2 DATE 13 MAY 1898
 2 PLAC Tulle, 19
+2 _ASSO Joseph Brunel
+3 RELA Témoin
 2 SOUR @S1@
 3 PAGE vue 175, acte 99
 0 @F61@ FAM
@@ -5261,6 +5373,12 @@
 1 MARR
 2 DATE 17 OCT 1950
 2 PLAC Tulle, 19
+2 ASSO @I187@
+3 RELA Témoin
+2 ASSO @I186@
+3 RELA Témoin
+2 _ASSO Antoine Ravel
+3 RELA Témoin
 2 SOUR @S1@
 3 PAGE vue 22, acte 125
 0 @F78@ FAM
@@ -5272,6 +5390,10 @@
 1 MARR
 2 DATE 1 SEP 1911
 2 PLAC Roubaix, 59
+2 ASSO @I220@
+3 RELA Témoin
+2 _ASSO Gaston Meunier
+3 RELA Témoin
 2 SOUR @S1@
 3 PAGE vue 221, acte 165
 0 @F79@ FAM
@@ -5282,6 +5404,8 @@
 1 MARR
 2 DATE 25 OCT 1883
 2 PLAC Tulle, 19
+2 _ASSO Antoine Costes
+3 RELA Témoin
 0 @F80@ FAM
 1 HUSB @I191@
 1 WIFE @I192@
@@ -5380,6 +5504,12 @@
 1 MARR
 2 DATE 21 MAY 1883
 2 PLAC Limoges, 87
+2 ASSO @I223@
+3 RELA Témoin
+2 ASSO @I224@
+3 RELA Témoin
+2 _ASSO Jean Brunel
+3 RELA Témoin
 2 SOUR @S1@
 3 PAGE vue 221, acte 90
 0 @F92@ FAM
@@ -5564,6 +5694,12 @@
 1 MARR
 2 DATE 10 SEP 1920
 2 PLAC Mâcon, 71
+2 ASSO @I274@
+3 RELA Témoin
+2 ASSO @I314@
+3 RELA Témoin
+2 _ASSO Claude Costes
+3 RELA Témoin
 2 SOUR @S1@
 3 PAGE vue 129, acte 144
 0 @F113@ FAM
@@ -5574,6 +5710,10 @@
 1 MARR
 2 DATE 24 DEC 1894
 2 PLAC Roubaix, 59
+2 ASSO @I278@
+3 RELA Témoin
+2 _ASSO Joseph Costes
+3 RELA Témoin
 2 SOUR @S1@
 3 PAGE vue 13, acte 71
 0 @F114@ FAM
@@ -5703,6 +5843,8 @@
 1 MARR
 2 DATE 17 JUN 1890
 2 PLAC Douarnenez, 29
+2 _ASSO Nicolas Lagarde
+3 RELA Témoin
 2 SOUR @S1@
 3 PAGE vue 200, acte 54
 0 @F130@ FAM

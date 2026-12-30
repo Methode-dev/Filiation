@@ -9,6 +9,7 @@ import '../gedcom/node.dart';
 import '../i18n.dart';
 import 'search.dart';
 import 'tree.dart';
+import 'witness.dart';
 
 /// Une différence que l'on peut prendre ou laisser.
 class Change {
@@ -312,6 +313,22 @@ class Comparison {
       return isVersion7(of.roots) ? Uri.decodeFull(f) : f;
     }
 
+    // Témoins : la même personne peut porter un nom un peu différent ici.
+    String key(Witness w, Person? p) => '${fold(w.label)}|${p?.id ?? fold(w.name)}';
+    final here = {
+      for (final w in witnessesIn(mine, m)) ...[key(w, w.person), '${fold(w.label)}|${fold(w.name)}']
+    };
+    final more = [
+      for (final w in witnessesIn(theirs, t))
+        if (!here.contains(key(w, match[w.person?.id])) && !here.contains('${fold(w.label)}|${fold(w.name)}')) w
+    ];
+    if (more.isNotEmpty) {
+      changes.add(Change._('$id/asso', who, '${tr('Personnes présentes', 'People present')}$where', more.map((w) => '${w.label}${isFrench ? ' ' : ''}: ${w.name}').join('\n'), (mg) {
+        for (final w in more) {
+          target(mg).children.add(mg.copy(w.node));
+        }
+      }));
+    }
     for (final (tags, label, read) in [
       (const {'NOTE', 'SNOTE'}, tr('Note', 'Note'), note), (const {'SOUR'}, tr('Source', 'Source'), cite), //
       (const {'OBJE'}, tr('Média', 'Media'), media)
@@ -452,6 +469,19 @@ class _Merger {
 
   /// Copie une ligne et ce qu'elle désigne, pointeurs traduits.
   GedNode copy(GedNode n) {
+    final w = Witness.read(c.theirs, n);
+    if (w != null) {
+      // Sans fiche reprise ici, la personne reste au moins nommée.
+      final out = GedNode(n.tag, value: n.value);
+      writeWho(out, id: ids[w.person?.id], name: w.name, v7: _to7);
+      for (final k in n.children) {
+        if (const {'PHRASE', 'NAME', 'RELA', 'ROLE'}.contains(k.tag)) continue;
+        final x = copy(k);
+        if (k.pointer == null || x.value.isNotEmpty) out.children.add(x);
+      }
+      writeRole(out, w.role, w.roleText, v7: _to7);
+      return out;
+    }
     final out = GedNode(n.tag, value: n.value);
     if (n.pointer != null) {
       final to = _bring(n.pointer!);

@@ -180,7 +180,7 @@ class WheelScene extends Scene {
   }
 }
 
-enum _Tie { parent, partner, child, sibling }
+enum _Tie { parent, partner, child, sibling, record }
 
 /// L'entourage : parents en haut, conjoints à droite, enfants en bas,
 /// frères et sœurs à gauche, puis les proches de ces proches.
@@ -202,6 +202,8 @@ class RelationScene extends Scene {
           for (final q in p.partners) (q, _Tie.partner),
           for (final q in p.children) (q, _Tie.child),
           for (final q in p.siblings) (q, _Tie.sibling),
+          // Seulement autour du centre : un officier d'état civil relierait tout le village.
+          if (p == root) for (final q in p.company) (q, _Tie.record),
         ];
     for (var d = 1; d <= state.depth; d++) {
       final next = <Person>[];
@@ -343,15 +345,16 @@ class RelationScene extends Scene {
         case _Tie.partner:
           drawWool(c, line.shift(const Offset(0, -2.4)), C.trunk, 2, alpha: alpha, shadow: false);
           drawWool(c, line.shift(const Offset(0, 2.4)), C.trunk, 2, alpha: alpha, shadow: false);
-        case _Tie.sibling:
+        case _Tie.sibling || _Tie.record:
+          final dash = tie == _Tie.sibling ? 6.0 : .1;
           for (final k in line.computeMetrics()) {
-            for (var d = 0.0; d < k.length; d += 11) {
+            for (var d = 0.0; d < k.length; d += dash + 5) {
               c.drawPath(
-                  k.extractPath(d, d + 6),
+                  k.extractPath(d, d + dash),
                   Paint()
                     ..style = PaintingStyle.stroke
                     ..strokeCap = StrokeCap.round
-                    ..strokeWidth = 2
+                    ..strokeWidth = tie == _Tie.sibling ? 2 : 2.8
                     ..color = C.dim.withValues(alpha: alpha));
             }
           }
@@ -374,13 +377,21 @@ class RelationScene extends Scene {
     }
     c.restore();
     if (m.export) return;
-    var x = 24.0;
+    // Au-dessus de l’état de l’enregistrement, écrit dans le coin.
+    var x = 24.0, up = 52.0;
     for (final (name, tie) in [
       (tr('parent et enfant', 'parent and child'), _Tie.parent),
       (tr('conjoints', 'partners'), _Tie.partner),
-      (tr('frères et sœurs', 'siblings'), _Tie.sibling)
+      (tr('frères et sœurs', 'siblings'), _Tie.sibling),
+      if (_links.any((l) => l.$3 == _Tie.record)) (tr('témoin, parrain ou marraine', 'witness or godparent'), _Tie.record)
     ]) {
-      final y = s.height - 26, line = Paint()..strokeWidth = 2..color = C.trunk;
+      final t = layoutText(name, axisStyle.copyWith(fontWeight: FontWeight.w400));
+      // Une ligne au-dessus plutôt que sous les boutons de droite.
+      if (x > 24 && x + 34 + t.width > s.width - 236) {
+        x = 24;
+        up += 22;
+      }
+      final y = s.height - up, line = Paint()..strokeWidth = 2..color = C.trunk;
       if (tie == _Tie.parent) c.drawLine(Offset(x, y), Offset(x + 26, y), line..strokeWidth = 4.5);
       if (tie == _Tie.partner) {
         c.drawLine(Offset(x, y - 2.4), Offset(x + 26, y - 2.4), line);
@@ -391,7 +402,11 @@ class RelationScene extends Scene {
           c.drawLine(Offset(x + d, y), Offset(x + d + 6, y), line);
         }
       }
-      final t = layoutText(name, axisStyle.copyWith(fontWeight: FontWeight.w400));
+      if (tie == _Tie.record) {
+        for (var d = 1.0; d < 27; d += 6) {
+          c.drawCircle(Offset(x + d, y), 1.4, line);
+        }
+      }
       t.paint(c, Offset(x + 34, y - t.height / 2));
       x += 34 + t.width + 26;
     }

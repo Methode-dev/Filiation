@@ -40,6 +40,19 @@ bapt, vieux, flou_, jumeau = R.sample(libres, 4)
 bapt["bapt"] = bapt["y"] - 1; bapt["g"] = 3; vieux["dec"] = None; flou_["brut"] = "l’année de la grande neige"
 tot = next(f for f in FAM if f["h"]["g"] == 6); tot["m"] = tot["w"]["y"] + 13
 double = person(jumeau["sex"], jumeau["nom"], jumeau["y"] + 1, jumeau["reg"], 6, jumeau["given"]); double["dec"] = jumeau["dec"]; double["an"] = True
+# Témoins, parrains et marraines : un tirage à part, pour ne rien changer au reste.
+T = random.Random(5)
+def invite(): return f"{T.choice(H)} {T.choice(['Brunel', 'Costes', 'Lagarde', 'Meunier', 'Ravel'])}"
+def asso(role, q): return [f"2 ASSO @{q['id']}@", f"3 RELA {role}"] if isinstance(q, dict) else [f"2 _ASSO {q}", f"3 RELA {role}"]
+def fratrie(p): return [c for c in p["famc"]["ch"] if c is not p and "an" not in c] if p["famc"] else []
+for p in P:
+    if p["g"] not in (1, 2, 3) or not p["famc"] or "bapt" in p: continue
+    f = p["famc"]; h = [q for q in fratrie(f["h"]) if q["sex"] == "M" and q["dec"] and q["dec"] > p["y"] and p["y"] - q["y"] > 14]
+    w = [q for q in fratrie(f["w"]) if q["sex"] == "F" and q["dec"] and q["dec"] > p["y"] and p["y"] - q["y"] > 14]
+    if h or w: p["parrains"] = asso("Parrain", h[0] if h else invite()) + (asso("Marraine", w[0]) if w else [])
+for f in FAM:
+    v = [q for q in fratrie(f["h"]) + fratrie(f["w"]) if q["dec"] and q["dec"] > f["m"] and f["m"] - q["y"] > 20]
+    if f["h"]["g"] in (2, 3, 4): f["temoins"] = [l for q in v[:2] + [invite()] for l in asso("Témoin", q)]
 o = ["0 HEAD", "1 SOUR FILIATION", "2 NAME Filiation", "1 SUBM @U1@", "1 GEDC", "2 VERS 5.5.1", "2 FORM LINEAGE-LINKED", "1 CHAR UTF-8", "1 LANG French", "1 NOTE Famille inventée, fournie pour découvrir le logiciel.", "0 @U1@ SUBM", "1 NAME Exemple"]
 S = ["Registres paroissiaux et d’état civil", "Recensements de population", "Livret de famille Lavergne", "Souvenirs recueillis auprès d’Hélène"]
 def cite(l, p, k=0): return [f"{l} SOUR @S{k+1}@", f"{l+1} PAGE vue {R.randint(3, 240)}, acte {R.randint(1, 180)}"] if p["src"] else []
@@ -48,6 +61,7 @@ for p in P:
     o += [f"0 @{p['id']}@ INDI", f"1 NAME {p['given']} /{p['nom']}/", f"1 SEX {p['sex']}"]
     o += ["1 BIRT", "2 DATE " + (f"ABT {p['y']}" if "an" in p else flou(p['y'], p['g'])), f"2 PLAC {lieu()}"] + cite(2, p)
     if "bapt" in p: o += ["1 BAPM", f"2 DATE {dat(p['bapt'])}"]
+    if "parrains" in p: o += ["1 BAPM", f"2 DATE {p['y']}"] + p["parrains"]
     if "brut" in p: o += ["1 EVEN", "2 TYPE Départ", f"2 DATE ({p['brut']})"]
     if p["dec"]: o += ["1 DEAT", f"2 DATE {flou(p['dec'], p['g'])}", f"2 PLAC {lieu()}"] + cite(2, p)
     if p["g"] > 1 and R.random() < .6: o += [f"1 OCCU {R.choice(M[p['reg']])}"] + (cite(2, p, 1) if R.random() < .4 else [])
@@ -57,7 +71,7 @@ for p in P:
     if p["g"] < 2: o.append(f"1 SOUR @S{3 + p['g']}@")
 for f in FAM:
     o += [f"0 @{f['id']}@ FAM", f"1 HUSB @{f['h']['id']}@", f"1 WIFE @{f['w']['id']}@"] + [f"1 CHIL @{c['id']}@" for c in f["ch"]]
-    o += ["1 MARR", f"2 DATE {flou(f['m'], f['h']['g'])}", f"2 PLAC {R.choice(L[f['w']['reg']])}"] + cite(2, f["w"])
+    o += ["1 MARR", f"2 DATE {flou(f['m'], f['h']['g'])}", f"2 PLAC {R.choice(L[f['w']['reg']])}"] + f.get("temoins", []) + cite(2, f["w"])
 for i, s in enumerate(S): o += [f"0 @S{i+1}@ SOUR", f"1 TITL {s}"] + (["1 PUBL Archives départementales"] if i < 2 else [])
 o.append("0 TRLR")
 pathlib.Path(__file__).parent.parent.joinpath("assets/exemple.ged").write_text("\n".join(o), "utf-8"); print(len(P), "personnes")

@@ -266,6 +266,72 @@ void main() {
     expect(now().events.any((e) => e.type == 'Tour de France'), isTrue);
   });
 
+  testWidgets('témoins : saisir, relier une fiche, retirer, annuler', (t) async {
+    final st = await screens.start(t, const Size(1280, 860));
+    final f = st.root.parentFamilies.first, other = st.root.father!.father!;
+    int count() => st.tree.families[f.id]!.witnesses(st.tree.families[f.id]!.marriage).length;
+    void open() => editEvent(t.element(find.byType(Workspace)), st, st.tree.families[f.id]!, st.tree.families[f.id]!.marriage);
+    final n = count(), undone = writeGedcom(st.tree.roots);
+    Finder names() => find.widgetWithText(TextField, 'Nom');
+
+    open();
+    await screens.settle(t);
+    await t.ensureVisible(find.text('Ajouter un témoin'));
+    await t.tap(find.text('Ajouter un témoin'));
+    await screens.settle(t);
+    await t.enterText(names().last, 'Paul Costes');
+    await t.ensureVisible(find.text('Ajouter un témoin'));
+    await t.tap(find.text('Ajouter un témoin'));
+    await screens.settle(t);
+    await t.enterText(names().last, other.name);
+    await screens.settle(t);
+    await t.tap(find.descendant(of: find.byType(OptionList), matching: find.textContaining(other.name)).first);
+    await screens.settle(t);
+    expect(find.textContaining('Relié à sa fiche'), findsWidgets);
+    await screens.shoot(t, 'temoins-saisie');
+    await t.tap(find.text('Enregistrer'));
+    await screens.settle(t);
+    expect(count(), n + 2);
+    expect(st.tree.persons[other.id]!.appearances.map((a) => a.$1.id), contains(f.id));
+    st.select(st.tree.persons[other.id]);
+    await screens.settle(t);
+    await t.scrollUntilVisible(find.textContaining('Présent dans les actes'), 200, scrollable: find.byType(Scrollable).last);
+    await t.ensureVisible(find.textContaining('Présent dans les actes'));
+    await screens.settle(t);
+    await screens.shoot(t, 'temoins-fiche');
+
+    // Rouvrir et enregistrer sans rien changer ne touche pas au fichier.
+    final same = writeGedcom(st.tree.roots);
+    open();
+    await screens.settle(t);
+    await t.tap(find.text('Enregistrer'));
+    await screens.settle(t);
+    expect(writeGedcom(st.tree.roots), same);
+
+    open();
+    await screens.settle(t);
+    await t.ensureVisible(find.byTooltip('Retirer de l’acte').last);
+    await t.tap(find.byTooltip('Retirer de l’acte').last);
+    await screens.settle(t);
+    await t.tap(find.text('Enregistrer'));
+    await screens.settle(t);
+    expect(count(), n + 1);
+    for (var i = 0; i < 3; i++) {
+      st.undo();
+    }
+    expect(writeGedcom(st.tree.roots), undone);
+
+    final p = st.tree.persons.values.firstWhere((p) => p.company.length > 2);
+    st.center(p);
+    st.show(ViewKind.relations);
+    await screens.settle(t);
+    await screens.shoot(t, 'temoins-relations');
+    st.select(p);
+    await screens.settle(t);
+    await screens.shoot(t, 'temoins-acte');
+    await t.pumpWidget(const SizedBox());
+  });
+
   testWidgets('anomalies : sélection et décès sans date', (t) async {
     final st = await screens.start(t, const Size(1280, 860));
     st.edit('essai', (e) {

@@ -73,7 +73,7 @@ List<Issue> checkTree(FamilyTree t) {
     if (by != null && !p.isDead && now.year - by > 110) add(Rule.noDeath, [p], tr('né${p.isFemale ? 'e' : ''} il y a ${now.year - by} ans, sans décès saisi', 'born ${now.year - by} years ago, no death recorded'));
     if (_isOwnAncestor(p)) add(Rule.ownAncestor, [p], tr('figure parmi ses propres ancêtres', 'is among their own ancestors'));
     if (p.parentFamilies.length > 1) add(Rule.severalParents, [p], tr('${p.parentFamilies.length} couples', '${p.parentFamilies.length} couples'));
-    if (p.parentFamilies.isEmpty && p.families.isEmpty && t.persons.length > 1) add(Rule.alone, [p], '');
+    if (p.parentFamilies.isEmpty && p.families.isEmpty && p.company.isEmpty && t.persons.length > 1) add(Rule.alone, [p], '');
     for (final e in p.events) {
       if (e.date == null) continue;
       if (e.date!.first == null) add(Rule.badDate, [p], '${e.label} : ${e.date!.raw}');

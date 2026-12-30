@@ -8,6 +8,7 @@ import '../model/checks.dart';
 import '../model/kinship.dart';
 import '../model/layout.dart';
 import '../model/tree.dart';
+import '../model/witness.dart';
 
 sealed class Block {
   const Block();
@@ -103,8 +104,8 @@ extension ReportInfo on ReportKind {
 class ReportOptions {
   int generations; // 0 : toutes
   Scope scope;
-  bool notes, sources, photos, hideLiving, symbols;
-  ReportOptions({this.generations = 5, this.scope = Scope.ancestors, this.notes = true, this.sources = true, this.photos = true, this.hideLiving = false, this.symbols = true});
+  bool notes, witnesses, sources, photos, hideLiving, symbols;
+  ReportOptions({this.generations = 5, this.scope = Scope.ancestors, this.notes = true, this.witnesses = true, this.sources = true, this.photos = true, this.hideLiving = false, this.symbols = true});
   int get depth => generations == 0 ? 60 : generations;
 }
 
@@ -192,17 +193,31 @@ class ReportBuilder {
 
   String _fact(Event e) => [e.detail, e.date?.label, e.place].nonNulls.join(', ');
 
+  /// « Témoins : Jean Morel (°1820), Paul Petit ». Les vivants sont tus si demandé.
+  List<String> _present(Rec r, Event? e, {bool dates = true}) => !o.witnesses
+      ? const []
+      : [
+          for (final (role, who) in byRole([for (final w in r.witnesses(e)) if (!o.hideLiving || !witnessMaybeLiving(tree, w, r, e)) w]))
+            '$role${isFrench ? ' ' : ''}: ${who.map((w) => dates && w.person != null ? named(w.person!) : w.name).join(', ')}'
+        ];
+
+  void _presentLines(Rec r, Event? e, int indent) {
+    for (final l in _present(r, e)) {
+      _p([Span(l)], indent: indent, small: true);
+    }
+  }
+
   void _facts(Rec r, {int indent = 0}) {
-    for (final e in [...r.events]..sort((a, b) => _at(a).compareTo(_at(b)))) {
+    final born = r is Person ? r.birth?.date : null;
+    for (final e in [...r.events]..sort((a, b) => lifeOrder(a, born).compareTo(lifeOrder(b, born)))) {
       final t = _fact(e);
       final sign = o.symbols ? e.symbol : null;
       _p([Span(sign == null ? '${e.label}${isFrench ? ' ' : ''}: ' : '$sign ', bold: true), Span(t.isEmpty ? tr('sans précision', 'no details') : t)], indent: indent);
+      _presentLines(r, e, indent + 1);
       if (o.notes && e.note != null) _p([Span(e.note!, italic: true)], indent: indent + 1, small: true);
       if (o.sources) _cites(e.citations, indent + 1);
     }
   }
-
-  static double _at(Event e) => e.date?.ordinal ?? switch (e.tag) { 'BIRT' => 0, 'CHR' || 'BAPM' => 1, 'DEAT' => 9998, 'BURI' || 'CREM' => 9999, _ => 5000 };
 
   void _cites(List<Citation> c, int indent) {
     for (final x in c) {
@@ -252,6 +267,20 @@ class ReportBuilder {
       }
     }
     group(tr('Frères et sœurs', 'Siblings'), p.siblings);
+    if (!o.witnesses) return;
+    if (_present(p, null).isNotEmpty) {
+      _h(2, tr('Personnes liées', 'Associated people'));
+      _presentLines(p, null, 0);
+    }
+    final seen = [
+      for (final (r, e, w) in p.appearances)
+        if (!switch (r) { Person q => hidden(q), Family f => f.partners.any(hidden), _ => false }) (r, e, w)
+    ]..sort((a, b) => (a.$2?.date?.ordinal ?? 9999).compareTo(b.$2?.date?.ordinal ?? 9999));
+    if (seen.isEmpty) return;
+    _h(2, tr('Présent${p.isFemale ? 'e' : ''} dans les actes', 'Named in records'));
+    for (final (r, e, w) in seen) {
+      _p([Span('${w.label}${isFrench ? ' ' : ''}: ', bold: true), Span([recordTitle(r, e, name), e?.date?.label, e?.place].nonNulls.join(', '))]);
+    }
   }
 
   void _families() {
@@ -330,6 +359,7 @@ class ReportBuilder {
               Span(name(q), bold: true),
               Span(_fact(m).isEmpty ? '' : ', ${_fact(m)}')
             ], indent: 1);
+            if (!hidden(q)) _presentLines(f, m, 2);
           }
         }
         if (o.notes && p.note != null) _p([Span(p.note!, italic: true)], indent: 1, small: true);
@@ -368,6 +398,11 @@ class ReportBuilder {
         } else {
           s.add(tr(' figure dans l’arbre sans date de naissance connue.', ' has no known birth date.'));
         }
+        void present(Rec r, Event? e) {
+          if (e != null) s.addAll(_present(r, e, dates: false).map((l) => ' $l.'));
+        }
+
+        present(p, p.baptism);
         if (p.parents.isNotEmpty) s.add(tr(' Ses parents sont ${p.parents.map(name).join(' et ')}.', ' The parents were ${p.parents.map(name).join(' and ')}.'));
         final jobs = p.occupations.toSet().toList();
         if (jobs.isNotEmpty) s.add(tr(' On lui connaît ${jobs.length == 1 ? 'un métier' : 'plusieurs métiers'} : ${jobs.join(', ').toLowerCase()}.', ' Known occupation: ${jobs.join(', ').toLowerCase()}.'));
@@ -377,6 +412,7 @@ class ReportBuilder {
             s.add(m != null
                 ? tr(' $il épouse ${name(q)}${_on(m)}${_in(m.place)}.', ' $il married ${name(q)}${_on(m)}${_in(m.place)}.')
                 : tr(' $il forme un couple avec ${name(q)}.', ' $il had a family with ${name(q)}.'));
+            if (!hidden(q)) present(f, m);
           }
           final k = f.children.length;
           if (k > 0) s.add(tr(' ${k == 1 ? 'Un enfant est connu' : '${const ['', '', 'Deux', 'Trois', 'Quatre', 'Cinq', 'Six', 'Sept', 'Huit', 'Neuf', 'Dix'].elementAtOrNull(k) ?? k} enfants sont connus'} : ${f.children.map((c) => hidden(c) ? name(c) : c.firstName).join(', ')}.', ' ${k == 1 ? 'One known child' : '$k known children'}: ${f.children.map((c) => hidden(c) ? name(c) : c.firstName).join(', ')}.'));
@@ -462,7 +498,7 @@ class ReportBuilder {
     final keys = m.keys.toList()..sort((a, b) => fold(a).compareTo(fold(b)));
     for (final k in keys) {
       _h(2, k);
-      for (final (e, who) in m[k]!..sort((a, b) => _at(a.$1).compareTo(_at(b.$1)))) {
+      for (final (e, who) in m[k]!..sort((a, b) => lifeOrder(a.$1).compareTo(lifeOrder(b.$1)))) {
         _p([Span([e.label, if (e.date != null) e.date!.label, who.map((p) => p.name).join(tr(' et ', ' and '))].join(', '))], indent: 1);
       }
     }

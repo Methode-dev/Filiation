@@ -14,6 +14,7 @@ import 'package:pdf/widgets.dart' as pw;
 import '../gedcom/node.dart';
 import '../i18n.dart';
 import '../model/tree.dart';
+import '../model/witness.dart';
 import 'report.dart';
 
 enum ReportFormat { pdf, docx, html, md, txt, csv }
@@ -358,12 +359,33 @@ FamilyTree partialTree(FamilyTree t, Set<Person> keep, Set<Person> mask) {
     }
   }
   // Retire les liens vers ce qui n'est plus là, puis les fiches orphelines.
+  final v7 = isVersion7(t.roots);
   void strip(GedNode n) {
+    for (final c in n.children) {
+      // Un témoin hors du choix reste nommé dans l'acte, sauf s'il peut être en vie.
+      final p = isWitness(c) && gone.contains(c.pointer) ? t.persons[c.pointer] : null;
+      if (p != null && !p.maybeLiving) writeWho(c, name: p.name, v7: v7);
+    }
     n.children.removeWhere((c) => gone.contains(c.pointer));
     n.children.forEach(strip);
   }
 
   out.forEach(strip);
+  if (mask.isNotEmpty) {
+    for (final r in out) {
+      final Rec? owner = t.persons[r.xref] ?? t.families[r.xref];
+      if (owner == null) continue;
+      bool secret(GedNode n, Event? e) {
+        final w = Witness.read(t, n);
+        return w != null && w.person == null && witnessMaybeLiving(t, w, owner, e);
+      }
+
+      r.children.removeWhere((c) => secret(c, null));
+      for (final c in r.children) {
+        if (eventTags.containsKey(c.tag)) c.children.removeWhere((x) => secret(x, Event(c, owner.id, 0)));
+      }
+    }
+  }
   final used = <String>{};
   void see(GedNode n) {
     if (n.pointer != null) used.add(n.pointer!);

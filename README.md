@@ -58,6 +58,10 @@ Dates use the usual genealogy signs: `°` birth, `~` baptism, `x` marriage, `+` 
 
 > Les dates utilisent les signes habituels de la généalogie : `°` naissance, `~` baptême, `x` mariage, `+` décès. La liste complète est dans le menu, sous « Signes et raccourcis ».
 
+A baptism or a wedding can also name the people who were there. Open the event on a person's card and add a witness, a godfather or a godmother: pick someone from your tree, or simply type a name. Their own card then lists the records they appear in.
+
+> Un baptême ou un mariage peut aussi nommer les personnes présentes. Ouvrez l'événement sur la fiche et ajoutez un témoin, un parrain ou une marraine : choisissez quelqu'un de votre arbre, ou tapez simplement un nom. Sa propre fiche indique ensuite les actes où cette personne apparaît.
+
 ## Find someone · Retrouver quelqu'un
 
 Type a name, a place, a year or a job in the search box. The “Filter” tab narrows the whole tree, for example to one job or one period. Below, the map shows where the fishermen of the family lived, and how many there were in each town.
