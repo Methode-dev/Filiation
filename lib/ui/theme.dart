@@ -1,0 +1,192 @@
+import 'package:flutter/material.dart';
+
+abstract class C {
+  static const cloth = Color(0xFF0D2F2D);
+  static const deep = Color(0xFF092422);
+  static const wool = Color(0xFFF3EFE4);
+  static const dim = Color(0xFFA9BDB4);
+  static const inkDim = Color(0xFF48625B);
+  static const red = Color(0xFFFF4B33);
+  static const redSoft = Color(0xFFFF7F6B);
+  static const line = Color(0x26F3EFE4);
+  static const lift = Color(0x1CF3EFE4);
+  static const other = Color(0xFF8EA39A);
+  static const trunk = Color(0xFFD9D3C1);
+  static const lines = [
+    Color(0xFFC88D0C), Color(0xFF3F96D8), Color(0xFFD96A93), //
+    Color(0xFF5F9F35), Color(0xFF9A80E6), Color(0xFFB86F35)
+  ];
+}
+
+ThemeData appTheme() {
+  const scheme = ColorScheme.dark(
+      primary: C.red, onPrimary: C.deep, secondary: C.wool, onSecondary: C.deep, //
+      surface: C.deep, onSurface: C.wool, error: C.redSoft, outline: C.line, outlineVariant: C.line);
+  OutlineInputBorder border(Color c, [double w = 1]) =>
+      OutlineInputBorder(borderRadius: BorderRadius.circular(6), borderSide: BorderSide(color: c, width: w));
+  const strong = TextStyle(fontFamily: 'Bricolage', fontWeight: FontWeight.w600, fontSize: 14.5);
+  final shape = RoundedRectangleBorder(borderRadius: BorderRadius.circular(6));
+  return ThemeData(
+    colorScheme: scheme,
+    fontFamily: 'Bricolage',
+    scaffoldBackgroundColor: C.cloth,
+    visualDensity: VisualDensity.compact,
+    splashFactory: NoSplash.splashFactory,
+    hoverColor: C.lift,
+    textTheme: const TextTheme(
+        bodyMedium: TextStyle(fontSize: 15, height: 1.42, color: C.wool),
+        bodyLarge: TextStyle(fontSize: 15, height: 1.3, color: C.wool)),
+    inputDecorationTheme: InputDecorationTheme(
+      isDense: true,
+      contentPadding: const EdgeInsets.symmetric(horizontal: 12, vertical: 13),
+      enabledBorder: border(const Color(0x55F3EFE4)),
+      focusedBorder: border(C.wool, 1.6),
+      errorBorder: border(C.redSoft),
+      focusedErrorBorder: border(C.redSoft, 1.6),
+      labelStyle: const TextStyle(color: C.dim),
+      floatingLabelStyle: const TextStyle(color: C.wool),
+      hintStyle: const TextStyle(color: C.dim),
+      helperStyle: const TextStyle(color: C.dim, fontSize: 13),
+      errorStyle: const TextStyle(color: C.redSoft, fontSize: 13),
+    ),
+    filledButtonTheme: FilledButtonThemeData(
+        style: FilledButton.styleFrom(
+            backgroundColor: C.wool, foregroundColor: C.deep, textStyle: strong, shape: shape, //
+            padding: const EdgeInsets.symmetric(horizontal: 18, vertical: 16))),
+    textButtonTheme: TextButtonThemeData(
+        style: TextButton.styleFrom(
+            foregroundColor: C.wool, textStyle: strong, shape: shape,
+            padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 16))),
+    dialogTheme: DialogTheme(
+        backgroundColor: C.deep,
+        surfaceTintColor: Colors.transparent,
+        shape: RoundedRectangleBorder(
+            borderRadius: BorderRadius.circular(10), side: const BorderSide(color: C.line)),
+        titleTextStyle: const TextStyle(
+            fontFamily: 'Bricolage', fontWeight: FontWeight.w800, fontSize: 24, color: C.wool, letterSpacing: -.3)),
+    popupMenuTheme: PopupMenuThemeData(
+        color: C.wool,
+        surfaceTintColor: Colors.transparent,
+        shape: shape,
+        textStyle: strong.copyWith(color: C.deep)),
+    tooltipTheme: TooltipThemeData(
+        waitDuration: const Duration(milliseconds: 400),
+        decoration: BoxDecoration(color: C.wool, borderRadius: BorderRadius.circular(4)),
+        textStyle: const TextStyle(color: C.deep, fontSize: 13)),
+    snackBarTheme: const SnackBarThemeData(
+        backgroundColor: C.wool,
+        contentTextStyle: TextStyle(fontFamily: 'Bricolage', color: C.deep, fontWeight: FontWeight.w600),
+        actionTextColor: Color(0xFFB3200F),
+        behavior: SnackBarBehavior.floating,
+        width: 460),
+    scrollbarTheme: const ScrollbarThemeData(thumbColor: WidgetStatePropertyAll(Color(0x55F3EFE4))),
+    dividerColor: C.line,
+  );
+}
+
+const small = TextStyle(fontSize: 13.5, height: 1.35, color: C.dim);
+const strong = TextStyle(fontWeight: FontWeight.w600);
+const h2 = TextStyle(fontSize: 26, height: 1.06, fontWeight: FontWeight.w800, letterSpacing: -.4);
+const h3 = TextStyle(fontSize: 17, height: 1.2, fontWeight: FontWeight.w800);
+
+/// Bouton texte sur fond discret, rouge ou laine au survol.
+class Btn extends StatelessWidget {
+  final String? label;
+  final IconData? icon;
+  final VoidCallback? onTap;
+  final String? tip;
+  final bool on, danger;
+  const Btn({super.key, this.label, this.icon, this.onTap, this.tip, this.on = false, this.danger = false});
+
+  @override
+  Widget build(BuildContext context) {
+    final style = ButtonStyle(
+      backgroundColor: WidgetStateProperty.resolveWith((s) => on
+          ? C.wool
+          : s.contains(WidgetState.hovered)
+              ? (danger ? C.red : C.wool)
+              : C.lift),
+      foregroundColor: WidgetStateProperty.resolveWith((s) => s.contains(WidgetState.disabled)
+          ? C.dim
+          : on || s.contains(WidgetState.hovered)
+              ? C.deep
+              : C.wool),
+      side: WidgetStateProperty.resolveWith(
+          (s) => s.contains(WidgetState.focused) ? const BorderSide(color: C.wool, width: 2) : BorderSide.none),
+      overlayColor: const WidgetStatePropertyAll(Colors.transparent),
+      shape: WidgetStatePropertyAll(RoundedRectangleBorder(borderRadius: BorderRadius.circular(6))),
+      padding: WidgetStatePropertyAll(EdgeInsets.symmetric(horizontal: label == null ? 0 : 12, vertical: 12)),
+      minimumSize: const WidgetStatePropertyAll(Size(38, 38)),
+      tapTargetSize: MaterialTapTargetSize.shrinkWrap,
+      textStyle: const WidgetStatePropertyAll(
+          TextStyle(fontFamily: 'Bricolage', fontWeight: FontWeight.w600, fontSize: 14)),
+    );
+    final b = TextButton(
+        onPressed: onTap,
+        style: style,
+        child: Row(mainAxisSize: MainAxisSize.min, children: [
+          if (icon != null) Icon(icon, size: 19, semanticLabel: label == null ? tip : null),
+          if (icon != null && label != null) const SizedBox(width: 7),
+          if (label != null) Flexible(child: Text(label!, overflow: TextOverflow.ellipsis)),
+        ]));
+    return tip == null ? b : Tooltip(message: tip!, excludeFromSemantics: true, child: b);
+  }
+}
+
+/// Ligne cliquable sur toute sa largeur.
+class RowTap extends StatelessWidget {
+  final Widget child;
+  final VoidCallback? onTap;
+  final VoidCallback? onDoubleTap;
+  final bool on;
+  final EdgeInsets padding;
+  const RowTap(
+      {super.key,
+      required this.child,
+      this.onTap,
+      this.onDoubleTap,
+      this.on = false,
+      this.padding = const EdgeInsets.symmetric(horizontal: 8, vertical: 7)});
+
+  @override
+  Widget build(BuildContext context) => Material(
+      color: on ? C.lift : Colors.transparent,
+      borderRadius: BorderRadius.circular(5),
+      child: InkWell(
+          borderRadius: BorderRadius.circular(5),
+          focusColor: const Color(0x40F3EFE4),
+          onTap: onTap,
+          onDoubleTap: onDoubleTap,
+          child: Padding(padding: padding, child: child)));
+}
+
+/// Carré pour un homme, rond pour une femme, losange sinon.
+class SexMark extends StatelessWidget {
+  final String sex;
+  final Color color;
+  const SexMark(this.sex, {super.key, this.color = C.wool});
+  @override
+  Widget build(BuildContext context) => Transform.rotate(
+      angle: sex == 'M' || sex == 'F' ? 0 : .785,
+      child: Container(
+          width: sex == 'F' ? 11 : 10,
+          height: sex == 'F' ? 11 : 10,
+          decoration: BoxDecoration(color: color, borderRadius: BorderRadius.circular(sex == 'F' ? 6 : 2))));
+}
+
+class Section extends StatelessWidget {
+  final String title;
+  final String? note;
+  final Widget? action;
+  const Section(this.title, {super.key, this.note, this.action});
+  @override
+  Widget build(BuildContext context) => Padding(
+      padding: const EdgeInsets.only(top: 24, bottom: 6),
+      child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+        Row(children: [
+          Expanded(child: Semantics(header: true, child: Text(title, style: h3))),
+          if (action != null) action!
+        ]),
+        if (note != null) Padding(padding: const EdgeInsets.only(top: 3), child: Text(note!, style: small)),
+      ]));
+}

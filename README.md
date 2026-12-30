@@ -1,0 +1,71 @@
+# Filiation
+
+Un logiciel de généalogie pour Windows, Linux et macOS. Il ouvre votre fichier GEDCOM, dessine l'arbre comme une tapisserie de laine et tire un fil rouge entre vous et la personne que vous choisissez.
+
+Il s'adresse aux amateurs qui connaissent déjà leurs Sosa et leurs registres paroissiaux, mais qui ne veulent pas passer une soirée à apprendre un logiciel.
+
+## Le fichier GEDCOM est l'arbre
+
+Filiation n'a pas de base de données. Vous ouvrez un `.ged`, vous le modifiez, et c'est ce même fichier qui est enregistré. Vous pouvez donc revenir à Heredis, Gramps ou Geneanet quand vous voulez. Les balises que Filiation ne connaît pas sont conservées telles quelles.
+
+Avant la première modification d'une séance, l'original est copié dans un dossier « sauvegardes » placé à côté. Si un autre logiciel a changé le fichier entre-temps, Filiation refuse de l'écraser et propose d'enregistrer une copie.
+
+Les photos et les actes que vous ajoutez sont copiés dans un dossier « médias », lui aussi à côté du fichier.
+
+## Explorer
+
+Un clic sur une personne ouvre sa fiche, un double clic la met au centre. La touche `C` permet d'en choisir une autre par son nom.
+
+| Vue | Ce qu'elle montre |
+| --- | --- |
+| Fil | tout l'arbre, une couleur par lignée |
+| Ascendance, Descendance, Sablier | des fiches datées, sur le nombre de générations voulu |
+| Relationnel | l'entourage : parents, conjoints, enfants, fratrie |
+| Roue | les ancêtres en éventail |
+| Temporel | la durée de chaque vie sur une frise |
+| Carte | les lieux de la famille, sans connexion |
+| Liste | toutes les personnes, triables par colonne |
+| Cadre | l'ascendance peinte à l'encre, à imprimer et à encadrer |
+| Anomalies | les dates impossibles et les doublons |
+
+Les signes habituels sont partout : `°` naissance, `~` baptême, `x` mariage, `)(` divorce, `+` décès, `[]` inhumation. Leur liste complète et les raccourcis clavier sont dans le menu, sous « Signes et raccourcis ».
+
+## Chercher
+
+La recherche accepte un nom, un lieu, un métier, une année, une période (`1780-1820`) ou un numéro Sosa, dans n'importe quel ordre. « morel » trouve aussi Maurel. Les filtres se combinent et s'appliquent à toutes les vues. Sur un arbre de 50 000 personnes, une recherche prend de 15 à 100 millisecondes sur la machine de développement (`test/speed_test.dart`).
+
+## Anomalies
+
+Dix-huit contrôles : baptême avant la naissance, mariage avant 15 ans, personne encore en vie à plus de 110 ans, parent trop jeune, naissance après le décès de la mère, etc. Deux fiches en double peuvent être fusionnées, et la fusion s'annule. Un constat relu peut être marqué comme vérifié ; il revient si les dates changent.
+
+## Exporter
+
+Quinze rapports, de la fiche individuelle au livre de famille, en PDF, Word, page web, Markdown ou texte, et en CSV pour les tableaux. Le nombre de générations va de 1 à 30, ou toutes. Chaque vue dessinée s'exporte aussi en PDF ou en PNG, jusqu'au format A2.
+
+Un GEDCOM peut être limité à une branche. Les personnes en vie peuvent être masquées, dans les rapports comme dans le GEDCOM.
+
+## Vie privée
+
+L'arbre ne quitte pas l'ordinateur. La carte et ses 112 000 noms de lieux sont fournis avec le logiciel. Seuls les liens de recherche d'une fiche (Geneanet, Gallica…) ouvrent votre navigateur, quand vous cliquez dessus, avec le nom de la personne.
+
+## Compiler
+
+Il faut [Flutter 3.27](https://docs.flutter.dev/get-started/install) et les outils de votre système.
+
+```bash
+flutter pub get
+flutter run -d macos   # ou windows, linux
+flutter test
+```
+
+Pour essayer les tests sur votre propre arbre et garder une image de chaque écran :
+
+```bash
+GED=mon-arbre.ged SHOTS=/un/dossier flutter test
+```
+
+## Licences
+
+Le code est sous licence MIT. Les polices Bricolage Grotesque, Alfa Slab One et Alegreya Sans sont sous licence OFL. Les communes viennent de [geo.api.gouv.fr](https://geo.api.gouv.fr) (Licence Ouverte), les villes étrangères de [GeoNames](https://www.geonames.org) (CC BY 4.0) et les contours de [Natural Earth](https://www.naturalearthdata.com) (domaine public).
+
+La famille de l'exemple est inventée.

@@ -1,0 +1,111 @@
+import 'dart:io';
+
+import 'package:filiation/i18n.dart';
+import 'package:filiation/model/tree.dart';
+import 'package:filiation/ui/forms.dart';
+import 'package:filiation/ui/panel.dart';
+import 'package:filiation/ui/state.dart';
+import 'package:filiation/ui/workspace.dart';
+import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
+import 'package:flutter_test/flutter_test.dart';
+
+import 'screens_test.dart' as screens;
+
+/// Saisie et enregistrement, avec de vrais fichiers dans un dossier temporaire.
+void main() {
+  setUp(() => isFrench = true);
+
+  test('enregistrement, copie de secours, conflit', () async {
+    final dir = Directory.systemTemp.createTempSync('filiation');
+    addTearDown(() => dir.deleteSync(recursive: true));
+    final f = File('${dir.path}/arbre.ged')..writeAsBytesSync(File('assets/exemple.ged').readAsBytesSync());
+    final before = f.readAsStringSync();
+    final st = AppState(Prefs(File('${dir.path}/reglages.json')));
+    await st.open(f.path);
+    final n = st.tree.persons.length;
+    st.edit('ajout', (e) => e.addChild(st.root.id, e.person(given: 'Zoé', surname: 'Lavergne')));
+    await st.flush();
+    expect(st.status, SaveStatus.saved);
+    final saves = Directory('${dir.path}/arbre - sauvegardes').listSync().whereType<File>().toList();
+    expect(saves.single.readAsStringSync(), before);
+    expect(f.readAsStringSync(), isNot(before));
+    st.undo();
+    await st.flush();
+    expect(st.tree.persons.length, n);
+
+    // Un autre logiciel a touché au fichier : on ne l'écrase pas.
+    f.writeAsStringSync('0 HEAD\n0 TRLR\n');
+    f.setLastModifiedSync(DateTime.now().add(const Duration(minutes: 5)));
+    st.redo();
+    await st.flush();
+    expect(st.status, SaveStatus.failed);
+    expect(f.readAsStringSync(), '0 HEAD\n0 TRLR\n');
+    await st.saveAs('${dir.path}/copie.ged');
+    expect(st.status, SaveStatus.saved);
+    final again = AppState(Prefs(null));
+    await again.open('${dir.path}/copie.ged');
+    expect(again.tree.persons.length, n + 1);
+  });
+
+  testWidgets('formulaires', (t) async {
+    final st = await screens.start(t, const Size(1280, 860));
+    final c = t.element(find.byType(Workspace));
+    final p = st.root.father!;
+    final forms = <String, void Function()>{
+      'form-personne': () => editPerson(c, st, p),
+      'form-fait': () => editEvent(c, st, p, p.birth),
+      'form-nouveau-fait': () => editEvent(c, st, p, null),
+      'form-source': () => editSource(c, st, st.tree.sources.values.first),
+      'form-premier': () => firstPerson(c, st),
+      'form-centre': () => CenterPicker(st).choose(c),
+      'form-lieu': () => locatePlace(c, st, 'Cluny, 71'),
+      for (final k in Relative.values) 'form-${k.name}': () => addRelative(c, st, p, k),
+    };
+    for (final e in forms.entries) {
+      e.value();
+      await screens.settle(t);
+      await screens.shoot(t, e.key);
+      Navigator.of(c, rootNavigator: true).pop();
+      await screens.settle(t);
+    }
+    // Saisie réelle : une nouvelle date de naissance, puis annulation.
+    editEvent(c, st, p, p.birth);
+    await screens.settle(t);
+    final date = find.descendant(of: find.byType(DateField), matching: find.byType(TextField)).first;
+    await t.enterText(date, 'vers 1951');
+    await t.pump();
+    await t.tap(find.text('Enregistrer'));
+    await screens.settle(t);
+    expect(st.tree.persons[p.id]!.birthDate!.gedcom, 'ABT 1951');
+    st.undo();
+    expect(st.tree.persons[p.id]!.birthDate!.gedcom, p.birthDate!.gedcom);
+  });
+
+  testWidgets('clavier', (t) async {
+    final st = await screens.start(t, const Size(1280, 860));
+    final Person me = st.root;
+    await t.sendKeyEvent(LogicalKeyboardKey.arrowUp);
+    expect(st.selected, me.father);
+    await t.sendKeyEvent(LogicalKeyboardKey.arrowRight);
+    expect(st.selected, me);
+    await t.sendKeyEvent(LogicalKeyboardKey.arrowUp);
+    await t.sendKeyEvent(LogicalKeyboardKey.enter);
+    expect(st.root, me.father);
+    final cmd = Platform.isMacOS ? LogicalKeyboardKey.metaLeft : LogicalKeyboardKey.controlLeft;
+    await t.sendKeyDownEvent(cmd);
+    await t.sendKeyEvent(LogicalKeyboardKey.keyF);
+    await t.sendKeyUpEvent(cmd);
+    await screens.settle(t);
+    final box = find.byWidgetPredicate((w) => w is EditableText && w.focusNode.hasFocus);
+    expect(box, findsOneWidget);
+    await t.enterText(box, 'tessier cluny');
+    await screens.settle(t);
+    await screens.shoot(t, 'recherche');
+    final view = st.view;
+    await t.sendKeyEvent(LogicalKeyboardKey.keyC);
+    await screens.settle(t);
+    expect(find.byType(Dialog), findsNothing, reason: 'une lettre tapée dans la recherche n’est pas un raccourci');
+    expect(st.view, view);
+  });
+}

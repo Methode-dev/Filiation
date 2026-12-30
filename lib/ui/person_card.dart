@@ -1,0 +1,490 @@
+import 'dart:io';
+
+import 'package:file_selector/file_selector.dart';
+import 'package:flutter/material.dart';
+import 'package:url_launcher/url_launcher.dart';
+
+import '../i18n.dart';
+import '../model/kinship.dart';
+import '../model/tree.dart';
+import 'forms.dart';
+import 'state.dart';
+import 'theme.dart';
+
+Color lineColor(AppState st, Person p) {
+  final l = st.lineOf[p];
+  return l != null ? C.lines[l % C.lines.length] : (st.kinship.rootAncestors.containsKey(p) ? C.trunk : C.other);
+}
+
+class PersonRow extends StatelessWidget {
+  final AppState state;
+  final Person person;
+  final Widget? trailing;
+  final VoidCallback? onTap;
+  const PersonRow(this.state, this.person, {super.key, this.trailing, this.onTap});
+  @override
+  Widget build(BuildContext context) => RowTap(
+      on: person == state.selected,
+      onTap: onTap ?? () => state.select(person),
+      child: Row(children: [
+        SexMark(person.sex, color: lineColor(state, person)),
+        const SizedBox(width: 10),
+        Expanded(child: Text(person.name, style: strong)),
+        const SizedBox(width: 8),
+        Text(person.span, style: small),
+        if (trailing != null) trailing!,
+      ]));
+}
+
+/// Texte dont les adresses web s'ouvrent dans le navigateur.
+class Linked extends StatelessWidget {
+  final String text;
+  final TextStyle style;
+  const Linked(this.text, {super.key, this.style = small});
+  static final _url = RegExp(r'https?://[^\s,;)]+');
+  @override
+  Widget build(BuildContext context) {
+    final m = _url.firstMatch(text);
+    if (m == null) return SelectableText(text, style: style);
+    final rest = text.replaceFirst(m[0]!, '').trim();
+    return Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+      if (rest.isNotEmpty) SelectableText(rest, style: style),
+      InkWell(
+          onTap: () => launchUrl(Uri.parse(m[0]!)),
+          child: Text(Uri.parse(m[0]!).host,
+              style: style.copyWith(color: C.redSoft, decoration: TextDecoration.underline, decorationColor: C.redSoft))),
+    ]);
+  }
+}
+
+String citationText(FamilyTree t, Citation c) {
+  final s = t.sources[c.sourceId];
+  return [s?.title ?? c.inline ?? tr('Source', 'Source'), c.page].nonNulls.join(', ');
+}
+
+class PersonCard extends StatelessWidget {
+  final AppState state;
+  final Person person;
+  const PersonCard(this.state, this.person, {super.key});
+
+  @override
+  Widget build(BuildContext context) {
+    final p = person, st = state;
+    final portrait = st.portrait(p);
+    final gap = gaps(p);
+    final sosa = st.sosa[p];
+    final life = _life(p);
+    return Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+      Row(children: [
+        Btn(icon: Icons.arrow_back, label: tr('Retour', 'Back'), onTap: () => st.select(null)),
+        const Spacer(),
+        _MoreMenu(st, p),
+      ]),
+      const SizedBox(height: 16),
+      Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
+        Expanded(
+            child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+          Text(st.kinship.relation(p), style: const TextStyle(color: C.redSoft, fontWeight: FontWeight.w600, height: 1.3)),
+          const SizedBox(height: 5),
+          SelectableText(p.name, style: h2),
+          Padding(
+              padding: const EdgeInsets.only(top: 5),
+              child: Text([if (p.vitals.isNotEmpty) p.vitals, if (sosa != null) 'Sosa $sosa'].join('   '), style: const TextStyle(color: C.dim))),
+          for (final n in p.otherNames) Text(tr('ou $n', 'or $n'), style: small),
+        ])),
+        if (portrait != null)
+          Padding(
+              padding: const EdgeInsets.only(left: 12),
+              child: InkWell(
+                  onTap: () => showMedia(context, st, p.media.firstWhere((m) => st.mediaPath(m) == portrait)),
+                  child: ClipRRect(
+                      borderRadius: BorderRadius.circular(6),
+                      child: Image.file(File(portrait),
+                          width: 92, height: 112, fit: BoxFit.cover, cacheWidth: 280,
+                          semanticLabel: tr('Portrait de ${p.name}', 'Portrait of ${p.name}'),
+                          errorBuilder: (_, __, ___) => const SizedBox.shrink())))),
+      ]),
+      const SizedBox(height: 14),
+      Wrap(spacing: 7, runSpacing: 7, children: [
+        if (p != st.root)
+          Btn(icon: Icons.my_location, label: tr('Mettre au centre', 'Make central'), onTap: () => st.center(p), on: true),
+        Btn(icon: Icons.edit_outlined, label: tr('Modifier', 'Edit'), onTap: () => editPerson(context, st, p)),
+        _AddMenu(st, p),
+      ]),
+      Section(tr('Vie', 'Life'),
+          action: Btn(icon: Icons.add, tip: tr('Ajouter un fait', 'Add a fact'), onTap: () => editEvent(context, st, p, null))),
+      if (life.isEmpty) Text(tr('Aucun fait saisi.', 'No facts yet.'), style: small),
+      for (final (_, row) in life) row,
+      if (p.note != null)
+        Padding(padding: const EdgeInsets.only(top: 12, left: 8), child: Linked(p.note!, style: const TextStyle(height: 1.45))),
+      if (p.parents.isNotEmpty) ...[
+        Section(tr('Parents', 'Parents')),
+        for (final q in p.parents) PersonRow(st, q),
+      ],
+      for (final f in p.families) ...[
+        Section(f.other(p) == null ? tr('Enfants', 'Children') : tr('Avec ${f.other(p)!.firstName}', 'With ${f.other(p)!.firstName}'),
+            action: Btn(
+                icon: Icons.add,
+                tip: tr('Ajouter un fait au couple', 'Add a fact to the couple'),
+                onTap: () => editEvent(context, st, f, null))),
+        if (f.other(p) != null) PersonRow(st, f.other(p)!),
+        for (final c in [...f.children]..sort(byBirth))
+          Padding(padding: const EdgeInsets.only(left: 18), child: PersonRow(st, c)),
+      ],
+      if (p.siblings.isNotEmpty) ...[
+        Section(tr('Frères et sœurs', 'Siblings')),
+        for (final q in p.siblings) PersonRow(st, q),
+      ],
+      Section(tr('Médias', 'Media'),
+          action: Btn(icon: Icons.add_photo_alternate_outlined, tip: tr('Ajouter des fichiers', 'Add files'), onTap: () => pickMedia(context, st, p))),
+      if (p.media.isEmpty)
+        Text(tr('Photos, actes numérisés, documents : ils sont copiés à côté de votre arbre.', 'Photos, scanned records, documents: they are copied next to your tree.'), style: small)
+      else
+        MediaGrid(st, p),
+      if (p.citations.isNotEmpty) ...[
+        Section(tr('Sources', 'Sources')),
+        for (final c in p.citations)
+          Padding(padding: const EdgeInsets.fromLTRB(8, 3, 8, 3), child: Linked(citationText(st.tree, c))),
+      ],
+      if (gap.isNotEmpty) ...[
+        Section(tr('À trouver', 'Still to find'), note: _sentence(gap)),
+        if (!p.maybeLiving && p.surname.isNotEmpty) ResearchLinks(p),
+      ],
+      const SizedBox(height: 40),
+    ]);
+  }
+
+  static String _sentence(List<String> g) {
+    final s = g.length == 1 ? g.first : '${g.take(g.length - 1).join(', ')} ${tr('et', 'and')} ${g.last}';
+    return '${s[0].toUpperCase()}${s.substring(1)}.';
+  }
+
+  /// La vie dans l'ordre : ses faits, ses unions, ses enfants, avec l'âge.
+  List<(double, Widget)> _life(Person p) {
+    final born = p.birthDate?.ordinal, end = p.deathDate?.ordinal ?? double.infinity;
+    String? age(double? at) {
+      if (born == null || at == null || at <= born || at > end + .1) return null;
+      final n = (at - born).floor();
+      return n < 1 || n > 115 ? null : tr('$n ans', 'age $n');
+    }
+
+    final out = <(double, Widget)>[
+      for (final e in p.events) (_rank(e), EventRow(state, p, e, age: e.tag == 'BURI' || e.tag == 'CREM' ? null : age(e.date?.ordinal)))
+    ];
+    for (var i = 0; i < p.families.length; i++) {
+      final f = p.families[i], q = f.other(p);
+      for (final e in f.events) {
+        out.add((_rank(e), EventRow(state, f, e, age: age(e.date?.ordinal), partner: q, order: p.families.length > 1 ? i + 1 : 1)));
+      }
+      for (final c in f.children) {
+        final d = c.birthDate;
+        out.add((
+          d?.ordinal ?? 5000,
+          _Derived(
+              symbol: '°',
+              label: tr('Enfant', 'Child'),
+              text: c.name,
+              detail: [d?.label, if (c.birthPlace != null) shortPlace(c.birthPlace!)].nonNulls.join(', '),
+              age: age(d?.ordinal),
+              onTap: () => state.select(c))
+        ));
+      }
+      final w = q?.deathDate;
+      if (w?.ordinal != null && w!.ordinal! <= end) {
+        out.add((
+          w.ordinal!,
+          _Derived(symbol: '+', label: tr('Conjoint', 'Partner'), text: q!.name, detail: w.label, age: age(w.ordinal), onTap: () => state.select(q))
+        ));
+      }
+    }
+    return out..sort((a, b) => a.$1.compareTo(b.$1));
+  }
+
+  static double _rank(Event e) =>
+      (e.date?.ordinal ?? switch (e.tag) { 'BIRT' => 0, 'CHR' || 'BAPM' => 1, 'DEAT' => 9998, 'BURI' || 'CREM' => 9999, _ => 5000 }) +
+      (e.tag == 'BIRT' ? -.01 : e.tag == 'BURI' ? .01 : 0);
+}
+
+/// Le signe d'usage dans la marge, le nom du fait en dessous de l'âge.
+class _Mark extends StatelessWidget {
+  final String? symbol;
+  final String label;
+  final bool soft;
+  const _Mark(this.symbol, this.label, {this.soft = false});
+  @override
+  Widget build(BuildContext context) => SizedBox(
+      width: 34,
+      child: symbol == null
+          ? const Padding(padding: EdgeInsets.only(top: 7, left: 4), child: SizedBox(width: 5, height: 5, child: DecoratedBox(decoration: BoxDecoration(color: C.dim, shape: BoxShape.circle))))
+          : Text(symbol!,
+              semanticsLabel: label,
+              style: TextStyle(fontSize: 17, height: 1.25, fontWeight: FontWeight.w800, color: soft ? C.dim : C.redSoft)));
+}
+
+/// Un fait lu sur la fiche d'un proche.
+class _Derived extends StatelessWidget {
+  final String symbol, label, text, detail;
+  final String? age;
+  final VoidCallback onTap;
+  const _Derived({required this.symbol, required this.label, required this.text, required this.detail, required this.age, required this.onTap});
+  @override
+  Widget build(BuildContext context) => RowTap(
+      onTap: onTap,
+      child: Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
+        _Mark(symbol, label, soft: true),
+        Expanded(
+            child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+          Text('$label${isFrench ? ' ' : ''}: $text', style: const TextStyle(color: C.dim, fontWeight: FontWeight.w600)),
+          if (detail.isNotEmpty) Text(detail, style: small)
+        ])),
+        if (age != null) Text(age!, style: small),
+      ]));
+}
+
+class EventRow extends StatelessWidget {
+  final AppState state;
+  final Rec owner;
+  final Event event;
+  final String? age;
+  final Person? partner;
+  final int order;
+  const EventRow(this.state, this.owner, this.event, {super.key, this.age, this.partner, this.order = 1});
+  @override
+  Widget build(BuildContext context) {
+    final e = event;
+    final what = [
+      if (partner != null) tr('avec ${partner!.name}', 'with ${partner!.name}'),
+      e.detail,
+      if (e.type != null && e.type != e.label) e.type
+    ].nonNulls.join(', ');
+    return RowTap(
+        onTap: () => editEvent(context, state, owner, e),
+        child: Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
+          _Mark(e.tag == 'MARR' ? 'x' * order.clamp(1, 4) : e.symbol, e.label),
+          Expanded(
+              child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+            Text(what.isEmpty ? e.label : e.tag == 'OCCU' ? what : '${e.label} $what', style: strong),
+            if (e.date != null) Text(e.date!.label),
+            if (e.place != null) Text(e.place!, style: const TextStyle(color: C.dim)),
+            if (e.note != null) Padding(padding: const EdgeInsets.only(top: 2), child: Text(e.note!, style: small)),
+            for (final c in e.citations)
+              Padding(
+                  padding: const EdgeInsets.only(top: 3),
+                  child: Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                    const Padding(padding: EdgeInsets.only(top: 2, right: 5), child: Icon(Icons.menu_book, size: 13, color: C.dim)),
+                    Expanded(child: Linked(citationText(state.tree, c)))
+                  ])),
+          ])),
+          if (age != null) Text(age!, style: small),
+        ]));
+  }
+}
+
+class _AddMenu extends StatelessWidget {
+  final AppState st;
+  final Person p;
+  const _AddMenu(this.st, this.p);
+  @override
+  Widget build(BuildContext context) => MenuBtn(
+        icon: Icons.person_add_alt,
+        label: tr('Ajouter un proche', 'Add a relative'),
+        items: [
+          if (p.father == null) (tr('Père', 'Father'), () => addRelative(context, st, p, Relative.father)),
+          if (p.mother == null) (tr('Mère', 'Mother'), () => addRelative(context, st, p, Relative.mother)),
+          (tr('Conjoint', 'Partner'), () => addRelative(context, st, p, Relative.partner)),
+          (tr('Enfant', 'Child'), () => addRelative(context, st, p, Relative.child)),
+          (tr('Frère ou sœur', 'Sibling'), () => addRelative(context, st, p, Relative.sibling)),
+        ],
+      );
+}
+
+class _MoreMenu extends StatelessWidget {
+  final AppState st;
+  final Person p;
+  const _MoreMenu(this.st, this.p);
+  @override
+  Widget build(BuildContext context) => MenuBtn(icon: Icons.more_horiz, tip: tr('Autres actions', 'More actions'), items: [
+        (tr('Citer une source', 'Cite a source'), () => citeSource(context, st, p)),
+        for (final f in p.parentFamilies)
+          (tr('Détacher de ses parents', 'Detach from parents'),
+              () => st.edit(tr('Lien retiré', 'Link removed'), (e) => e.unlink(f.id, p.id))),
+        for (final f in p.families)
+          if (f.other(p) != null)
+            (tr('Détacher de ${f.other(p)!.firstName}', 'Detach from ${f.other(p)!.firstName}'),
+                () => st.edit(tr('Lien retiré', 'Link removed'), (e) => e.unlink(f.id, p.id))),
+        if (st.tree.persons.length > 1)
+          (tr('Supprimer la fiche', 'Delete this person'), () {
+            final name = p.name;
+            st.edit(tr('Suppression de $name', 'Deleted $name'), (e) => e.delete(p.id));
+            ScaffoldMessenger.of(context)
+              ..clearSnackBars()
+              ..showSnackBar(SnackBar(
+                  content: Text(tr('$name a été retiré de l’arbre.', '$name was removed.')),
+                  action: SnackBarAction(label: tr('Annuler', 'Undo'), onPressed: st.undo)));
+          }),
+      ]);
+}
+
+/// Bouton qui déroule une liste d'actions.
+class MenuBtn extends StatelessWidget {
+  final IconData? icon;
+  final String? label, tip;
+  final List<(String, VoidCallback)> items;
+  const MenuBtn({super.key, this.icon, this.label, this.tip, required this.items});
+  @override
+  Widget build(BuildContext context) => Builder(
+      builder: (ctx) => Btn(
+          icon: icon,
+          label: label,
+          tip: tip,
+          onTap: () async {
+            final box = ctx.findRenderObject() as RenderBox;
+            final o = box.localToGlobal(Offset(0, box.size.height + 4));
+            final i = await showMenu<int>(
+                context: context,
+                position: RelativeRect.fromLTRB(o.dx, o.dy, MediaQuery.sizeOf(context).width - o.dx, 0),
+                items: [
+                  for (var i = 0; i < items.length; i++)
+                    PopupMenuItem(value: i, height: 40, child: Text(items[i].$1, style: const TextStyle(color: C.deep, fontWeight: FontWeight.w600)))
+                ]);
+            if (i != null) items[i].$2();
+          }));
+}
+
+// -------------------------------------------------------------------- médias
+
+Future<void> pickMedia(BuildContext context, AppState st, Rec owner) async {
+  if (st.path == null) {
+    ScaffoldMessenger.of(context).showSnackBar(SnackBar(
+        content: Text(tr('Enregistrez d’abord l’arbre : les médias se rangent à côté de lui.', 'Save the tree first: media are stored next to it.'))));
+    return;
+  }
+  final files = await openFiles();
+  if (files.isEmpty) return;
+  try {
+    await st.addMedia(owner.id, [for (final f in files) f.path]);
+  } on FileSystemException catch (e) {
+    if (context.mounted) {
+      ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(tr('Copie impossible : ${e.message}', 'Could not copy: ${e.message}'))));
+    }
+  }
+}
+
+class MediaGrid extends StatelessWidget {
+  final AppState st;
+  final Rec owner;
+  const MediaGrid(this.st, this.owner, {super.key});
+  @override
+  Widget build(BuildContext context) => Wrap(spacing: 8, runSpacing: 8, children: [
+        for (final m in owner.media)
+          Tooltip(
+              message: m.label,
+              child: InkWell(
+                  onTap: () => showMedia(context, st, m),
+                  child: Container(
+                      width: 98,
+                      height: 98,
+                      clipBehavior: Clip.antiAlias,
+                      decoration: BoxDecoration(color: C.lift, borderRadius: BorderRadius.circular(5)),
+                      child: _thumb(m))))
+      ]);
+
+  Widget _thumb(Media m) {
+    final f = st.mediaPath(m);
+    if (f != null && m.isImage) {
+      return Image.file(File(f), fit: BoxFit.cover, cacheWidth: 240, semanticLabel: m.label, errorBuilder: (_, __, ___) => _icon(m, true));
+    }
+    return _icon(m, f != null);
+  }
+
+  Widget _icon(Media m, bool found) => Padding(
+      padding: const EdgeInsets.all(8),
+      child: Column(mainAxisAlignment: MainAxisAlignment.center, children: [
+        Icon(found ? Icons.description_outlined : Icons.link_off, color: C.dim),
+        const SizedBox(height: 4),
+        Text(found ? m.label : tr('introuvable', 'not found'), style: small.copyWith(fontSize: 12), maxLines: 2, overflow: TextOverflow.ellipsis, textAlign: TextAlign.center)
+      ]));
+}
+
+Future<void> showMedia(BuildContext context, AppState st, Media m) async {
+  final f = st.mediaPath(m);
+  void remove() => st.edit(tr('Média retiré', 'Media removed'), (e) => e.rec(m.ownerId).children.removeAt(m.index));
+  if (f != null && !m.isImage) {
+    await launchUrl(Uri.file(f));
+    return;
+  }
+  await showDialog<void>(
+      context: context,
+      barrierColor: const Color(0xE6051514),
+      builder: (ctx) => Dialog(
+          backgroundColor: Colors.transparent,
+          insetPadding: const EdgeInsets.all(28),
+          child: Column(mainAxisSize: MainAxisSize.min, children: [
+            if (f != null)
+              Flexible(child: InteractiveViewer(maxScale: 8, child: Image.file(File(f), semanticLabel: m.label)))
+            else
+              Text(tr('Le fichier « ${m.file} » est introuvable. Placez-le à côté de votre arbre pour le revoir ici.',
+                  '“${m.file}” was not found. Put it next to your tree to see it here.')),
+            const SizedBox(height: 14),
+            Wrap(spacing: 8, runSpacing: 8, crossAxisAlignment: WrapCrossAlignment.center, children: [
+              Text(m.label, style: strong),
+              if (f != null) Btn(label: tr('Ouvrir le fichier', 'Open file'), onTap: () => launchUrl(Uri.file(f))),
+              if (f != null && st.portrait(st.tree.persons[m.ownerId] ?? st.root) != f && st.tree.persons[m.ownerId] != null)
+                Btn(
+                    label: tr('Prendre comme portrait', 'Use as portrait'),
+                    onTap: () {
+                      st.edit(tr('Portrait choisi', 'Portrait chosen'), (e) {
+                        final kids = e.rec(m.ownerId).children;
+                        final first = kids.indexWhere((n) => n.tag == 'OBJE');
+                        kids.insert(first, kids.removeAt(m.index));
+                      });
+                      Navigator.pop(ctx);
+                    }),
+              Btn(
+                  label: tr('Retirer de la fiche', 'Remove from person'),
+                  danger: true,
+                  onTap: () {
+                    remove();
+                    Navigator.pop(ctx);
+                  }),
+              Btn(label: tr('Fermer', 'Close'), onTap: () => Navigator.pop(ctx)),
+            ]),
+          ])));
+}
+
+// ------------------------------------------------------------ pistes en ligne
+
+/// Ouvre une recherche préremplie dans le navigateur. Rien ne part sans clic,
+/// et jamais pour une personne qui pourrait être en vie.
+class ResearchLinks extends StatelessWidget {
+  final Person p;
+  const ResearchLinks(this.p, {super.key});
+
+  static List<(String, Uri)> links(Person p) {
+    final y = p.birthYear ?? p.tree.estimatedYear(p.id);
+    final first = p.given.split(' ').first;
+    return [
+      ('Geneanet', Uri.https('www.geneanet.org', '/fonds/individus/', {'nom': p.surname, 'prenom': first, 'go': '1'})),
+      ('FamilySearch', Uri.https('www.familysearch.org', '/search/record/results', {
+        'q.givenName': first, 'q.surname': p.surname, //
+        if (y != null) 'q.birthLikeDate.from': '${y - 5}', if (y != null) 'q.birthLikeDate.to': '${y + 5}',
+      })),
+      ('Gallica', Uri.https('gallica.bnf.fr', '/services/engine/search/sru', {
+        'operation': 'searchRetrieve', 'query': '(gallica all "${p.name}")',
+      })),
+      if ((p.deathYear ?? (y ?? 0) + 60) >= 1970)
+        (tr('Décès depuis 1970', 'French deaths since 1970'),
+            Uri.https('deces.matchid.io', '/search', {'q': '${p.surname} $first ${p.birthYear ?? ''}'.trim()})),
+    ];
+  }
+
+  @override
+  Widget build(BuildContext context) => Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+        const SizedBox(height: 4),
+        Wrap(spacing: 7, runSpacing: 7, children: [
+          for (final (name, uri) in links(p)) Btn(icon: Icons.open_in_new, label: name, onTap: () => launchUrl(uri))
+        ]),
+        const SizedBox(height: 7),
+        Text(tr('Ces boutons ouvrent votre navigateur avec le nom de cette personne.', 'These buttons open your browser with this person’s name.'), style: small),
+      ]);
+}

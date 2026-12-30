@@ -1,0 +1,621 @@
+/// Le modèle : une vue lisible posée sur les lignes du GEDCOM.
+library;
+
+import 'dart:math';
+
+import '../gedcom/date.dart';
+import '../gedcom/node.dart';
+import '../i18n.dart';
+
+const eventTags = {
+  'BIRT': ('Naissance', 'Birth'), 'CHR': ('Baptême', 'Christening'), 'BAPM': ('Baptême', 'Baptism'), //
+  'ADOP': ('Adoption', 'Adoption'), 'CONF': ('Confirmation', 'Confirmation'),
+  'FCOM': ('Première communion', 'First communion'), 'EDUC': ('Études', 'Education'),
+  'GRAD': ('Diplôme', 'Graduation'), 'OCCU': ('Métier', 'Occupation'), 'RESI': ('Résidence', 'Residence'),
+  'CENS': ('Recensement', 'Census'), 'EMIG': ('Émigration', 'Emigration'),
+  'IMMI': ('Immigration', 'Immigration'), 'NATU': ('Naturalisation', 'Naturalization'),
+  'TITL': ('Titre', 'Title'), 'RELI': ('Religion', 'Religion'), 'RETI': ('Retraite', 'Retirement'),
+  'WILL': ('Testament', 'Will'), 'PROB': ('Succession', 'Probate'), 'PROP': ('Biens', 'Property'),
+  'DSCR': ('Description', 'Description'), 'NATI': ('Nationalité', 'Nationality'),
+  'FACT': ('Fait', 'Fact'), 'EVEN': ('Événement', 'Event'), 'DEAT': ('Décès', 'Death'),
+  'BURI': ('Inhumation', 'Burial'), 'CREM': ('Crémation', 'Cremation'),
+  'ENGA': ('Fiançailles', 'Engagement'), 'MARB': ('Bans', 'Banns'), 'MARC': ('Contrat de mariage', 'Marriage contract'),
+  'MARL': ('Autorisation de mariage', 'Marriage licence'), 'MARR': ('Mariage', 'Marriage'),
+  'ANUL': ('Annulation', 'Annulment'), 'DIV': ('Divorce', 'Divorce'), 'DIVF': ('Demande de divorce', 'Divorce filed'),
+};
+
+/// Signes en usage chez les généalogistes. Ceux qui n'en ont pas gardent leur nom.
+const eventSymbols = {
+  'BIRT': '°', 'CHR': '~', 'BAPM': '~', 'ENGA': 'o', 'MARC': 'Cm', 'MARR': 'x', 'DIV': ')(', //
+  'DEAT': '+', 'BURI': '[]', 'CREM': '[]',
+};
+
+List<(String, String)> get symbolLegend => [
+      ('°', tr('naissance', 'birth')), ('~', tr('baptême', 'baptism')), ('o', tr('fiançailles', 'engagement')), //
+      ('Cm', tr('contrat de mariage', 'marriage contract')), ('x', tr('mariage', 'marriage')),
+      ('xx', tr('deuxième mariage (xxx : troisième)', 'second marriage (xxx: third)')), (')(', tr('divorce', 'divorce')),
+      ('+', tr('décès', 'death')), ('[]', tr('inhumation ou crémation', 'burial or cremation')),
+      ('ca', tr('environ (circa)', 'about (circa)')), ('<', tr('avant', 'before')), ('>', tr('après', 'after')),
+      ('/', tr('entre deux dates', 'between two dates')),
+      ('Sosa', tr('numéro d’ancêtre : père = 2n, mère = 2n + 1', 'ancestor number: father = 2n, mother = 2n + 1')),
+    ];
+
+const familyEventTags = ['ENGA', 'MARB', 'MARC', 'MARL', 'MARR', 'ANUL', 'DIV', 'DIVF', 'CENS', 'RESI', 'EVEN'];
+
+String eventLabel(String tag) {
+  final l = eventTags[tag];
+  return l == null ? tag : tr(l.$1, l.$2);
+}
+
+class Citation {
+  final GedNode node;
+  Citation(this.node);
+  String? get sourceId => node.pointer;
+  String? get page => node.text('PAGE');
+  String? get quote => node.child('DATA')?.text('TEXT') ?? node.text('TEXT');
+
+  /// Une source décrite sur place, sans fiche (admis en 5.5.1).
+  String? get inline => node.pointer == null && node.value.trim().isNotEmpty ? node.value.trim() : null;
+}
+
+/// Un fait daté ou situé, porté par une personne ou par une famille.
+class Event {
+  final GedNode node;
+  final String ownerId;
+  final int index;
+  Event(this.node, this.ownerId, this.index);
+
+  String get tag => node.tag;
+  late final GedDate? date = GedDate.parse(node.text('DATE'));
+  late final String? place = node.text('PLAC');
+  String? get note => node.all('NOTE').where((n) => n.pointer == null).map((n) => n.value).join('\n').nonEmpty;
+  String? get detail => node.value == 'Y' ? null : node.value.trim().nonEmpty;
+  String? get type => node.text('TYPE');
+  List<Citation> get citations => [for (final s in node.all('SOUR')) Citation(s)];
+  String? get symbol => eventSymbols[tag];
+  String get label => (tag == 'EVEN' || tag == 'FACT') && type != null ? type! : eventLabel(tag);
+}
+
+extension NonEmpty on String {
+  String? get nonEmpty => isEmpty ? null : this;
+}
+
+/// « Cluny, 71 » donne « Cluny ».
+String shortPlace(String p) => p.split(',').first.trim();
+
+abstract class Rec {
+  final FamilyTree tree;
+  final GedNode node;
+  Rec(this.tree, this.node);
+  String get id => node.xref!;
+
+  late final List<Event> events = [
+    for (var i = 0; i < node.children.length; i++)
+      if (eventTags.containsKey(node.children[i].tag)) Event(node.children[i], id, i)
+  ];
+  Event? event(String tag) => events.where((e) => e.tag == tag).firstOrNull;
+  List<Citation> get citations => [for (final s in node.all('SOUR')) Citation(s)];
+  late final List<Media> media = [
+    for (var i = 0; i < node.children.length; i++)
+      if (node.children[i].tag == 'OBJE') tree._media(node.children[i], id, i)
+  ].nonNulls.toList();
+
+  String? get note => node
+      .all('NOTE')
+      .followedBy(node.all('SNOTE'))
+      .map((n) => n.pointer == null ? n.value : tree.record(n.pointer!)?.value ?? '')
+      .where((t) => t.trim().isNotEmpty)
+      .join('\n')
+      .nonEmpty;
+}
+
+class Media {
+  /// Position du lien dans la fiche de la personne.
+  final int index;
+  final String ownerId;
+  final String? recordId;
+  final String file;
+  final String? title;
+  Media(this.ownerId, this.index, this.recordId, this.file, this.title);
+  bool get isImage => RegExp(r'\.(jpe?g|png|gif|webp|bmp)$', caseSensitive: false).hasMatch(file);
+  String get label => title ?? file.split(RegExp(r'[/\\]')).last;
+}
+
+class Person extends Rec {
+  Person(super.tree, super.node);
+
+  final List<Family> parentFamilies = [];
+  final List<Family> families = [];
+
+  late final GedNode? _name = node.child('NAME');
+  late final String given = () {
+    final v = _name?.value ?? '';
+    final cut = v.indexOf('/');
+    final g = (cut < 0 ? v : v.substring(0, cut)).trim();
+    return g.isNotEmpty ? g : _name?.text('GIVN') ?? '';
+  }();
+  late final String surname = () {
+    final m = RegExp(r'/([^/]*)/?').firstMatch(_name?.value ?? '');
+    return m?[1]?.trim().nonEmpty ?? _name?.text('SURN') ?? '';
+  }();
+  late final String name = '$given $surname'.trim().nonEmpty ?? tr('Sans nom', 'Unnamed');
+  late final String sortKey = fold('$surname $given');
+  late final List<String> otherNames = [
+    for (final n in node.all('NAME').skip(1)) n.value.replaceAll('/', '').trim()
+  ].where((s) => s.isNotEmpty).toList();
+
+  /// Premier prénom et nom, quand la place manque.
+  String get shortName => given.contains(' ') && surname.isNotEmpty ? '$firstName $surname' : name;
+  String get firstName => given.split(' ').first.nonEmpty ?? name;
+  String get sex => node.text('SEX')?.toUpperCase() ?? 'U';
+  bool get isFemale => sex == 'F';
+  bool get isMale => sex == 'M';
+
+  late final Event? birth = event('BIRT');
+  late final Event? baptism = event('CHR') ?? event('BAPM');
+  late final Event? death = event('DEAT');
+  late final Event? burial = event('BURI') ?? event('CREM');
+  late final GedDate? birthDate = birth?.date ?? baptism?.date;
+  late final GedDate? deathDate = death?.date ?? burial?.date;
+  int? get birthYear => birthDate?.year;
+  int? get deathYear => deathDate?.year;
+  String? get birthPlace => birth?.place ?? baptism?.place;
+
+  Iterable<String> get occupations => events.where((e) => e.tag == 'OCCU').map((e) => e.detail ?? e.type).nonNulls;
+
+  bool get isDead => death != null || burial != null;
+
+  /// Sans décès connu et né il y a moins de 110 ans : on suppose la personne en vie.
+  bool get maybeLiving => !isDead && (birthYear ?? tree.estimatedYear(id) ?? 0) > DateTime.now().year - 110;
+
+  /// Le signe colle à l'année, sauf devant « ca », « < » ou « > ».
+  static String _mark(String sign, String when) => when.isEmpty || RegExp(r'^[\d(]').hasMatch(when) ? '$sign$when' : '$sign $when';
+
+  /// « °1874 +1942 »
+  late final String span = [_born, _died].where((s) => s.isNotEmpty).join('  ');
+
+  /// « °1874  x1898  +1942 », avec chaque union.
+  late final String vitals = [
+    _born,
+    for (var i = 0; i < families.length; i++)
+      if (families[i].marriage != null)
+        _mark('x' * min(families.length > 1 ? i + 1 : 1, 4), families[i].marriage!.date?.short ?? ''),
+    _died
+  ].where((s) => s.isNotEmpty).join('  ');
+
+  String get _born => birth?.date != null
+      ? _mark('°', birth!.date!.short)
+      : baptism?.date != null
+          ? _mark('~', baptism!.date!.short)
+          : '';
+  String get _died => deathDate != null ? _mark(death?.date != null ? '+' : '[]', deathDate!.short) : (isDead ? '+' : '');
+
+
+  Person? get father => _parent(true);
+  Person? get mother => _parent(false);
+  Person? _parent(bool first) {
+    for (final f in parentFamilies) {
+      final p = first ? f.husband : f.wife;
+      if (p != null) return p;
+    }
+    return null;
+  }
+
+  late final List<Person> parents = {
+    for (final f in parentFamilies) ...f.partners
+  }.toList();
+  late final List<Person> children = {for (final f in families) ...f.children}.toList();
+  late final List<Person> partners = {
+    for (final f in families) ...f.partners.where((p) => p != this)
+  }.toList();
+  late final List<Person> siblings = {
+    for (final p in parentFamilies) ...p.children.where((c) => c != this),
+    for (final p in parents) ...p.children.where((c) => c != this)
+  }.toList()
+    ..sort(byBirth);
+
+  /// La personne ou un de ses faits s'appuie sur une source.
+  late final bool sourced = citations.isNotEmpty || events.any((e) => e.citations.isNotEmpty);
+
+  /// Un fait précis s'appuie sur une cote ou une page, pas seulement sur un livre.
+  late final bool hasRecord = events.any((e) => e.citations.any((c) => c.page != null));
+}
+
+int byBirth(Person a, Person b) =>
+    (a.birthDate?.ordinal ?? 9999).compareTo(b.birthDate?.ordinal ?? 9999);
+
+class Family extends Rec {
+  Family(super.tree, super.node);
+  Person? husband, wife;
+  final List<Person> children = [];
+  List<Person> get partners => [husband, wife].nonNulls.toList();
+  Event? get marriage => event('MARR');
+  Person? other(Person p) => husband == p ? wife : husband;
+}
+
+class Source extends Rec {
+  Source(super.tree, super.node);
+  String get title => node.text('TITL') ?? node.text('ABBR') ?? tr('Source sans titre', 'Untitled source');
+  String? get author => node.text('AUTH');
+  String? get publication => node.text('PUBL');
+  String? get text => node.text('TEXT');
+
+  /// Fiches qui citent cette source, avec la page éventuelle.
+  final List<(Rec, Citation, Event?)> uses = [];
+}
+
+/// Une version de l'arbre. Chaque modification en produit une nouvelle qui
+/// partage les fiches inchangées ; l'annulation revient à la version d'avant.
+class FamilyTree {
+  final List<GedNode> roots;
+  final Map<String, Person> persons = {};
+  final Map<String, Family> families = {};
+  final Map<String, Source> sources = {};
+  final Map<String, GedNode> _records = {};
+
+  FamilyTree(this.roots) {
+    for (final r in roots) {
+      final id = r.xref;
+      if (id == null) continue;
+      _records[id] = r;
+      switch (r.tag) {
+        case 'INDI':
+          persons[id] = Person(this, r);
+        case 'FAM':
+          families[id] = Family(this, r);
+        case 'SOUR':
+          sources[id] = Source(this, r);
+      }
+    }
+    for (final f in families.values) {
+      Person? ref(String tag) => persons[f.node.child(tag)?.pointer];
+      f.husband = ref('HUSB');
+      f.wife = ref('WIFE');
+      // Deux conjoints sous la même balise (couples de même sexe chez certains logiciels).
+      if (f.wife == null) {
+        f.wife = f.node.all('HUSB').skip(1).map((n) => persons[n.pointer]).nonNulls.firstOrNull;
+      } else {
+        f.husband ??= f.node.all('WIFE').skip(1).map((n) => persons[n.pointer]).nonNulls.firstOrNull;
+      }
+      for (final c in f.node.all('CHIL')) {
+        final p = persons[c.pointer];
+        if (p != null && !f.children.contains(p)) f.children.add(p);
+      }
+    }
+    // Certains fichiers ne posent le lien que du côté de la personne.
+    for (final p in persons.values) {
+      for (final n in p.node.all('FAMC')) {
+        final f = families[n.pointer];
+        if (f != null && !f.children.contains(p)) f.children.add(p);
+      }
+      for (final n in p.node.all('FAMS')) {
+        final f = families[n.pointer];
+        if (f == null || f.partners.contains(p)) continue;
+        if (f.husband == null && (!p.isFemale || f.wife != null)) {
+          f.husband = p;
+        } else {
+          f.wife ??= p;
+        }
+      }
+    }
+    for (final f in families.values) {
+      for (final p in f.partners) {
+        p.families.add(f);
+      }
+      for (final c in f.children) {
+        c.parentFamilies.add(f);
+      }
+    }
+    for (final p in persons.values) {
+      if (p.families.length > 1) {
+        double at(Family f) =>
+            f.marriage?.date?.ordinal ?? f.children.map((c) => c.birthDate?.ordinal).nonNulls.firstOrNull ?? 9999;
+        p.families.sort((a, b) => at(a).compareTo(at(b)));
+      }
+    }
+    for (final Rec r in [...persons.values, ...families.values]) {
+      for (final c in r.citations) {
+        sources[c.sourceId]?.uses.add((r, c, null));
+      }
+      for (final e in r.events) {
+        for (final c in e.citations) {
+          sources[c.sourceId]?.uses.add((r, c, e));
+        }
+      }
+    }
+  }
+
+  factory FamilyTree.empty() => FamilyTree(parseGedcom('0 HEAD\n1 SOUR FILIATION\n2 NAME Filiation\n'
+      '1 SUBM @U1@\n1 GEDC\n2 VERS 5.5.1\n2 FORM LINEAGE-LINKED\n1 CHAR UTF-8\n'
+      '0 @U1@ SUBM\n1 NAME Filiation\n0 TRLR'));
+
+  GedNode? record(String id) => _records[id];
+
+  Media? _media(GedNode n, String owner, int index) {
+    final rec = n.pointer == null ? n : _records[n.pointer];
+    final file = rec?.child('FILE');
+    if (rec == null || file == null || file.value.trim().isEmpty) return null;
+    return Media(owner, index, n.pointer, file.value.trim(),
+        n.text('TITL') ?? file.text('TITL') ?? rec.text('TITL'));
+  }
+
+  late final Map<String, int> placeCounts = () {
+    final m = <String, int>{};
+    for (final Rec r in [...persons.values, ...families.values]) {
+      for (final e in r.events) {
+        if (e.place != null) m[e.place!] = (m[e.place!] ?? 0) + 1;
+      }
+    }
+    return m;
+  }();
+
+  /// Année de naissance, connue ou déduite des proches (28 ans par génération).
+  int? estimatedYear(String id) => _years[id];
+  late final Map<String, int> _years = () {
+    final y = <String, int>{};
+    for (final p in persons.values) {
+      final b = p.birthYear;
+      if (b != null) y[p.id] = b;
+    }
+    var frontier = [for (final id in y.keys) persons[id]!];
+    void spread() {
+      while (frontier.isNotEmpty) {
+        final next = <Person>[];
+        void give(Person q, int v) {
+          if (y.containsKey(q.id)) return;
+          y[q.id] = v;
+          next.add(q);
+        }
+
+        for (final p in frontier) {
+          final v = y[p.id]!;
+          for (final q in p.parents) {
+            give(q, v - 28);
+          }
+          for (final q in p.children) {
+            give(q, v + 28);
+          }
+          for (final q in p.partners) {
+            give(q, v);
+          }
+        }
+        frontier = next;
+      }
+    }
+
+    // Un mariage ou un décès daté renseigne mieux qu'un parent éloigné.
+    for (final p in persons.values) {
+      if (y.containsKey(p.id)) continue;
+      final m = p.families.map((f) => f.marriage?.date?.year).nonNulls.firstOrNull;
+      final d = p.deathYear;
+      if (m != null) {
+        y[p.id] = m - 26;
+      } else if (d != null) {
+        y[p.id] = d - 60;
+      } else {
+        continue;
+      }
+      frontier.add(p);
+    }
+    spread();
+    return y;
+  }();
+
+  FamilyTree edit(void Function(TreeEdit e) change) {
+    final e = TreeEdit._(this);
+    change(e);
+    e._clean();
+    return FamilyTree(e._roots);
+  }
+}
+
+/// Copie à l'écriture : seules les fiches touchées sont dupliquées.
+class TreeEdit {
+  final FamilyTree before;
+  final List<GedNode> _roots;
+  final Map<String, int> _at = {};
+  final Set<String> _fresh = {};
+
+  TreeEdit._(this.before) : _roots = [...before.roots] {
+    for (var i = 0; i < _roots.length; i++) {
+      final x = _roots[i].xref;
+      if (x != null) _at[x] = i;
+    }
+  }
+
+  GedNode rec(String id) {
+    final i = _at[id]!;
+    if (_fresh.add(id)) _roots[i] = _roots[i].clone();
+    return _roots[i];
+  }
+
+  String create(String tag) {
+    final prefix = switch (tag) { 'INDI' => 'I', 'FAM' => 'F', 'SOUR' => 'S', 'OBJE' => 'M', _ => 'X' };
+    var n = _at.length + 1;
+    while (_at.containsKey('$prefix$n')) {
+      n++;
+    }
+    final id = '$prefix$n';
+    var end = _roots.length;
+    if (_roots.last.tag == 'TRLR') end--;
+    _roots.insert(end, GedNode(tag, xref: id));
+    _at[id] = end;
+    _fresh.add(id);
+    return id;
+  }
+
+  /// Retire la fiche et tous les liens qui y mènent.
+  void delete(String id) {
+    bool refers(GedNode n) => n.pointer == id || n.children.any(refers);
+    void strip(GedNode n) {
+      n.children.removeWhere((c) => c.pointer == id);
+      n.children.forEach(strip);
+    }
+
+    for (final r in [..._roots]) {
+      if (r.xref != null && r.xref != id && refers(r)) strip(rec(r.xref!));
+    }
+    _roots.removeAt(_at[id]!);
+    _at.clear();
+    for (var i = 0; i < _roots.length; i++) {
+      final x = _roots[i].xref;
+      if (x != null) _at[x] = i;
+    }
+  }
+
+  String person({String given = '', String surname = '', String sex = 'U'}) {
+    final id = create('INDI');
+    final r = rec(id);
+    r.add('NAME', nameValue(given, surname));
+    if (sex != 'U') r.add('SEX', sex);
+    return id;
+  }
+
+  static String nameValue(String given, String surname) =>
+      '${given.trim()} /${surname.trim().replaceAll('/', '')}/'.trim();
+
+  void rename(String id, String given, String surname) {
+    final r = rec(id);
+    final n = r.child('NAME') ?? r.add('NAME');
+    n.value = nameValue(given, surname);
+    if (n.child('GIVN') != null) n.setText('GIVN', given);
+    if (n.child('SURN') != null) n.setText('SURN', surname);
+  }
+
+  void _link(String recId, String tag, String to) {
+    final r = rec(recId);
+    if (!r.all(tag).any((n) => n.pointer == to)) r.add(tag, '@$to@');
+  }
+
+  void addPartnerTo(String famId, String personId) {
+    final f = rec(famId);
+    final sex = rec(personId).text('SEX');
+    var tag = sex == 'F' ? 'WIFE' : 'HUSB';
+    if (f.child(tag) != null) tag = tag == 'WIFE' ? 'HUSB' : 'WIFE';
+    if (f.child(tag) != null) return;
+    f.children.insert(0, GedNode(tag, value: '@$personId@'));
+    _link(personId, 'FAMS', famId);
+  }
+
+  void addChildTo(String famId, String childId) {
+    _link(famId, 'CHIL', childId);
+    _link(childId, 'FAMC', famId);
+  }
+
+  String family({List<String> partners = const [], List<String> children = const []}) {
+    final id = create('FAM');
+    for (final p in partners) {
+      addPartnerTo(id, p);
+    }
+    for (final c in children) {
+      addChildTo(id, c);
+    }
+    return id;
+  }
+
+  void addParent(String childId, String parentId) {
+    // Relit les liens dans la version en cours de modification.
+    for (final n in rec(childId).all('FAMC')) {
+      final id = n.pointer;
+      if (id == null || !_at.containsKey(id)) continue;
+      final f = rec(id);
+      if (f.child('HUSB') == null || f.child('WIFE') == null) return addPartnerTo(id, parentId);
+    }
+    family(partners: [parentId], children: [childId]);
+  }
+
+  void addPartner(String personId, String partnerId) {
+    // Un enfant déjà saisi sans second parent : le conjoint complète cette famille.
+    for (final f in before.persons[personId]?.families ?? const <Family>[]) {
+      if (f.other(before.persons[personId]!) == null && before.persons[personId]!.families.length == 1) {
+        return addPartnerTo(f.id, partnerId);
+      }
+    }
+    family(partners: [personId, partnerId]);
+  }
+
+  /// [famId] : la famille choisie quand la personne a eu plusieurs conjoints.
+  void addChild(String parentId, String childId, [String? famId]) {
+    final f = famId ?? before.persons[parentId]?.families.firstOrNull?.id;
+    if (f == null) {
+      family(partners: [parentId], children: [childId]);
+    } else {
+      addChildTo(f, childId);
+    }
+  }
+
+  void addSibling(String personId, String siblingId) {
+    final f = before.persons[personId]?.parentFamilies.firstOrNull?.id;
+    if (f == null) {
+      family(children: [personId, siblingId]);
+    } else {
+      addChildTo(f, siblingId);
+    }
+  }
+
+  /// Réunit deux fiches d'une même personne. Rien n'est perdu : une seconde
+  /// date de naissance, par exemple, reste comme un fait supplémentaire.
+  void merge(String keepId, String dropId) {
+    final keep = rec(keepId), drop = rec(dropId);
+    String flat(GedNode n) => '${n.tag}|${n.value}|${n.children.map(flat).join(';')}';
+    for (final c in drop.children) {
+      final same = keep.children.where((k) => k.tag == c.tag);
+      if (same.any((k) => flat(k) == flat(c))) continue;
+      if (c.tag == 'SEX' && same.isNotEmpty) continue;
+      if (c.tag == 'NAME' && same.any((k) => fold(k.value) == fold(c.value))) continue;
+      final twin = same.where((k) => eventTags.containsKey(c.tag) && _agrees(k, c)).firstOrNull;
+      if (twin == null) {
+        keep.children.add(c.clone());
+        continue;
+      }
+      if (twin.value.isEmpty || twin.value == 'Y') twin.value = c.value;
+      for (final d in c.children) {
+        if (!twin.children.any((k) => d.tag == 'SOUR' || d.tag == 'NOTE' ? flat(k) == flat(d) : k.tag == d.tag)) twin.children.add(d.clone());
+      }
+    }
+    for (final f in [..._roots]) {
+      if (f.tag != 'FAM' || !f.children.any((c) => c.pointer == dropId)) continue;
+      final r = rec(f.xref!);
+      for (final c in r.children.where((c) => c.pointer == dropId).toList()) {
+        r.children.any((k) => k.pointer == keepId && k.tag == c.tag) ? r.children.remove(c) : c.value = '@$keepId@';
+      }
+    }
+    delete(dropId);
+    // Deux fiches de famille pour le même couple n'en font plus qu'une.
+    final fams = [for (final n in rec(keepId).all('FAMS')) n.pointer].nonNulls.where(_at.containsKey).toSet().toList();
+    String couple(String id) => ([for (final t in ['HUSB', 'WIFE']) ...rec(id).all(t).map((n) => n.value)]..sort()).join();
+    for (var i = 0; i < fams.length; i++) {
+      for (var j = fams.length - 1; j > i; j--) {
+        if (couple(fams[i]) != couple(fams[j]) || rec(fams[i]).child('HUSB') == null || rec(fams[i]).child('WIFE') == null) continue;
+        final a = rec(fams[i]), b = rec(fams[j]);
+        for (final c in b.children) {
+          if (a.children.any((k) => flat(k) == flat(c) || (k.tag == c.tag && eventTags.containsKey(k.tag) && _agrees(k, c)))) continue;
+          a.children.add(c.clone());
+          if (c.tag == 'CHIL') _link(c.pointer!, 'FAMC', fams[i]);
+        }
+        delete(fams.removeAt(j));
+      }
+    }
+  }
+
+  static bool _agrees(GedNode a, GedNode b) {
+    bool ok(String t) => a.text(t) == null || b.text(t) == null || fold(a.text(t)!) == fold(b.text(t)!);
+    return ok('DATE') && ok('PLAC') && (a.value == b.value || a.value.isEmpty || b.value.isEmpty || a.value == 'Y' || b.value == 'Y');
+  }
+
+  void unlink(String famId, String personId) {
+    rec(famId).children.removeWhere((c) => ['HUSB', 'WIFE', 'CHIL'].contains(c.tag) && c.pointer == personId);
+    rec(personId).children.removeWhere((c) => ['FAMC', 'FAMS'].contains(c.tag) && c.pointer == famId);
+  }
+
+  /// Une famille réduite à une seule personne et sans aucun fait ne dit plus rien.
+  void _clean() {
+    for (final id in _fresh.toList()) {
+      final i = _at[id];
+      if (i == null || _roots[i].tag != 'FAM') continue;
+      final links = _roots[i].children.where((c) => ['HUSB', 'WIFE', 'CHIL'].contains(c.tag)).length;
+      final facts = _roots[i].children.where((c) => !['HUSB', 'WIFE', 'CHIL', 'CHAN'].contains(c.tag)).length;
+      if (links < 2 && facts == 0) delete(id);
+    }
+  }
+}

@@ -1,0 +1,295 @@
+/// Parenté : ascendance, chemins, noms des liens, lignées et contrôles.
+library;
+
+import 'dart:math';
+
+import '../i18n.dart';
+import 'tree.dart';
+
+/// Distance de chaque ancêtre, la personne elle-même comprise (0).
+Map<Person, int> ancestors(Person p) {
+  final depth = {p: 0};
+  final queue = [p];
+  for (var i = 0; i < queue.length; i++) {
+    for (final q in queue[i].parents) {
+      if (depth.containsKey(q)) continue;
+      depth[q] = depth[queue[i]]! + 1;
+      queue.add(q);
+    }
+  }
+  return depth;
+}
+
+/// La personne d'où regarder l'arbre à la première ouverture : celle qui a le
+/// plus d'ancêtres connus, la plus jeune en cas d'égalité.
+Person? defaultRoot(FamilyTree t) {
+  Person? best;
+  var bestScore = -1;
+  for (final p in t.persons.values) {
+    if (p.children.isNotEmpty && p.parents.isNotEmpty) continue;
+    final score = ancestors(p).length;
+    if (score > bestScore ||
+        (score == bestScore && (p.birthYear ?? 0) > (best?.birthYear ?? 0))) {
+      best = p;
+      bestScore = score;
+    }
+  }
+  return best ?? t.persons.values.firstOrNull;
+}
+
+class Kinship {
+  final Person root;
+  final Map<Person, int> rootAncestors;
+  Kinship(this.root) : rootAncestors = ancestors(root);
+
+  /// Chemin de [p] jusqu'à la racine. Le sang d'abord, l'alliance sinon.
+  List<Person> path(Person p) => _blood(p)?.$1 ?? _any(p);
+
+  (List<Person>, int, int, Person)? _blood(Person p) {
+    final mine = ancestors(p);
+    Person? common;
+    var best = 1 << 30;
+    for (final e in mine.entries) {
+      final d = rootAncestors[e.key];
+      if (d != null && d + e.value < best) {
+        best = d + e.value;
+        common = e.key;
+      }
+    }
+    if (common == null) return null;
+    List<Person> climb(Person from, Map<Person, int> depth) {
+      // Redescend de l'ancêtre commun en suivant les profondeurs décroissantes.
+      final line = [common!];
+      while (line.last != from) {
+        final d = depth[line.last]!;
+        line.add(line.last.children.firstWhere((c) => depth[c] == d - 1));
+      }
+      return line;
+    }
+
+    final up = climb(p, mine).reversed.toList();
+    final down = climb(root, rootAncestors);
+    return ([...up, ...down.skip(1)], rootAncestors[common]!, mine[common]!, common);
+  }
+
+  List<Person> _any(Person p) {
+    final from = <Person, Person?>{p: null};
+    final queue = [p];
+    for (var i = 0; i < queue.length; i++) {
+      if (queue[i] == root) break;
+      for (final q in [...queue[i].partners, ...queue[i].children, ...queue[i].parents]) {
+        if (from.containsKey(q)) continue;
+        from[q] = queue[i];
+        queue.add(q);
+      }
+    }
+    if (!from.containsKey(root)) return const [];
+    final out = <Person>[];
+    for (Person? q = root; q != null; q = from[q]) {
+      out.add(q);
+    }
+    return out.reversed.toList();
+  }
+
+  String relation(Person p) {
+    if (p == root) return tr('De cujus, au centre de l’arbre', 'Central person of the tree');
+    final who = root.firstName;
+    final b = _blood(p);
+    if (b != null) return _name(p, b.$2, b.$3, who);
+    if (root.partners.contains(p)) return tr('${_g(p, 'Conjoint', 'Conjointe')} ${_de(who)}', 'Partner of $who');
+    for (final q in p.partners) {
+      final c = _blood(q);
+      if (c == null) continue;
+      return tr('${_g(p, 'Conjoint', 'Conjointe')} ${_de(q.name)}', 'Partner of ${q.name}');
+    }
+    return _any(p).isEmpty
+        ? tr('Sans lien connu avec $who', 'No known link to $who')
+        : tr('Parenté par alliance avec $who', 'Related to $who by marriage');
+  }
+
+  static String _g(Person p, String m, String f) => p.isFemale ? f : m;
+  static String _de(String who) => RegExp(r'^[aeiouyh]').hasMatch(fold(who)) ? 'd’$who' : 'de $who';
+
+  /// [a] générations de la racine à l'ancêtre commun, [o] de la personne à lui.
+  static String _name(Person p, int a, int o, String who) {
+    final f = p.isFemale;
+    if (!isFrench) {
+      String great(int n, String s) => n == 0 ? s : n == 1 ? 'great-$s' : '$n× great-$s';
+      final s = o == 0
+          ? (a == 1 ? (f ? 'mother' : 'father') : great(a - 2, f ? 'grandmother' : 'grandfather'))
+          : a == 0
+              ? (o == 1 ? (f ? 'daughter' : 'son') : great(o - 2, f ? 'granddaughter' : 'grandson'))
+              : a == 1 && o == 1
+                  ? (f ? 'sister' : 'brother')
+                  : o == 1
+                      ? great(a - 2, f ? 'aunt' : 'uncle')
+                      : a == 1
+                          ? great(o - 2, f ? 'niece' : 'nephew')
+                          : 'cousin ($a and $o generations to the shared ancestor)';
+      final text = '$s of $who';
+      return text[0].toUpperCase() + text.substring(1);
+    }
+    final de = _de(who);
+    if (o == 0) {
+      return switch (a) {
+        1 => '${f ? 'Mère' : 'Père'} $de',
+        2 => '${f ? 'Grand-mère' : 'Grand-père'} $de',
+        3 => 'Arrière-grand-${f ? 'mère' : 'père'} $de',
+        4 => 'Arrière-arrière-grand-${f ? 'mère' : 'père'} $de',
+        _ => 'Ancêtre $de à la ${a}e génération'
+      };
+    }
+    if (a == 0) {
+      return switch (o) {
+        1 => '${f ? 'Fille' : 'Fils'} $de',
+        2 => '${f ? 'Petite-fille' : 'Petit-fils'} $de',
+        3 => 'Arrière-petit${f ? 'e-fille' : '-fils'} $de',
+        _ => 'Descendant${f ? 'e' : ''} $de à la ${o}e génération'
+      };
+    }
+    if (o == 1) {
+      return switch (a) {
+        1 => '${f ? 'Sœur' : 'Frère'} $de',
+        2 => '${f ? 'Tante' : 'Oncle'} $de',
+        3 => 'Grand-${f ? 'tante' : 'oncle'} $de',
+        4 => 'Arrière-grand-${f ? 'tante' : 'oncle'} $de',
+        _ => '${f ? 'Sœur' : 'Frère'} d’un ancêtre $de à la ${a - 1}e génération'
+      };
+    }
+    if (a == 1) {
+      return switch (o) {
+        2 => '${f ? 'Nièce' : 'Neveu'} $de',
+        3 => '${f ? 'Petite-nièce' : 'Petit-neveu'} $de',
+        _ => 'Descendant${f ? 'e' : ''} d’un frère ou d’une sœur $de'
+      };
+    }
+    if (a == 2 && o == 2) return '${f ? 'Cousine germaine' : 'Cousin germain'} $de';
+    if (a == 3 && o == 3) return '${f ? 'Cousine issue' : 'Cousin issu'} de germain $de';
+    return 'Cousin${f ? 'e' : ''} $de au ${a + o}e degré';
+  }
+}
+
+/// Premier numéro Sosa-Stradonitz de chaque ancêtre.
+Map<Person, BigInt> sosaNumbers(Person root) {
+  final n = {root: BigInt.one};
+  final queue = [root];
+  for (var i = 0; i < queue.length; i++) {
+    final p = queue[i], k = n[p]! * BigInt.two;
+    final f = p.father ?? (p.mother == null ? p.parents.firstOrNull : null), m = p.mother;
+    if (f != null && !n.containsKey(f)) {
+      n[f] = k;
+      queue.add(f);
+    }
+    if (m != null && !n.containsKey(m)) {
+      n[m] = k + BigInt.one;
+      queue.add(m);
+    }
+  }
+  return n;
+}
+
+class Lineage {
+  final Person head;
+  final List<Person> members;
+  final int index;
+  Lineage(this.head, this.members, this.index);
+}
+
+/// Sépare l'ascendance en grandes branches : on ouvre toujours la plus fournie,
+/// jusqu'à [wanted] lignées. Les personnes du tronc n'appartiennent à aucune.
+List<Lineage> lineages(Person root, {int wanted = 6}) {
+  final taken = {root};
+  final open = <Person, List<Person>>{};
+
+  // Chaque ancêtre va à la première branche qui l'atteint, au plus court.
+  List<List<Person>> split(List<Person> heads) {
+    final owner = <Person, int>{};
+    final queue = <Person>[];
+    for (var i = 0; i < heads.length; i++) {
+      if (taken.contains(heads[i]) || owner.containsKey(heads[i])) continue;
+      owner[heads[i]] = i;
+      queue.add(heads[i]);
+    }
+    for (var i = 0; i < queue.length; i++) {
+      for (final p in queue[i].parents) {
+        if (taken.contains(p) || owner.containsKey(p) || open.values.any((m) => m.contains(p))) continue;
+        owner[p] = owner[queue[i]]!;
+        queue.add(p);
+      }
+    }
+    return [
+      for (var i = 0; i < heads.length; i++)
+        [for (final p in queue) if (owner[p] == i) p]
+    ];
+  }
+
+  void expand(Person p) {
+    final heads = p.parents;
+    final parts = split(heads);
+    for (var i = 0; i < heads.length; i++) {
+      if (parts[i].isNotEmpty) open[heads[i]] = parts[i];
+    }
+  }
+
+  expand(root);
+  while (open.isNotEmpty && open.length < wanted) {
+    final next = open.keys.where((p) => open[p]!.length > 1).fold<Person?>(
+        null, (a, b) => a == null || open[b]!.length > open[a]!.length ? b : a);
+    if (next == null) break;
+    open.remove(next);
+    taken.add(next);
+    expand(next);
+  }
+  // De haut en bas, dans l'ordre du dessin : côté père d'abord.
+  final order = <Person>[];
+  final seen = <Person>{};
+  void walk(Person p) {
+    if (!seen.add(p)) return;
+    if (open.containsKey(p)) {
+      order.add(p);
+    } else {
+      [p.father, p.mother].nonNulls.forEach(walk);
+    }
+  }
+
+  walk(root);
+  return [for (var i = 0; i < order.length; i++) Lineage(order[i], open[order[i]]!, i)];
+}
+
+/// Ce qu'il manque sur une fiche, du plus utile au moins utile.
+List<String> gaps(Person p) => [
+      if (p.birthDate == null) tr('la date de naissance', 'the birth date'),
+      if (p.birthPlace == null) tr('le lieu de naissance', 'the birthplace'),
+      if (p.parents.length < 2)
+        p.parents.isEmpty
+            ? tr('les parents', 'the parents')
+            : p.father == null
+                ? tr('le père', 'the father')
+                : tr('la mère', 'the mother'),
+      if (p.families.any((f) => f.partners.length == 2 && f.marriage?.date == null))
+        tr('la date de mariage', 'the marriage date'),
+      if (!p.maybeLiving && p.deathDate == null) tr('la date de décès', 'the death date'),
+      if (!p.sourced) tr('une source', 'a source'),
+    ];
+
+/// Ancêtres directs dont on ignore les parents, les plus proches d'abord :
+/// c'est là que l'arbre peut encore pousser.
+List<(Person, int)> brickWalls(Person root) => [
+      for (final e in ancestors(root).entries)
+        if (e.key.parents.length < 2) (e.key, e.value)
+    ]..sort((a, b) => a.$2.compareTo(b.$2));
+
+List<(String, List<Person>)> tally(Iterable<Person> people, Iterable<String> Function(Person) keys, {int top = 8}) {
+  final m = <String, List<Person>>{};
+  final names = <String, String>{};
+  for (final p in people) {
+    for (final k in {for (final s in keys(p)) if (s.trim().isNotEmpty) s.trim()}) {
+      final f = fold(k);
+      names.putIfAbsent(f, () => k);
+      (m[f] ??= []).add(p);
+    }
+  }
+  final rows = [for (final e in m.entries) (names[e.key]!, e.value)]
+    ..sort((a, b) => b.$2.length.compareTo(a.$2.length));
+  return rows.sublist(0, min(top, rows.length));
+}
