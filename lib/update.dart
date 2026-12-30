@@ -16,7 +16,7 @@ import 'package:url_launcher/url_launcher.dart';
 
 import 'install.dart';
 
-const appVersion = '0.5.0'; // suit pubspec.yaml, un test le contrôle
+const appVersion = '0.5.1'; // suit pubspec.yaml, un test le contrôle
 const _repo = 'Methode-dev/GEDFI';
 
 /// Vrai si [a] est plus récente que [b]. « 0.10.0 » passe après « 0.9.2 ».

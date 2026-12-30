@@ -6,6 +6,11 @@ import 'i18n.dart';
 import 'update.dart';
 
 const news = <(String, List<(String, String)>)>[
+  ('0.5.1', [
+    ('Le menu est rangé par groupes, avec les raccourcis clavier.', 'The menu is sorted into groups, with keyboard shortcuts.'),
+    ('À l’accueil, une croix retire un arbre de la liste « Ouverts récemment ».', 'On the start screen, a cross removes a tree from “Recently opened”.'),
+    ('« Nouvel arbre » quitte le menu : utilisez « Commencer un arbre » à l’accueil.', '“New tree” has left the menu: use “Start a tree” on the start screen.'),
+  ]),
   ('0.5.0', [
     ('Six thèmes, clairs et sombres, dont un à contraste élevé. Vous pouvez aussi créer le vôtre.', 'Six themes, light and dark, including high contrast. You can also make your own.'),
     ('Les mises à jour s’installent en deux clics et rouvrent votre arbre.', 'Updates install in two clicks and reopen your tree.'),
