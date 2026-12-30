@@ -270,7 +270,7 @@ class SidePanelState extends State<SidePanel> {
   Widget _sources() {
     final src = st.tree.sources[openSource];
     if (src != null) {
-      final about = [src.author, src.publication].nonNulls.join('\n');
+      final about = [src.author, src.publication, src.where].nonNulls.join('\n');
       final uses = [...src.uses];
       return Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
         Btn(icon: Icons.arrow_back, label: tr('Toutes les sources', 'All sources'), onTap: () => setState(() => openSource = null)),
@@ -300,7 +300,7 @@ class SidePanelState extends State<SidePanel> {
                 child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
                   Row(children: [SexMark(p.sex, color: lineColor(st, p)), const SizedBox(width: 10), Expanded(child: Text(p.name, style: strong)), Text(e?.symbol ?? '', style: strong)]),
                   if (c.page != null || e != null)
-                    Padding(padding: const EdgeInsets.only(left: 20), child: Text([e?.label, c.page].nonNulls.join(', '), style: small, maxLines: 2, overflow: TextOverflow.ellipsis)),
+                    Padding(padding: const EdgeInsets.only(left: 20), child: Text([e?.label, c.page, if (c.hasImage) tr('image', 'image')].nonNulls.join(', '), style: small, maxLines: 2, overflow: TextOverflow.ellipsis)),
                 ])),
       ]);
     }

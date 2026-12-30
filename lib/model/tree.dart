@@ -48,15 +48,43 @@ String eventLabel(String tag) {
   return l == null ? tag : tr(l.$1, l.$2);
 }
 
+String qualityLabel(int q) => switch (q) {
+      3 => tr('Acte original', 'Original record'),
+      2 => tr('Copie ou relevé', 'Copy or index'),
+      1 => tr('Témoignage ou arbre d’un tiers', 'Testimony or someone else’s tree'),
+      _ => tr('Déduction', 'Deduction'),
+    };
+
 class Citation {
   final GedNode node;
   Citation(this.node);
   String? get sourceId => node.pointer;
   String? get page => node.text('PAGE');
+  /// L'acte recopié, propre à cette citation.
   String? get quote => node.child('DATA')?.text('TEXT') ?? node.text('TEXT');
+
+  /// De 3 (acte original) à 0 (déduction), selon l'échelle du GEDCOM.
+  int? get quality {
+    final q = int.tryParse(node.text('QUAY') ?? '');
+    return q != null && q >= 0 && q <= 3 ? q : null;
+  }
+
+  bool get hasImage => node.child('OBJE') != null;
+
+  /// Dit quel acte regarder, et pas seulement dans quel registre.
+  bool get precise => page != null || hasImage || quote != null;
 
   /// Une source décrite sur place, sans fiche (admis en 5.5.1).
   String? get inline => node.pointer == null && node.value.trim().isNotEmpty ? node.value.trim() : null;
+}
+
+/// Pose la transcription là où la citation la porte déjà, sinon dans `DATA`.
+void writeQuote(GedNode cite, String text) {
+  final direct = cite.child('DATA')?.child('TEXT') == null && (cite.child('TEXT') != null || cite.pointer == null);
+  if (direct) return cite.setText('TEXT', text);
+  final data = cite.child('DATA') ?? cite.add('DATA');
+  data.setText('TEXT', text);
+  if (data.children.isEmpty) cite.children.remove(data);
 }
 
 /// Un fait daté ou situé, porté par une personne ou par une famille.
@@ -234,7 +262,12 @@ class Person extends Rec {
   late final bool sourced = citations.isNotEmpty || events.any((e) => e.citations.isNotEmpty);
 
   /// Un fait précis s'appuie sur une cote ou une page, pas seulement sur un livre.
-  late final bool hasRecord = events.any((e) => e.citations.any((c) => c.page != null));
+  late final bool hasRecord = events.any((e) => e.citations.any((c) => c.page != null || c.hasImage));
+
+  /// Tout ce qui est cité pour la personne et pour ses unions.
+  late final List<Citation> allCitations = [
+    for (final Rec r in [this, ...families]) ...[...r.citations, for (final e in r.events) ...e.citations]
+  ];
 }
 
 /// Place d'un fait dans une vie. Un baptême dont on ne sait que l'année suit la
@@ -263,6 +296,15 @@ class Source extends Rec {
   String? get author => node.text('AUTH');
   String? get publication => node.text('PUBL');
   String? get text => node.text('TEXT');
+
+  /// Où consulter la source, et sous quelle cote.
+  String? get repository {
+    final r = node.child('REPO');
+    return r?.pointer == null ? r?.value.trim().nonEmpty : tree.record(r!.pointer!)?.text('NAME');
+  }
+
+  String? get callNumber => node.child('REPO')?.text('CALN');
+  String? get where => [repository, callNumber].nonNulls.join(', ').nonEmpty;
 
   /// Fiches qui citent cette source, avec la page éventuelle.
   final List<(Rec, Citation, Event?)> uses = [];
@@ -360,6 +402,10 @@ class FamilyTree {
       '0 @U1@ SUBM\n1 NAME Filiation\n0 TRLR'));
 
   GedNode? record(String id) => _records[id];
+  Iterable<String> get repositories => {for (final r in roots) if (r.tag == 'REPO') r.text('NAME')}.nonNulls;
+
+  /// Images rattachées à une citation. Elles se retirent en modifiant le fait.
+  List<Media> mediaOf(Citation c) => [for (final n in c.node.all('OBJE')) _media(n, '', -1)].nonNulls.toList();
 
   Media? _media(GedNode n, String owner, int index) {
     final rec = n.pointer == null ? n : _records[n.pointer];
@@ -460,7 +506,7 @@ class TreeEdit {
   }
 
   String create(String tag) {
-    final prefix = switch (tag) { 'INDI' => 'I', 'FAM' => 'F', 'SOUR' => 'S', 'OBJE' => 'M', _ => 'X' };
+    final prefix = switch (tag) { 'INDI' => 'I', 'FAM' => 'F', 'SOUR' => 'S', 'OBJE' => 'M', 'REPO' => 'R', _ => 'X' };
     var n = _at.length + 1;
     while (_at.containsKey('$prefix$n')) {
       n++;
@@ -507,6 +553,31 @@ class TreeEdit {
     r.add('NAME', nameValue(given, surname));
     if (sex != 'U') r.add('SEX', sex);
     return id;
+  }
+
+  /// Dépôt et cote d'une source. Un dépôt déjà nommé ailleurs est réutilisé.
+  void keptAt(String sourceId, String repository, String callNumber) {
+    final s = rec(sourceId), name = repository.trim();
+    var link = s.child('REPO');
+    if (link == null) {
+      if (name.isEmpty && callNumber.trim().isEmpty) return;
+      link = s.add('REPO');
+    }
+    final now = link.pointer == null || !_at.containsKey(link.pointer) ? link.value : _roots[_at[link.pointer]!].text('NAME') ?? '';
+    if (now != name) {
+      if (name.isEmpty) {
+        link.value = _v7 ? '@VOID@' : '';
+      } else {
+        var id = _roots.where((r) => r.tag == 'REPO' && r.xref != null && fold(r.text('NAME') ?? '') == fold(name)).firstOrNull?.xref;
+        if (id == null) {
+          id = create('REPO');
+          rec(id).add('NAME', name);
+        }
+        link.value = '@$id@';
+      }
+    }
+    link.setText('CALN', callNumber);
+    if (name.isEmpty && link.children.isEmpty) s.children.remove(link);
   }
 
   /// Décès connu, date inconnue. Sans effet si un décès ou une inhumation existe.

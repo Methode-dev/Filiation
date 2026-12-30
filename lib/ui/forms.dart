@@ -1,3 +1,4 @@
+import 'package:file_selector/file_selector.dart';
 import 'package:flutter/material.dart';
 
 import '../gedcom/date.dart';
@@ -5,7 +6,7 @@ import '../gedcom/node.dart';
 import '../i18n.dart';
 import '../model/tree.dart';
 import '../model/witness.dart';
-import 'person_card.dart' show MenuBtn;
+import 'person_card.dart' show MediaThumb, MenuBtn, showMedia;
 import 'state.dart';
 import 'theme.dart';
 
@@ -368,26 +369,79 @@ class PersonPicker extends StatelessWidget {
 
 // --------------------------------------------------------------------- faits
 
+class _Image {
+  final GedNode? before;
+  final Media media;
+  final String? file; // à copier à l'enregistrement
+  _Image(this.media, {this.before, this.file});
+}
+
 class _Cite {
   final GedNode? node; // ligne d'origine, pour garder ce qu'elle porte de plus
   String? sourceId;
-  final title = TextEditingController();
-  final page = TextEditingController();
+  final title = TextEditingController(), page = TextEditingController(), quote = TextEditingController();
+  final repository = TextEditingController(), callNumber = TextEditingController();
+  int? quality;
+  List<_Image> images = [];
+  bool transcribing = false;
   _Cite(this.node);
+
+  bool get isEmpty => [title, page, quote].every((c) => c.text.trim().isEmpty) && images.isEmpty;
+}
+
+/// Un champ libre qui propose ce qui existe déjà.
+class SuggestField extends StatelessWidget {
+  final TextEditingController controller;
+  final String label;
+  final List<String> options;
+  final VoidCallback? onChanged;
+  const SuggestField(this.controller, this.label, this.options, {super.key, this.onChanged});
+  @override
+  Widget build(BuildContext context) => LayoutBuilder(
+      builder: (_, box) => Autocomplete<String>(
+            initialValue: controller.value,
+            optionsBuilder: (v) => options.where((t) => fold(t).contains(fold(v.text)) && t != v.text).take(8),
+            onSelected: (s) {
+              controller.text = s;
+              onChanged?.call();
+            },
+            fieldViewBuilder: (_, t, f, submit) => TextField(
+                controller: t,
+                focusNode: f,
+                onChanged: (s) {
+                  controller.text = s;
+                  onChanged?.call();
+                },
+                onSubmitted: (_) => submit(),
+                decoration: InputDecoration(labelText: label)),
+            optionsViewBuilder: (_, pick, o) => OptionList(width: box.maxWidth, options: o.toList(), onPick: pick),
+          ));
 }
 
 class CiteEditor extends StatefulWidget {
   final AppState st;
   final List<_Cite> list;
-  const CiteEditor(this.st, this.list, {super.key});
+
+  /// Images déjà rangées sur les fiches concernées, à choisir sans les recopier.
+  final List<Media> near;
+  const CiteEditor(this.st, this.list, {super.key, this.near = const []});
   @override
   State<CiteEditor> createState() => _CiteEditorState();
 }
 
 class _CiteEditorState extends State<CiteEditor> {
+  AppState get st => widget.st;
+
+  Future<void> _browse(_Cite c) async {
+    final files = await openFiles();
+    if (!mounted) return;
+    setState(() => c.images.addAll([for (final f in files) _Image(Media('', -1, null, f.path, f.name), file: f.path)]));
+  }
+
   @override
   Widget build(BuildContext context) {
-    final sources = widget.st.tree.sources.values.toList()..sort((a, b) => fold(a.title).compareTo(fold(b.title)));
+    final sources = st.tree.sources.values.toList()..sort((a, b) => fold(a.title).compareTo(fold(b.title)));
+    final titles = [for (final s in sources) s.title], places = st.tree.repositories.toList()..sort();
     return Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
       for (final c in widget.list)
         Container(
@@ -395,30 +449,76 @@ class _CiteEditorState extends State<CiteEditor> {
             margin: const EdgeInsets.only(bottom: 10),
             padding: const EdgeInsets.all(12),
             decoration: BoxDecoration(color: C.lift, borderRadius: BorderRadius.circular(6)),
-            child: Column(children: [
+            child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
               Row(children: [
-                Expanded(
-                    child: LayoutBuilder(
-                        builder: (_, box) => Autocomplete<String>(
-                              initialValue: c.title.value,
-                              optionsBuilder: (v) => sources.map((s) => s.title).where((t) => fold(t).contains(fold(v.text)) && t != v.text).take(8),
-                              onSelected: (s) => c.title.text = s,
-                              fieldViewBuilder: (_, t, f, submit) => TextField(
-                                  controller: t, focusNode: f, onChanged: (s) => c.title.text = s, onSubmitted: (_) => submit(),
-                                  decoration: InputDecoration(labelText: tr('Source (registre, livre, site…)', 'Source (register, book, website…)'))),
-                              optionsViewBuilder: (_, pick, o) => OptionList(width: box.maxWidth, options: o.toList(), onPick: pick),
-                            ))),
+                Expanded(child: SuggestField(c.title, tr('Source (registre, livre, site…)', 'Source (register, book, website…)'), titles, onChanged: () => setState(() {}))),
                 const SizedBox(width: 8),
                 Btn(icon: Icons.close, tip: tr('Retirer cette source', 'Remove this source'), onTap: () => setState(() => widget.list.remove(c)))
               ]),
+              ..._where(c, sources, places),
               const SizedBox(height: 10),
-              field(c.page, tr('Page, vue, cote ou adresse web', 'Page, image, reference or web address')),
+              field(c.page, tr('Page, vue, acte ou adresse web', 'Page, image, entry or web address')),
+              for (final i in c.images) _image(c, i),
+              if (c.transcribing) ...[const SizedBox(height: 10), field(c.quote, tr('Transcription de l’acte', 'Transcript of the record'), lines: 4, focus: c.quote.text.isEmpty)],
+              const SizedBox(height: 10),
+              Wrap(spacing: 7, runSpacing: 7, children: [
+                _addImage(c),
+                if (!c.transcribing) Btn(icon: Icons.notes, label: tr('Transcrire l’acte', 'Transcribe the record'), onTap: () => setState(() => c.transcribing = true)),
+                MenuBtn(
+                    icon: Icons.verified_outlined,
+                    label: c.quality == null ? tr('Fiabilité', 'Reliability') : qualityLabel(c.quality!),
+                    tip: tr('Fiabilité de la source pour ce fait', 'How reliable the source is for this fact'),
+                    items: [
+                      for (final q in [3, 2, 1, 0]) (qualityLabel(q), () => setState(() => c.quality = q)),
+                      (tr('Non précisée', 'Not given'), () => setState(() => c.quality = null)),
+                    ]),
+              ]),
             ])),
       Align(
           alignment: Alignment.centerLeft,
           child: Btn(icon: Icons.add, label: tr('Citer une source', 'Cite a source'), onTap: () => setState(() => widget.list.add(_Cite(null))))),
     ]);
   }
+
+  /// Le dépôt et la cote valent pour toute la source : ils se saisissent avec
+  /// une source nouvelle, et se rappellent seulement pour une source connue.
+  List<Widget> _where(_Cite c, List<Source> sources, List<String> places) {
+    final title = c.title.text.trim();
+    if (title.isEmpty || (c.node != null && c.sourceId == null && c.node!.value.trim() == title)) return const [];
+    final known = sources.where((s) => s.title == title).firstOrNull;
+    if (known != null) return [if (known.where != null) Padding(padding: const EdgeInsets.fromLTRB(12, 5, 0, 0), child: Text(known.where!, style: small))];
+    return [
+      const SizedBox(height: 10),
+      Row(children: [
+        Expanded(flex: 3, child: SuggestField(c.repository, tr('Dépôt (archives, mairie…)', 'Repository (archive, town hall…)'), places)),
+        const SizedBox(width: 10),
+        Expanded(flex: 2, child: field(c.callNumber, tr('Cote', 'Call number'))),
+      ])
+    ];
+  }
+
+  Widget _addImage(_Cite c) {
+    final used = {for (final i in c.images) i.media.file};
+    final near = [for (final m in widget.near) if (used.add(m.file)) m];
+    final label = tr('Image de l’acte', 'Image of the record');
+    if (st.path == null && near.isEmpty) {
+      return Btn(icon: Icons.add_photo_alternate_outlined, label: label, tip: tr('Enregistrez d’abord l’arbre : les médias se rangent à côté de lui.', 'Save the tree first: media are stored next to it.'));
+    }
+    if (near.isEmpty) return Btn(icon: Icons.add_photo_alternate_outlined, label: label, onTap: () => _browse(c));
+    return MenuBtn(icon: Icons.add_photo_alternate_outlined, label: label, items: [
+      if (st.path != null) (tr('Choisir un fichier…', 'Choose a file…'), () => _browse(c)),
+      for (final m in near.take(12)) (m.label, () => setState(() => c.images.add(_Image(m)))),
+    ]);
+  }
+
+  Widget _image(_Cite c, _Image i) => Padding(
+      padding: const EdgeInsets.only(top: 10),
+      child: Row(children: [
+        MediaThumb(st, i.media, size: 52, onTap: () => showMedia(context, st, Media('', -1, i.media.recordId, i.media.file, i.media.title), text: c.quote.text)),
+        const SizedBox(width: 10),
+        Expanded(child: Text(i.media.label, style: strong, maxLines: 2, overflow: TextOverflow.ellipsis)),
+        Btn(icon: Icons.close, tip: tr('Retirer cette image', 'Remove this image'), onTap: () => setState(() => c.images.remove(i))),
+      ]));
 }
 
 List<_Cite> _cites(AppState st, Iterable<GedNode> nodes) => [
@@ -427,18 +527,49 @@ List<_Cite> _cites(AppState st, Iterable<GedNode> nodes) => [
           ..sourceId = n.pointer
           ..title.text = st.tree.sources[n.pointer]?.title ?? (n.pointer == null ? n.value : '')
           ..page.text = n.text('PAGE') ?? ''
+          ..quote.text = Citation(n).quote ?? ''
+          ..transcribing = Citation(n).quote != null
+          ..quality = Citation(n).quality
+          ..images = _images(st, n)
     ];
 
-void _writeCites(AppState st, TreeEdit e, GedNode target, List<_Cite> list, Iterable<GedNode> before) {
-  final keep = <GedNode>[];
+List<_Image> _images(AppState st, GedNode n) => [
+      for (final o in n.all('OBJE'))
+        for (final m in st.tree.mediaOf(Citation(GedNode('SOUR', children: [o])))) _Image(m, before: o)
+    ];
+
+/// Médias des personnes concernées par la fiche, sans doublon.
+List<Media> _near(Rec owner) {
+  final seen = <String>{};
+  return [
+    for (final Rec r in [owner, if (owner is Family) ...owner.partners, if (owner is Person) ...owner.families])
+      for (final m in r.media) if (seen.add(m.file)) m
+  ];
+}
+
+/// Copie d'abord les nouvelles images, puis applique la modification.
+void _withFiles(BuildContext context, AppState st, List<_Cite> list, void Function(Map<String, String> links) apply) {
+  final files = {for (final c in list) for (final i in c.images) i.file}.nonNulls.toList();
+  if (files.isEmpty) return apply(const {});
+  final bar = ScaffoldMessenger.of(context);
+  st.copyMedia(files).then(apply, onError: (Object e) {
+    // Le reste de la saisie n'est pas perdu pour une image illisible.
+    apply(const {});
+    bar.showSnackBar(SnackBar(content: Text(tr('Le fait est enregistré, mais l’image n’a pas pu être copiée.', 'The fact is saved, but the image could not be copied.'))));
+  });
+}
+
+void _writeCites(AppState st, TreeEdit e, GedNode target, List<_Cite> list, Iterable<GedNode> before, Map<String, String> links) {
+  final keep = <GedNode>[], created = <String, String>{};
   final originals = before.toList();
   final current = target.all('SOUR').toList();
   for (final c in list) {
-    final title = c.title.text.trim();
-    if (title.isEmpty && c.page.text.trim().isEmpty) continue;
-    final at = c.node == null ? -1 : originals.indexOf(c.node!);
+    if (c.isEmpty) continue;
+    final title = c.title.text.trim(), was = c.node;
+    final at = was == null ? -1 : originals.indexOf(was);
     final node = at < 0 ? GedNode('SOUR') : current[at];
-    final same = c.sourceId != null && (st.tree.sources[c.sourceId]?.title ?? '') == title;
+    final copies = {if (at >= 0) for (var i = 0; i < was!.children.length; i++) was.children[i]: node.children[i]};
+    final same = c.sourceId != null ? (st.tree.sources[c.sourceId]?.title ?? '') == title : was != null && was.value.trim() == title;
     if (!same) {
       final known = st.tree.sources.values.where((s) => s.title == title).firstOrNull?.id;
       if (known != null) {
@@ -446,10 +577,30 @@ void _writeCites(AppState st, TreeEdit e, GedNode target, List<_Cite> list, Iter
       } else {
         final id = e.create('SOUR');
         e.rec(id).add('TITL', title.isEmpty ? tr('Source sans titre', 'Untitled source') : title);
+        e.keptAt(id, c.repository.text, c.callNumber.text);
         node.value = '@$id@';
       }
     }
-    node.setText('PAGE', c.page.text);
+    if (c.page.text.trim() != (was?.text('PAGE') ?? '')) node.setText('PAGE', c.page.text);
+    final old = was == null ? null : Citation(was);
+    if (c.quote.text.trim() != (old?.quote ?? '')) writeQuote(node, c.quote.text);
+    if (c.quality != old?.quality) node.setText('QUAY', c.quality?.toString());
+    final kept = {for (final i in c.images) i.before};
+    for (final i in was == null ? const <_Image>[] : _images(st, was)) {
+      if (!kept.contains(i.before)) node.children.remove(copies[i.before]);
+    }
+    for (final i in c.images.where((i) => i.before == null)) {
+      final m = i.media;
+      if (i.file != null) {
+        final link = links[i.file];
+        if (link != null) node.add('OBJE', '@${created[link] ??= st.newMedia(e, link)}@');
+      } else if (m.recordId != null) {
+        node.add('OBJE', '@${m.recordId}@');
+      } else {
+        final Rec? owner = st.tree.persons[m.ownerId] ?? st.tree.families[m.ownerId];
+        if (owner != null) node.children.add(owner.node.children[m.index].clone());
+      }
+    }
     keep.add(node);
   }
   target.children.removeWhere((n) => n.tag == 'SOUR');
@@ -576,8 +727,8 @@ Future<void> citeSource(BuildContext context, AppState st, Rec owner) {
   final before = owner.node.all('SOUR').toList();
   final list = _cites(st, before);
   if (list.isEmpty) list.add(_Cite(null));
-  return showForm(context, title: tr('Sources de la fiche', 'Sources for this person'), children: [CiteEditor(st, list)],
-      onSave: () => () => st.edit(tr('Sources', 'Sources'), (e) => _writeCites(st, e, e.rec(owner.id), list, before)));
+  return showForm(context, title: tr('Sources de la fiche', 'Sources for this person'), children: [CiteEditor(st, list, near: _near(owner))],
+      onSave: () => () => _withFiles(context, st, list, (links) => st.edit(tr('Sources', 'Sources'), (e) => _writeCites(st, e, e.rec(owner.id), list, before, links))));
 }
 
 /// [tag] : la nature d'un nouveau fait, choisie avec [addEvent].
@@ -624,12 +775,12 @@ Future<void> editEvent(BuildContext context, AppState st, Rec owner, Event? even
           }),
           gapH,
         ],
-        CiteEditor(st, cites),
+        CiteEditor(st, cites, near: _near(owner)),
       ],
       // « Métier » sans dire lequel n'apprend rien.
       onSave: () => event == null && worded.contains(kind) && [detail, type, date, place, note].every((c) => c.text.trim().isEmpty)
           ? null
-          : () => st.edit(event == null ? tr('Fait ajouté', 'Fact added') : event.label, (e) {
+          : () => _withFiles(context, st, cites, (links) => st.edit(event == null ? tr('Fait ajouté', 'Fact added') : event.label, (e) {
             final r = e.rec(owner.id);
             final n = event == null ? r.add(kind) : r.children[event.index];
             _writePresents(st, n, present, event?.node);
@@ -638,22 +789,36 @@ Future<void> editEvent(BuildContext context, AppState st, Rec owner, Event? even
             n.setText('TYPE', type.text);
             if (detail.text.trim() != (event?.detail ?? '')) n.value = detail.text.trim();
             _setNote(n, note.text);
-            _writeCites(st, e, n, cites, before);
+            _writeCites(st, e, n, cites, before, links);
             if (n.children.isEmpty && n.value.isEmpty) n.value = 'Y';
             if (n.children.isNotEmpty && n.value == 'Y') n.value = '';
-          }));
+          })));
 }
 
 Future<void> editSource(BuildContext context, AppState st, Source? s) {
   final f = {
     'TITL': (tr('Titre', 'Title'), 1), 'AUTH': (tr('Auteur ou origine', 'Author or originator'), 1), //
-    'PUBL': (tr('Publication, dépôt, cote', 'Publication, archive, reference'), 1), 'TEXT': (tr('Transcription ou remarques', 'Transcript or remarks'), 4),
+    'PUBL': (tr('Publication', 'Publication'), 1), 'TEXT': (tr('Transcription ou remarques', 'Transcript or remarks'), 4),
   };
+  final repository = TextEditingController(text: s?.repository ?? ''), callNumber = TextEditingController(text: s?.callNumber ?? '');
   final c = {for (final k in f.keys) k: TextEditingController(text: s?.node.text(k) ?? '')};
   return showForm(context,
       title: s == null ? tr('Nouvelle source', 'New source') : tr('Modifier la source', 'Edit source'),
       watch: c['TITL'],
-      children: [for (final e in f.entries) ...[field(c[e.key]!, e.value.$1, lines: e.value.$2, focus: e.key == 'TITL'), gapH]],
+      children: [
+        for (final e in f.entries) ...[
+          if (e.key == 'TEXT') ...[
+            Row(children: [
+              Expanded(flex: 3, child: SuggestField(repository, tr('Dépôt (archives, mairie…)', 'Repository (archive, town hall…)'), st.tree.repositories.toList()..sort())),
+              const SizedBox(width: 10),
+              Expanded(flex: 2, child: field(callNumber, tr('Cote', 'Call number'))),
+            ]),
+            gapH
+          ],
+          field(c[e.key]!, e.value.$1, lines: e.value.$2, focus: e.key == 'TITL'),
+          gapH
+        ]
+      ],
       onSave: () => c['TITL']!.text.trim().isEmpty
           ? null
           : () => st.edit(tr('Source', 'Source'), (e) {
@@ -661,6 +826,7 @@ Future<void> editSource(BuildContext context, AppState st, Source? s) {
                 for (final k in f.keys) {
                   e.rec(id).setText(k, c[k]!.text);
                 }
+                e.keptAt(id, repository.text, callNumber.text);
               }));
 }
 

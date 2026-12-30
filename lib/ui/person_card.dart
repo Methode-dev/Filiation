@@ -66,6 +66,29 @@ String citationText(FamilyTree t, Citation c) {
   return [s?.title ?? c.inline ?? tr('Source', 'Source'), c.page].nonNulls.join(', ');
 }
 
+/// Une citation et sa preuve : fiabilité, images, début de la transcription.
+class CitationView extends StatelessWidget {
+  final AppState st;
+  final Citation c;
+  const CitationView(this.st, this.c, {super.key});
+  @override
+  Widget build(BuildContext context) {
+    final images = st.tree.mediaOf(c);
+    return Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+      Linked(citationText(st.tree, c)),
+      if (c.quality != null) Text(qualityLabel(c.quality!), style: small),
+      if (c.quote != null)
+        Padding(
+            padding: const EdgeInsets.only(top: 3),
+            child: Text('« ${c.quote} »', style: small.copyWith(fontStyle: FontStyle.italic), maxLines: 4, overflow: TextOverflow.ellipsis)),
+      if (images.isNotEmpty)
+        Padding(
+            padding: const EdgeInsets.only(top: 6, bottom: 3),
+            child: Wrap(spacing: 7, runSpacing: 7, children: [for (final m in images) MediaThumb(st, m, size: 64, onTap: () => showMedia(context, st, m, text: c.quote))])),
+    ]);
+  }
+}
+
 class PersonCard extends StatelessWidget {
   final AppState state;
   final Person person;
@@ -157,7 +180,7 @@ class PersonCard extends StatelessWidget {
       if (p.citations.isNotEmpty) ...[
         Section(tr('Sources', 'Sources')),
         for (final c in p.citations)
-          Padding(padding: const EdgeInsets.fromLTRB(8, 3, 8, 3), child: Linked(citationText(st.tree, c))),
+          Padding(padding: const EdgeInsets.fromLTRB(8, 3, 8, 3), child: CitationView(st, c)),
       ],
       if (gap.isNotEmpty) ...[
         Section(tr('À trouver', 'Still to find'), note: _sentence(gap)),
@@ -310,7 +333,7 @@ class EventRow extends StatelessWidget {
                   padding: const EdgeInsets.only(top: 3),
                   child: Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
                     Padding(padding: EdgeInsets.only(top: 2, right: 5), child: Icon(Icons.menu_book, size: 13, color: C.dim)),
-                    Expanded(child: Linked(citationText(state.tree, c)))
+                    Expanded(child: CitationView(state, c))
                   ])),
           ])),
           if (age != null) Text(age!, style: small),
@@ -448,17 +471,25 @@ class MediaGrid extends StatelessWidget {
   @override
   Widget build(BuildContext context) => Wrap(spacing: 8, runSpacing: 8, children: [
         for (final m in owner.media)
-          Tooltip(
-              message: m.label,
-              child: InkWell(
-                  onTap: () => showMedia(context, st, m),
-                  child: Container(
-                      width: 98,
-                      height: 98,
-                      clipBehavior: Clip.antiAlias,
-                      decoration: BoxDecoration(color: C.lift, borderRadius: BorderRadius.circular(5)),
-                      child: _thumb(m))))
+          MediaThumb(st, m, onTap: () => showMedia(context, st, m))
       ]);
+}
+
+class MediaThumb extends StatelessWidget {
+  final AppState st;
+  final Media media;
+  final double size;
+  final VoidCallback onTap;
+  const MediaThumb(this.st, this.media, {super.key, this.size = 98, required this.onTap});
+  @override
+  Widget build(BuildContext context) => Tooltip(
+      message: media.label,
+      child: InkWell(
+          onTap: onTap,
+          child: Container(
+              width: size, height: size, clipBehavior: Clip.antiAlias, //
+              decoration: BoxDecoration(color: C.lift, borderRadius: BorderRadius.circular(5)),
+              child: _thumb(media))));
 
   Widget _thumb(Media m) {
     final f = st.mediaPath(m);
@@ -472,12 +503,13 @@ class MediaGrid extends StatelessWidget {
       padding: const EdgeInsets.all(8),
       child: Column(mainAxisAlignment: MainAxisAlignment.center, children: [
         Icon(found ? Icons.description_outlined : Icons.link_off, color: C.dim),
-        const SizedBox(height: 4),
-        Text(found ? m.label : tr('introuvable', 'not found'), style: small.copyWith(fontSize: 12), maxLines: 2, overflow: TextOverflow.ellipsis, textAlign: TextAlign.center)
+        if (size > 80) const SizedBox(height: 4),
+        if (size > 80) Text(found ? m.label : tr('introuvable', 'not found'), style: small.copyWith(fontSize: 12), maxLines: 2, overflow: TextOverflow.ellipsis, textAlign: TextAlign.center)
       ]));
 }
 
-Future<void> showMedia(BuildContext context, AppState st, Media m) async {
+/// [text] : la transcription, à lire sous l'image de l'acte.
+Future<void> showMedia(BuildContext context, AppState st, Media m, {String? text}) async {
   final f = st.mediaPath(m);
   final bar = ScaffoldMessenger.of(context);
   void remove() {
@@ -505,6 +537,13 @@ Future<void> showMedia(BuildContext context, AppState st, Media m) async {
               Text(tr('Le fichier « ${m.file} » est introuvable. S’il a changé de disque ou de dossier, indiquez le nouvel emplacement.',
                   '“${m.file}” was not found. If it moved to another disk or folder, choose the new location.')),
             const SizedBox(height: 14),
+            if (text != null && text.trim().isNotEmpty)
+              Container(
+                  constraints: const BoxConstraints(maxHeight: 170, maxWidth: 760),
+                  margin: const EdgeInsets.only(bottom: 14),
+                  padding: const EdgeInsets.all(14),
+                  decoration: BoxDecoration(color: C.lift, borderRadius: BorderRadius.circular(6)),
+                  child: SingleChildScrollView(child: SelectableText(text, style: const TextStyle(height: 1.45)))),
             if (f == null || !m.isImage) Padding(padding: const EdgeInsets.only(bottom: 18), child: Text(m.label, style: strong, textAlign: TextAlign.center)),
             Wrap(spacing: 8, runSpacing: 8, crossAxisAlignment: WrapCrossAlignment.center, children: [
               if (f != null && m.isImage) Text(m.label, style: strong),
@@ -528,7 +567,7 @@ Future<void> showMedia(BuildContext context, AppState st, Media m) async {
                       });
                       Navigator.pop(ctx);
                     }),
-              Btn(
+              if (m.ownerId.isNotEmpty) Btn(
                   label: tr('Retirer de la fiche', 'Remove from record'),
                   danger: true,
                   onTap: () {

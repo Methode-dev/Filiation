@@ -45,7 +45,7 @@ class _Entry {
   _Entry(this.p, this.names, this.surname, this.given, this.sound, this.places, this.jobs, this.rest, this.born, this.died);
 }
 
-enum Gap { source, birth, parents, death, marriage }
+enum Gap { source, proof, birth, parents, death, marriage }
 
 /// Critères combinés, les mêmes dans toutes les vues.
 class PeopleFilter {
@@ -62,6 +62,7 @@ class PeopleFilter {
 
   static String gapLabel(Gap g) => switch (g) {
         Gap.source => tr('Sans source', 'No source'),
+        Gap.proof => tr('Source sans page ni image', 'Source without page or image'),
         Gap.birth => tr('° inconnue', '° unknown'),
         Gap.parents => tr('Parents inconnus', 'Parents unknown'),
         Gap.death => tr('+ inconnu', '+ unknown'),
@@ -104,8 +105,9 @@ class SearchIndex {
           for (final e in r.events) ...r.witnesses(e)
         ]
       ].where((w) => w.person == null).map((w) => f(w.name)).join('|');
+      final acts = p.allCitations.map((c) => c.quote).nonNulls.join('|');
       _all.add(_Entry(p, names, f(p.surname), f(p.given), sounds.putIfAbsent(p.surname, () => phonetic(p.surname)), places, jobs,
-          '$places|$jobs|$named${note == null ? '' : '|${fold(note)}'}', p.birthYear, p.deathYear));
+          '$places|$jobs|$named${acts.isEmpty ? '' : '|${fold(acts)}'}${note == null ? '' : '|${fold(note)}'}', p.birthYear, p.deathYear));
     }
   }
 
@@ -172,7 +174,7 @@ class SearchIndex {
             (f.sex == null || e.p.sex == f.sex) &&
             (f.line == null || lineOf[e.p] == f.line) &&
             (!f.direct || direct(e.p)) &&
-            (!f.withMedia || e.p.media.isNotEmpty) &&
+            (!f.withMedia || e.p.media.isNotEmpty || e.p.allCitations.any((c) => c.hasImage)) &&
             (!f.living || e.p.maybeLiving) &&
             f.gaps.every((g) => _missing(e, g)))
           e.p
@@ -181,6 +183,7 @@ class SearchIndex {
 
   static bool _missing(_Entry e, Gap g) => switch (g) {
         Gap.source => !e.p.sourced,
+        Gap.proof => e.p.allCitations.any((c) => !c.precise),
         Gap.birth => e.born == null,
         Gap.parents => e.p.parents.isEmpty,
         Gap.death => e.died == null && !e.p.maybeLiving,

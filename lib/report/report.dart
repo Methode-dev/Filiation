@@ -219,10 +219,14 @@ class ReportBuilder {
     }
   }
 
+  static String _quality(Citation c) => c.quality == null ? '' : ' (${qualityLabel(c.quality!).toLowerCase()})';
+
   void _cites(List<Citation> c, int indent) {
     for (final x in c) {
-      final s = [tree.sources[x.sourceId]?.title ?? x.inline, x.page].nonNulls.join(', ');
-      if (s.isNotEmpty) _p([Span('${tr('Source :', 'Source:')} $s')], indent: indent, small: true);
+      final src = tree.sources[x.sourceId];
+      final s = [src?.title ?? x.inline, src?.where, x.page].nonNulls.join(', ');
+      if (s.isNotEmpty) _p([Span('${tr('Source :', 'Source:')} $s${_quality(x)}')], indent: indent, small: true);
+      if (o.notes && x.quote != null) _p([Span('« ${x.quote} »', italic: true)], indent: indent + 1, small: true);
     }
   }
 
@@ -537,12 +541,13 @@ class ReportBuilder {
       final uses = s.uses.where((u) => keeps(u.$1)).toList();
       if (uses.isEmpty) continue;
       _h(2, s.title);
-      final about = [s.author, s.publication].nonNulls.join(', ');
+      final about = [s.author, s.publication, s.where].nonNulls.join(', ');
       if (about.isNotEmpty) _p([Span(about, italic: true)]);
       if (o.notes && s.text != null) _p([Span(s.text!)]);
       for (final (r, c, e) in uses) {
         final n = r is Person ? r.name : (r as Family).partners.map((p) => p.name).join(tr(' et ', ' and '));
-        _p([Span([n, e?.label.toLowerCase(), c.page].nonNulls.join(', '))], indent: 1);
+        _p([Span('${[n, e?.label.toLowerCase(), c.page].nonNulls.join(', ')}${_quality(c)}')], indent: 1);
+        if (o.notes && c.quote != null) _p([Span('« ${c.quote} »', italic: true)], indent: 2, small: true);
       }
     }
   }

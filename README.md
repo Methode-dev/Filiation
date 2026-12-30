@@ -62,6 +62,10 @@ A baptism or a wedding can also name the people who were there. Open the event o
 
 > Un baptême ou un mariage peut aussi nommer les personnes présentes. Ouvrez l'événement sur la fiche et ajoutez un témoin, un parrain ou une marraine : choisissez quelqu'un de votre arbre, ou tapez simplement un nom. Sa propre fiche indique ensuite les actes où cette personne apparaît.
 
+Every date can carry its proof. When you cite a source, you can attach the image of the record, copy out its text, and say whether it is an original record or a copy. The archive and call number are kept with the source. The filter “Source without page or image” lists what still needs checking.
+
+> Chaque date peut porter sa preuve. En citant une source, vous pouvez joindre l'image de l'acte, recopier son texte et dire s'il s'agit d'un acte original ou d'une copie. Le dépôt d'archives et la cote restent avec la source. Le filtre « Source sans page ni image » donne la liste de ce qui reste à préciser.
+
 ## Find someone · Retrouver quelqu'un
 
 Type a name, a place, a year or a job in the search box. The “Filter” tab narrows the whole tree, for example to one job or one period. Below, the map shows where the fishermen of the family lived, and how many there were in each town.

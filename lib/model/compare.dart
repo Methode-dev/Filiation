@@ -329,6 +329,25 @@ class Comparison {
         }
       }));
     }
+    // Une source déjà citée ici peut arriver avec son image ou sa transcription.
+    final cited = m.all('SOUR').toList();
+    for (final (i, n) in t.all('SOUR').indexed) {
+      final at = cited.indexWhere((x) => fold(cite(mine, x)) == fold(cite(theirs, n)));
+      if (at < 0 || cite(theirs, n).isEmpty) continue;
+      final a = Citation(cited[at]), b = Citation(n);
+      final images = {for (final x in a.node.all('OBJE')) fold(media(mine, x))};
+      final news = [for (final x in n.all('OBJE')) if (media(theirs, x).isNotEmpty && !images.contains(fold(media(theirs, x)))) x];
+      final quote = a.quote == null ? b.quote : null, quality = a.quality == null ? b.quality : null;
+      if (news.isEmpty && quote == null && quality == null) continue;
+      changes.add(Change._('$id/proof$i', who, '${tr('Preuve', 'Evidence')}$where', [cite(theirs, n), if (quality != null) qualityLabel(quality), ...news.map((x) => media(theirs, x)), quote].nonNulls.join('\n'), (mg) {
+        final to = target(mg).all('SOUR').elementAt(at);
+        for (final x in news) {
+          to.children.add(mg.copy(x));
+        }
+        if (quote != null) writeQuote(to, quote);
+        if (quality != null) to.setText('QUAY', '$quality');
+      }));
+    }
     for (final (tags, label, read) in [
       (const {'NOTE', 'SNOTE'}, tr('Note', 'Note'), note), (const {'SOUR'}, tr('Source', 'Source'), cite), //
       (const {'OBJE'}, tr('Média', 'Media'), media)

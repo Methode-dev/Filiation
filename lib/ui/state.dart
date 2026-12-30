@@ -708,7 +708,9 @@ class AppState extends ChangeNotifier {
     notifyListeners();
   }
 
-  Iterable<Media> get _allMedia => [...tree.persons.values, ...tree.families.values, ...tree.sources.values].expand((r) => r.media).where((m) => !m.file.contains('://') || m.file.startsWith('file:'));
+  Iterable<Media> get _allMedia => [...tree.persons.values, ...tree.families.values, ...tree.sources.values]
+      .expand((r) => [...r.media, for (final c in [...r.citations, for (final e in r.events) ...e.citations]) ...tree.mediaOf(c)])
+      .where((m) => !m.file.contains('://') || m.file.startsWith('file:'));
 
   /// Fichiers retrouvés et introuvables, chacun compté une fois.
   (int, int) get mediaCount {
@@ -756,12 +758,17 @@ class AppState extends ChangeNotifier {
   int get movedMedia => _moves.length;
 
   void writeMediaPaths() {
-    final moves = _moves, all = _allMedia.where((m) => moves.containsKey(m.file)).toList();
-    if (all.isEmpty) return;
+    final moves = _moves;
+    if (moves.isEmpty) return;
+    bool concerns(GedNode n) => (n.tag == 'FILE' && moves.containsKey(n.value.trim())) || n.children.any(concerns);
+    void write(GedNode n) {
+      if (n.tag == 'FILE') n.value = moves[n.value.trim()] ?? n.value;
+      n.children.forEach(write);
+    }
+
     edit(tr('Emplacement des médias', 'Media location'), (e) {
-      for (final m in all) {
-        final n = m.recordId != null ? e.rec(m.recordId!) : e.rec(m.ownerId).children[m.index];
-        n.child('FILE')!.value = moves[m.file]!;
+      for (final r in tree.roots) {
+        if (r.xref != null && concerns(r)) write(e.rec(r.xref!));
       }
     });
     _found.clear();
@@ -778,29 +785,38 @@ class AppState extends ChangeNotifier {
     return null;
   }
 
-  Future<void> addMedia(String ownerId, List<String> files) async {
+  /// Copie des fichiers à côté de l'arbre ; rend l'adresse à écrire pour chacun.
+  Future<Map<String, String>> copyMedia(Iterable<String> files) async {
     final folder = mediaFolder(path!);
     final dir = Directory(p.join(p.dirname(path!), folder));
     await dir.create(recursive: true);
-    final names = <String>[];
+    final links = <String, String>{};
     for (final f in files) {
       var name = p.basename(f);
       for (var i = 2; File(p.join(dir.path, name)).existsSync(); i++) {
         name = '${p.basenameWithoutExtension(f)} $i${p.extension(f)}';
       }
       await File(f).copy(p.join(dir.path, name));
-      names.add(name);
+      links[f] = '$folder/$name';
     }
     _found.clear();
-    final v7 = isVersion7(tree.roots);
+    return links;
+  }
+
+  String newMedia(TreeEdit e, String link) {
+    final v7 = isVersion7(tree.roots), id = e.create('OBJE');
+    final file = e.rec(id).add('FILE', v7 ? Uri.encodeFull(link) : link);
+    final ext = p.extension(link).replaceFirst('.', '').toLowerCase();
+    file.add('FORM', v7 ? _mime[ext] ?? 'application/octet-stream' : ext);
+    file.add('TITL', p.basenameWithoutExtension(link));
+    return id;
+  }
+
+  Future<void> addMedia(String ownerId, List<String> files) async {
+    final links = await copyMedia(files);
     edit(tr('Ajout de médias', 'Add media'), (e) {
-      for (final name in names) {
-        final id = e.create('OBJE');
-        final link = '$folder/$name';
-        final file = e.rec(id).add('FILE', v7 ? Uri.encodeFull(link) : link);
-        final ext = p.extension(name).replaceFirst('.', '').toLowerCase();
-        file.add('FORM', v7 ? _mime[ext] ?? 'application/octet-stream' : ext);
-        file.add('TITL', p.basenameWithoutExtension(name));
+      for (final link in links.values) {
+        final id = newMedia(e, link);
         e.rec(ownerId).add('OBJE', '@$id@');
       }
     });

@@ -18,6 +18,7 @@
 2 PLAC Mâcon, 71
 2 SOUR @S1@
 3 PAGE vue 45, acte 141
+3 QUAY 3
 1 FAMC @F1@
 1 SOUR @S3@
 0 @I2@ INDI
@@ -43,6 +44,7 @@
 2 PLAC Roubaix, 59
 2 SOUR @S1@
 3 PAGE vue 164, acte 127
+3 QUAY 3
 1 BAPM
 2 DATE 1954
 2 ASSO @I187@
@@ -60,6 +62,7 @@
 2 PLAC Solutré-Pouilly, 71
 2 SOUR @S1@
 3 PAGE vue 195, acte 176
+3 QUAY 3
 1 FAMC @F1@
 1 SOUR @S3@
 0 @I5@ INDI
@@ -98,6 +101,7 @@
 2 PLAC Mâcon, 71
 2 SOUR @S1@
 3 PAGE vue 152, acte 35
+3 QUAY 3
 1 BAPM
 2 DATE 1950
 2 _ASSO Blaise Lagarde
@@ -114,6 +118,7 @@
 2 PLAC Cluny, 71
 2 SOUR @S1@
 3 PAGE vue 212, acte 81
+3 QUAY 3
 1 DEAT
 2 DATE 14 MAR 1965
 2 PLAC Solutré-Pouilly, 71
@@ -130,6 +135,7 @@
 2 PLAC Solutré-Pouilly, 71
 2 SOUR @S1@
 3 PAGE vue 41, acte 17
+3 QUAY 3
 1 BAPM
 2 DATE 1900
 2 ASSO @I48@
@@ -184,6 +190,7 @@
 2 PLAC Cluny, 71
 2 SOUR @S1@
 3 PAGE vue 225, acte 126
+3 QUAY 3
 1 DEAT
 2 DATE 6 FEB 1932
 2 PLAC Beaune, 21
@@ -1318,6 +1325,7 @@
 2 PLAC Bailleul, 59
 2 SOUR @S1@
 3 PAGE vue 206, acte 107
+3 QUAY 3
 1 DEAT
 2 DATE 25 APR 1977
 2 PLAC Tourcoing, 59
@@ -1333,6 +1341,7 @@
 2 PLAC Quimper, 29
 2 SOUR @S1@
 3 PAGE vue 206, acte 20
+3 QUAY 3
 1 DEAT
 2 DATE 9 FEB 2001
 2 PLAC Quimper, 29
@@ -1376,6 +1385,7 @@
 2 PLAC Lorient, 56
 2 SOUR @S1@
 3 PAGE vue 15, acte 93
+3 QUAY 3
 1 DEAT
 2 DATE 21 NOV 1977
 2 PLAC Douarnenez, 29
@@ -2353,6 +2363,9 @@
 2 PLAC Tourcoing, 59
 2 SOUR @S1@
 3 PAGE vue 176, acte 144
+3 QUAY 3
+3 DATA
+4 TEXT … est né en cette commune un enfant du sexe masculin, auquel ont été donnés les prénoms de Jacques, en présence de deux témoins majeurs.
 1 DEAT
 2 DATE 28 MAR 1967
 2 PLAC Roubaix, 59
@@ -2371,6 +2384,7 @@
 2 PLAC Aubusson, 23
 2 SOUR @S1@
 3 PAGE vue 48, acte 35
+3 QUAY 3
 1 BAPM
 2 DATE 1931
 2 ASSO @I274@
@@ -2393,6 +2407,7 @@
 2 PLAC Roubaix, 59
 2 SOUR @S1@
 3 PAGE vue 38, acte 46
+3 QUAY 3
 1 BAPM
 2 DATE 1890
 2 _ASSO Mathieu Ravel
@@ -2414,6 +2429,7 @@
 2 PLAC Roubaix, 59
 2 SOUR @S1@
 3 PAGE vue 44, acte 22
+3 QUAY 3
 1 BAPM
 2 DATE 1890
 2 ASSO @I223@
@@ -2433,6 +2449,9 @@
 2 PLAC Bailleul, 59
 2 SOUR @S1@
 3 PAGE vue 139, acte 87
+3 QUAY 3
+3 DATA
+4 TEXT … est né en cette commune un enfant du sexe masculin, auquel ont été donnés les prénoms de André Joseph, en présence de deux témoins majeurs.
 1 DEAT
 2 DATE 18 SEP 2010
 2 PLAC Tourcoing, 59
@@ -2448,6 +2467,9 @@
 2 PLAC Lille, 59
 2 SOUR @S1@
 3 PAGE vue 72, acte 146
+3 QUAY 3
+3 DATA
+4 TEXT … est né en cette commune un enfant du sexe masculin, auquel ont été donnés les prénoms de Jules, en présence de deux témoins majeurs.
 1 DEAT
 2 DATE 18 DEC 1998
 2 PLAC Tourcoing, 59
@@ -2877,6 +2899,7 @@
 2 PLAC Bailleul, 59
 2 SOUR @S1@
 3 PAGE vue 117, acte 54
+3 QUAY 3
 1 BAPM
 2 DATE 1884
 2 ASSO @I223@
@@ -3530,6 +3553,7 @@
 2 PLAC Limoges, 87
 2 SOUR @S1@
 3 PAGE vue 200, acte 134
+3 QUAY 3
 1 BAPM
 2 DATE 1895
 2 ASSO @I278@
@@ -3551,6 +3575,7 @@
 2 PLAC Tournus, 71
 2 SOUR @S1@
 3 PAGE vue 218, acte 82
+3 QUAY 3
 1 BAPM
 2 DATE 1897
 2 _ASSO Étienne Brunel
@@ -3575,6 +3600,7 @@
 2 PLAC Tulle, 19
 2 SOUR @S1@
 3 PAGE vue 179, acte 38
+3 QUAY 3
 1 BAPM
 2 DATE 1937
 2 ASSO @I274@
@@ -3621,6 +3647,7 @@
 2 PLAC Aubusson, 23
 2 SOUR @S1@
 3 PAGE vue 51, acte 106
+3 QUAY 3
 1 BAPM
 2 DATE 1899
 2 ASSO @I278@
@@ -4149,6 +4176,7 @@
 2 PLAC Cluny, 71
 2 SOUR @S1@
 3 PAGE vue 84, acte 12
+3 QUAY 3
 1 BAPM
 2 DATE 1895
 2 _ASSO Joseph Brunel
@@ -4170,6 +4198,7 @@
 2 PLAC Beaune, 21
 2 SOUR @S1@
 3 PAGE vue 23, acte 114
+3 QUAY 3
 1 BAPM
 2 DATE 1891
 2 _ASSO Émile Meunier
@@ -5986,12 +6015,16 @@
 3 PAGE vue 156, acte 143
 0 @S1@ SOUR
 1 TITL Registres paroissiaux et d’état civil
-1 PUBL Archives départementales
+1 REPO @R1@
+2 CALN 3 E 270/14
 0 @S2@ SOUR
 1 TITL Recensements de population
-1 PUBL Archives départementales
+1 REPO @R1@
+2 CALN 6 M 118
 0 @S3@ SOUR
 1 TITL Livret de famille Lavergne
 0 @S4@ SOUR
 1 TITL Souvenirs recueillis auprès d’Hélène
+0 @R1@ REPO
+1 NAME Archives départementales
 0 TRLR

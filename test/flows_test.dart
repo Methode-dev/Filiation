@@ -22,6 +22,7 @@ import 'package:filiation/ui/print_dialog.dart';
 import 'package:filiation/ui/update_bar.dart';
 import 'package:filiation/ui/forms.dart';
 import 'package:filiation/ui/panel.dart';
+import 'package:filiation/ui/person_card.dart';
 import 'package:filiation/ui/state.dart';
 import 'package:filiation/ui/workspace.dart';
 import 'package:flutter/material.dart';
@@ -264,6 +265,78 @@ void main() {
     await t.tap(find.text('Enregistrer'));
     await screens.settle(t);
     expect(now().events.any((e) => e.type == 'Tour de France'), isTrue);
+  });
+
+  testWidgets('preuve : fiabilité, transcription, dépôt, image déjà rangée', (t) async {
+    final st = await screens.start(t, const Size(1280, 1000));
+    final id = st.root.father!.father!.id;
+    Person now() => st.tree.persons[id]!;
+    void open() => editEvent(t.element(find.byType(Workspace)), st, now(), now().death);
+    st.edit('image', (e) => e.rec(id).add('OBJE', '@${st.newMedia(e, 'arbre - médias/acte de décès.jpg')}@'));
+    final before = writeGedcom(st.tree.roots), n = now().death!.citations.length;
+
+    open();
+    await screens.settle(t);
+    await t.ensureVisible(find.text('Citer une source'));
+    await t.tap(find.text('Citer une source'));
+    await screens.settle(t);
+    Future<void> tap(Finder f) async {
+      await t.ensureVisible(f.last);
+      await screens.settle(t);
+      await t.tap(f.last);
+      await screens.settle(t);
+    }
+
+    Finder box(String l) => find.widgetWithText(TextField, l).last;
+    await t.enterText(box('Source (registre, livre, site…)'), 'Décès de Cluny 1992');
+    await screens.settle(t);
+    await t.enterText(box('Dépôt (archives, mairie…)'), 'Mairie de Cluny');
+    await t.enterText(box('Cote'), 'reg. 12');
+    await tap(find.text('Transcrire l’acte'));
+    await t.enterText(box('Transcription de l’acte'), 'Le dix mars est décédé…');
+    await tap(find.text('Fiabilité'));
+    await tap(find.text('Acte original'));
+    await tap(find.text('Image de l’acte'));
+    await tap(find.text('acte de décès'));
+    await screens.shoot(t, 'preuve-saisie');
+    await tap(find.text('Enregistrer'));
+
+    final c = now().death!.citations.last;
+    expect(now().death!.citations.length, n + 1);
+    expect((c.quality, c.quote), (3, 'Le dix mars est décédé…'));
+    expect(st.tree.sources[c.sourceId]!.where, 'Mairie de Cluny, reg. 12');
+    expect(st.tree.mediaOf(c).single.label, 'acte de décès');
+
+    // Rouvrir et enregistrer sans rien changer ne touche pas au fichier.
+    final same = writeGedcom(st.tree.roots);
+    open();
+    await screens.settle(t);
+    await tap(find.text('Enregistrer'));
+    expect(writeGedcom(st.tree.roots), same);
+
+    st.select(now());
+    await screens.settle(t);
+    await t.ensureVisible(find.textContaining('Le dix mars'));
+    await screens.settle(t);
+    await screens.shoot(t, 'preuve-fiche');
+    await t.tap(find.descendant(of: find.byType(CitationView), matching: find.byType(MediaThumb)).last);
+    await screens.settle(t);
+    expect(find.descendant(of: find.byType(Dialog), matching: find.textContaining('Le dix mars')), findsOneWidget);
+    expect(find.text('Retirer de la fiche'), findsNothing, reason: 'l’image d’un acte se retire en modifiant le fait');
+    await t.tap(find.text('Fermer'));
+    await screens.settle(t);
+
+    open();
+    await screens.settle(t);
+    await tap(find.byTooltip('Retirer cette image'));
+    await tap(find.text('Enregistrer'));
+    expect(st.tree.mediaOf(now().death!.citations.last), isEmpty);
+    expect(now().media, hasLength(1), reason: 'l’image reste sur la fiche');
+    for (var i = 0; i < 3; i++) {
+      st.undo();
+    }
+    expect(writeGedcom(st.tree.roots), before);
+    await t.pumpWidget(const SizedBox());
   });
 
   testWidgets('témoins : saisir, relier une fiche, retirer, annuler', (t) async {

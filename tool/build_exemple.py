@@ -56,10 +56,14 @@ for f in FAM:
 o = ["0 HEAD", "1 SOUR FILIATION", "2 NAME Filiation", "1 SUBM @U1@", "1 GEDC", "2 VERS 5.5.1", "2 FORM LINEAGE-LINKED", "1 CHAR UTF-8", "1 LANG French", "1 NOTE Famille inventée, fournie pour découvrir le logiciel.", "0 @U1@ SUBM", "1 NAME Exemple"]
 S = ["Registres paroissiaux et d’état civil", "Recensements de population", "Livret de famille Lavergne", "Souvenirs recueillis auprès d’Hélène"]
 def cite(l, p, k=0): return [f"{l} SOUR @S{k+1}@", f"{l+1} PAGE vue {R.randint(3, 240)}, acte {R.randint(1, 180)}"] if p["src"] else []
+def prouve(l, p):
+    if not l or p["g"] > 3: return l
+    texte = f"… est né en cette commune un enfant du sexe masculin, auquel ont été donnés les prénoms de {p['given']}, en présence de deux témoins majeurs."
+    return l + ["3 QUAY 3"] + (["3 DATA", f"4 TEXT {texte}"] if p["g"] == 2 and p["sex"] == "M" else [])
 for p in P:
     lieu = lambda: R.choice(L[p["reg"]])
     o += [f"0 @{p['id']}@ INDI", f"1 NAME {p['given']} /{p['nom']}/", f"1 SEX {p['sex']}"]
-    o += ["1 BIRT", "2 DATE " + (f"ABT {p['y']}" if "an" in p else flou(p['y'], p['g'])), f"2 PLAC {lieu()}"] + cite(2, p)
+    o += ["1 BIRT", "2 DATE " + (f"ABT {p['y']}" if "an" in p else flou(p['y'], p['g'])), f"2 PLAC {lieu()}"] + prouve(cite(2, p), p)
     if "bapt" in p: o += ["1 BAPM", f"2 DATE {dat(p['bapt'])}"]
     if "parrains" in p: o += ["1 BAPM", f"2 DATE {p['y']}"] + p["parrains"]
     if "brut" in p: o += ["1 EVEN", "2 TYPE Départ", f"2 DATE ({p['brut']})"]
@@ -72,6 +76,7 @@ for p in P:
 for f in FAM:
     o += [f"0 @{f['id']}@ FAM", f"1 HUSB @{f['h']['id']}@", f"1 WIFE @{f['w']['id']}@"] + [f"1 CHIL @{c['id']}@" for c in f["ch"]]
     o += ["1 MARR", f"2 DATE {flou(f['m'], f['h']['g'])}", f"2 PLAC {R.choice(L[f['w']['reg']])}"] + f.get("temoins", []) + cite(2, f["w"])
-for i, s in enumerate(S): o += [f"0 @S{i+1}@ SOUR", f"1 TITL {s}"] + (["1 PUBL Archives départementales"] if i < 2 else [])
+for i, s in enumerate(S): o += [f"0 @S{i+1}@ SOUR", f"1 TITL {s}"] + ([f"1 REPO @R1@", f"2 CALN {['3 E 270/14', '6 M 118'][i]}"] if i < 2 else [])
+o += ["0 @R1@ REPO", "1 NAME Archives départementales"]
 o.append("0 TRLR")
 pathlib.Path(__file__).parent.parent.joinpath("assets/exemple.ged").write_text("\n".join(o), "utf-8"); print(len(P), "personnes")
