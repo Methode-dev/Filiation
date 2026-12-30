@@ -309,4 +309,22 @@ void main() {
     await screens.settle(t);
     expect(st.issues.where((i) => st.accepted.contains(i.key)).length, open);
   });
+
+  testWidgets('recherche en ligne : toujours visible, sauf personne peut-être en vie', (t) async {
+    final st = await screens.start(t, const Size(1280, 860));
+    final all = st.tree.persons.values.where((p) => p.surname.isNotEmpty);
+    final dead = all.firstWhere((p) => !p.maybeLiving && p.isDead), alive = all.firstWhere((p) => p.maybeLiving);
+    st.select(dead);
+    await screens.settle(t);
+    await screens.shoot(t, 'fiche-liens');
+    expect(find.text('Geneanet'), findsOneWidget);
+    st.select(alive);
+    await screens.settle(t);
+    await screens.shoot(t, 'fiche-liens-vivant');
+    expect(find.text('Chercher en ligne'), findsOneWidget);
+    expect(find.text('Geneanet'), findsNothing);
+    st.edit('décès', (e) => e.dead(alive.id));
+    await screens.settle(t);
+    expect(find.text('Geneanet'), findsOneWidget);
+  });
 }

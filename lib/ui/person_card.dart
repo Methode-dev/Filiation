@@ -118,6 +118,14 @@ class PersonCard extends StatelessWidget {
       for (final (_, row) in life) row,
       if (p.note != null)
         Padding(padding: const EdgeInsets.only(top: 12, left: 8), child: Linked(p.note!, style: const TextStyle(height: 1.45))),
+      if (p.surname.isNotEmpty) ...[
+        Section(tr('Chercher en ligne', 'Search online')),
+        if (p.maybeLiving)
+          Text(tr('Cette personne est peut-être en vie : son nom n’est pas envoyé aux sites de recherche. Si elle est décédée, notez-le pour voir les liens.',
+              'This person may be living, so their name is not sent to search sites. If they have died, record it to see the links.'), style: small)
+        else
+          ResearchLinks(p),
+      ],
       if (p.parents.isNotEmpty) ...[
         Section(tr('Parents', 'Parents')),
         for (final q in p.parents) PersonRow(st, q),
@@ -149,7 +157,6 @@ class PersonCard extends StatelessWidget {
       ],
       if (gap.isNotEmpty) ...[
         Section(tr('À trouver', 'Still to find'), note: _sentence(gap)),
-        if (!p.maybeLiving && p.surname.isNotEmpty) ResearchLinks(p),
       ],
       const SizedBox(height: 40),
     ]);
