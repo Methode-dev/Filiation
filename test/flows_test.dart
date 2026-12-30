@@ -386,7 +386,7 @@ void main() {
   testWidgets('bandeau de mise à jour', (t) async {
     final st = await screens.start(t, const Size(1280, 860));
     final u = st.updater;
-    u.release = Release('9.9.9', Uri.parse('https://github.com/Methode-dev/GEDFI/releases'), null, null, 'abc');
+    u.release = Release('9.9.9', Uri.parse('https://github.com/Methode-dev/Filiation/releases'), null, null, 'abc');
     for (final (step, text) in [
       (UpdateStep.available, 'est disponible'), (UpdateStep.preparing, 'Préparation'), (UpdateStep.ready, 'est prête'), (UpdateStep.failed, 'version actuelle est intacte') //
     ]) {

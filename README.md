@@ -20,9 +20,9 @@ Download the file for your computer, then unzip it.
 
 | Your computer · Votre ordinateur | Download · Télécharger | Then open · Puis ouvrez |
 | --- | --- | --- |
-| Windows | [Filiation-windows.zip](https://github.com/Methode-dev/GEDFI/releases/latest/download/Filiation-windows.zip) | `filiation.exe` |
-| Mac | [Filiation-macos.zip](https://github.com/Methode-dev/GEDFI/releases/latest/download/Filiation-macos.zip) | `Filiation.app` |
-| Linux | [Filiation-linux.tar.gz](https://github.com/Methode-dev/GEDFI/releases/latest/download/Filiation-linux.tar.gz) | `filiation` |
+| Windows | [Filiation-windows.zip](https://github.com/Methode-dev/Filiation/releases/latest/download/Filiation-windows.zip) | `filiation.exe` |
+| Mac | [Filiation-macos.zip](https://github.com/Methode-dev/Filiation/releases/latest/download/Filiation-macos.zip) | `Filiation.app` |
+| Linux | [Filiation-linux.tar.gz](https://github.com/Methode-dev/Filiation/releases/latest/download/Filiation-linux.tar.gz) | `filiation` |
 
 **The first time you open it, your computer will show a warning.** This is because Filiation has not paid for a certificate from Microsoft or Apple.
 
@@ -132,9 +132,9 @@ Six themes are in the menu, under “Theme”, including a high contrast one. Yo
 
 > **Comment mettre à jour ?** Un bandeau vous prévient quand une nouvelle version est sortie. Cliquez sur « Mettre à jour », puis « Redémarrer maintenant ». Les versions antérieures à la 0.5.0 sont à remplacer une fois à la main, avec les téléchargements ci-dessus.
 
-**Something is wrong. Who do I tell?** [Describe the problem here](https://github.com/Methode-dev/GEDFI/issues), in English or French. The page is public, so please do not attach your family tree.
+**Something is wrong. Who do I tell?** [Describe the problem here](https://github.com/Methode-dev/Filiation/issues), in English or French. The page is public, so please do not attach your family tree.
 
-> **Quelque chose ne va pas. À qui le dire ?** [Décrivez le problème ici](https://github.com/Methode-dev/GEDFI/issues), en français ou en anglais. La page est publique, n'y joignez donc pas votre arbre.
+> **Quelque chose ne va pas. À qui le dire ?** [Décrivez le problème ici](https://github.com/Methode-dev/Filiation/issues), en français ou en anglais. La page est publique, n'y joignez donc pas votre arbre.
 
 ## Licence
 

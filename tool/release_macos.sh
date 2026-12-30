@@ -4,7 +4,7 @@
 #   tool/release_macos.sh v0.3.0 --sans-envoi compile seulement
 set -euo pipefail
 export LANG=en_US.UTF-8
-repo=Methode-dev/GEDFI
+repo=Methode-dev/Filiation
 tag=${1:?Indiquez le tag, par exemple v0.3.0}
 cd "$(dirname "$0")/.."
 git rev-parse -q --verify "refs/tags/$tag" >/dev/null || { echo "Le tag $tag n'existe pas ici."; exit 1; }

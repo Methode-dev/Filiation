@@ -147,7 +147,7 @@ Future<void> showNews(BuildContext context, List<(String, List<(String, String)>
                   ]
                 ]))),
             actions: [
-              TextButton(onPressed: () => launchUrl(Uri.https('github.com', '/Methode-dev/GEDFI/releases/tag/v$appVersion')), child: Text(tr('Tout le détail', 'Full details'))),
+              TextButton(onPressed: () => launchUrl(Uri.https('github.com', '/Methode-dev/Filiation/releases/tag/v$appVersion')), child: Text(tr('Tout le détail', 'Full details'))),
               FilledButton(onPressed: () => Navigator.pop(ctx), child: Text(tr('Fermer', 'Close'))),
             ]));
 

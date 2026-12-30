@@ -17,7 +17,11 @@ import 'package:url_launcher/url_launcher.dart';
 import 'install.dart';
 
 const appVersion = '0.5.1'; // suit pubspec.yaml, un test le contrôle
-const _repo = 'Methode-dev/GEDFI';
+
+/// Le numéro du dépôt ne change pas quand on le renomme, contrairement à son
+/// adresse. Les versions jusqu'à 0.5.1 exigeaient l'ancien nom, GEDFI.
+const _repoId = 1518045905;
+const _owner = 'Methode-dev';
 
 /// Vrai si [a] est plus récente que [b]. « 0.10.0 » passe après « 0.9.2 ».
 bool newer(String a, String b) {
@@ -40,10 +44,10 @@ class Release {
   static Release? parse(String body, String system) {
     final j = jsonDecode(body);
     if (j is! Map || j['tag_name'] is! String || j['draft'] == true || j['prerelease'] == true) return null;
-    // Seules les adresses de ce dépôt sont suivies.
+    // Seules les adresses de ce compte sont suivies.
     Uri? ours(Object? u) {
       final x = Uri.tryParse('$u');
-      return x != null && x.scheme == 'https' && x.host == 'github.com' && x.path.startsWith('/$_repo/releases/') ? x : null;
+      return x != null && x.scheme == 'https' && x.host == 'github.com' && x.pathSegments.length > 2 && x.pathSegments[0] == _owner && x.pathSegments[2] == 'releases' ? x : null;
     }
 
     final page = ours(j['html_url']);
@@ -77,7 +81,7 @@ class Updater extends ChangeNotifier {
     final http = HttpClient()..connectionTimeout = const Duration(seconds: 6);
     try {
       return await () async {
-        final q = await http.getUrl(Uri.https('api.github.com', '/repos/$_repo/releases/latest'));
+        final q = await http.getUrl(Uri.https('api.github.com', '/repositories/$_repoId/releases/latest'));
         q.headers
           ..set(HttpHeaders.userAgentHeader, 'Filiation')
           ..set(HttpHeaders.acceptHeader, 'application/vnd.github+json');
