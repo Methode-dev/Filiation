@@ -530,6 +530,9 @@ class FamilyTree {
     e._clean();
     return FamilyTree(e._roots);
   }
+
+  /// La même modification, sans rien garder : pour l'annoncer avant de la faire.
+  void rehearse(void Function(TreeEdit e) change) => change(TreeEdit._(this));
 }
 
 /// Copie à l'écriture : seules les fiches touchées sont dupliquées.

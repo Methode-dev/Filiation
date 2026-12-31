@@ -20,6 +20,9 @@ import 'package:filiation/ui/backups_view.dart';
 import 'package:filiation/ui/batch.dart';
 import 'package:filiation/ui/pair_view.dart';
 import 'package:filiation/ui/checks_view.dart';
+import 'package:filiation/ui/deed_view.dart';
+import 'package:filiation/assistant/proposal.dart';
+import 'package:filiation/model/deed.dart';
 import 'package:filiation/ui/list_view.dart';
 import 'package:filiation/ui/values_view.dart';
 import 'package:filiation/ui/compare_view.dart';
@@ -109,6 +112,130 @@ void main() {
     expect(st.tree.persons[p.id]!.birthDate!.gedcom, 'ABT 1951');
     st.undo();
     expect(st.tree.persons[p.id]!.birthDate!.gedcom, p.birthDate!.gedcom);
+  });
+
+  testWidgets('saisir un acte', (t) async {
+    final st = await screens.start(t, const Size(1440, 900));
+    final father = st.root.father!, mother = st.root.mother!, n = st.tree.persons.length;
+    final cmd = Platform.isMacOS ? LogicalKeyboardKey.metaLeft : LogicalKeyboardKey.controlLeft;
+    await t.sendKeyDownEvent(cmd);
+    await t.sendKeyEvent(LogicalKeyboardKey.keyN);
+    await t.sendKeyUpEvent(cmd);
+    await screens.settle(t);
+    expect(find.byType(DeedView), findsOneWidget);
+    Future<void> type(String party, String label, String text) async {
+      final f = find.descendant(of: find.byKey(ValueKey('party-$party')), matching: find.widgetWithText(TextField, label)).first;
+      await t.ensureVisible(f);
+      await t.enterText(f, text);
+      await t.pump(const Duration(milliseconds: 200));
+    }
+
+    FilledButton save() => t.widget(find.widgetWithText(FilledButton, 'Enregistrer l’acte'));
+    expect(save().onPressed, isNull);
+    await t.enterText(find.widgetWithText(TextField, 'Date de l’acte'), '9 mai 1984');
+    await type('main', 'Prénoms', 'Zoé');
+    await type('main', 'Nom de naissance', father.surname);
+    await type('father', 'Prénoms', father.given);
+    await type('mother', 'Prénoms', mother.given);
+    await type('mother', 'Nom de naissance', mother.surname);
+    await screens.settle(t);
+    expect(find.textContaining('Déjà dans l’arbre : ${father.name}'), findsOneWidget);
+    expect(save().onPressed, isNotNull);
+    await screens.shoot(t, 'acte-naissance');
+
+    // Fermer par erreur ne perd rien.
+    await t.tap(find.descendant(of: find.byType(DeedView), matching: find.text('Fermer')));
+    await screens.settle(t);
+    await t.tap(find.text('Continuer la saisie'));
+    await screens.settle(t);
+    await t.ensureVisible(find.widgetWithText(TextField, 'Registre ou site'));
+    await t.enterText(find.widgetWithText(TextField, 'Registre ou site'), 'Naissances 1984');
+    await screens.settle(t);
+    await t.tap(find.text('Enregistrer et saisir le suivant'));
+    await screens.settle(t);
+    expect(st.tree.persons.length, n + 1);
+    final zoe = st.tree.persons.values.singleWhere((p) => p.given == 'Zoé');
+    expect(zoe.parents.map((p) => p.id), unorderedEquals([father.id, mother.id]));
+    expect(st.selected, zoe);
+    // Le registre reste, l'enfant change.
+    expect(find.widgetWithText(TextField, 'Naissances 1984'), findsOneWidget);
+    expect(find.widgetWithText(TextField, 'Zoé'), findsNothing);
+    await t.tap(find.descendant(of: find.byType(DeedView), matching: find.text('Fermer')));
+    await screens.settle(t);
+    expect(find.byType(DeedView), findsNothing);
+    st.undo();
+    expect(st.tree.persons.length, n);
+  });
+
+  for (final size in const [Size(1440, 900), Size(820, 760)]) {
+    testWidgets('relire l’acte d’un assistant ${size.width.toInt()}', (t) async {
+      final st = await screens.start(t, size);
+      final n = st.tree.persons.length;
+      final x = st.assistant.propose('record', '', {
+        'type': 'marriage', 'date': '12 février 1874', 'place': 'Cluny, 71',
+        'people': {
+          'person': {'given': 'Louis', 'surname': 'Garnier', 'born': '26 ans', 'occupation': 'maçon'},
+          'father': {'given': 'Pierre', 'deceased': true},
+          'mother': {'given': 'Marie', 'surname': 'Blanc'},
+          'spouse': {'given': 'Rose', 'surname': 'Chevalier', 'born': '3 mai 1852'},
+        },
+        'present': [{'name': 'Luc Roy', 'role': 'witness'}],
+        'source': {'title': 'Mariages Cluny 1873-1877', 'page': 'acte 9', 'transcription': 'L’an mil huit cent soixante-quatorze, le douze février…'}
+      }, 'Acte lu.', 'Claude');
+      final c = t.element(find.byType(Workspace));
+      showProposals(c, st);
+      await screens.settle(t);
+      await screens.shoot(t, 'acte-proposition-${size.width.toInt()}');
+      await t.tap(find.text('Relire et enregistrer'));
+      await screens.settle(t);
+      await screens.shoot(t, 'acte-mariage-${size.width.toInt()}');
+      await t.drag(find.descendant(of: find.byType(DeedView), matching: find.byType(SingleChildScrollView)).last, const Offset(0, -4000));
+      await screens.settle(t);
+      await screens.shoot(t, 'acte-mariage-bas-${size.width.toInt()}');
+      await t.tap(find.text('Enregistrer l’acte'));
+      await screens.settle(t);
+      expect(x.verdict, Verdict.accepted);
+      expect(st.tree.persons.length, n + 4);
+      expect(st.selected!.name, 'Louis Garnier');
+      expect(st.selected!.families.single.marriage!.citations.single.quote, startsWith('L’an'));
+    });
+  }
+
+  testWidgets('image de l’acte : affichée, montrée à l’assistant, rangée une fois', (t) async {
+    final st = await screens.start(t, const Size(1440, 900));
+    final dir = Directory.systemTemp.createTempSync('filiation-acte');
+    addTearDown(() => dir.deleteSync(recursive: true));
+    await t.runAsync(() => st.saveAs('${dir.path}/arbre.ged'));
+    final page = File('${dir.path}/page.png')..writeAsBytesSync(File('macos/Runner/Assets.xcassets/AppIcon.appiconset/app_icon_1024.png').readAsBytesSync());
+    final pic = File(Platform.environment['ACTE'] ?? page.path);
+    final small = await t.runAsync(() async => shrink(pic.path));
+    expect(small!.sublist(0, 2), [0xFF, 0xD8]);
+    expect(small.length, lessThan(700000));
+    final d = Deed(DeedKind.birth)..date = '2 mai 1851';
+    d[Who.main]
+      ..given = 'Lucie'
+      ..surname = 'Garnier';
+    final c = t.element(find.byType(Workspace));
+    showDialog<void>(context: c, builder: (_) => DeedView(st, d, picture: pic.path, bar: ScaffoldMessenger.of(c)));
+    await screens.settle(t);
+    await t.runAsync(() => precacheImage(FileImage(File(pic.path)), c));
+    await screens.settle(t);
+    await screens.shoot(t, 'acte-image');
+    for (final (label, count) in [('Enregistrer et saisir le suivant', 1), ('Enregistrer l’acte', 2)]) {
+      if (count == 2) {
+        await t.enterText(find.descendant(of: find.byKey(const ValueKey('party-main')), matching: find.widgetWithText(TextField, 'Prénoms')), 'Anatole');
+        await t.enterText(find.descendant(of: find.byKey(const ValueKey('party-main')), matching: find.widgetWithText(TextField, 'Nom de naissance')), 'Vauquelin');
+        await screens.settle(t);
+      }
+      await t.tap(find.text(label));
+      await screens.settle(t);
+      await screens.settle(t);
+      expect(st.selected!.allCitations.single.hasImage, isTrue);
+      expect(st.tree.mediaOf(st.selected!.allCitations.single).map((m) => st.mediaPath(m)).single, isNotNull);
+    }
+    final kept = Directory(dir.path).listSync(recursive: true).whereType<File>().where((f) => f.path.endsWith('.png') || f.path.endsWith('.jpg')).length;
+    expect(kept, Platform.environment['ACTE'] == null ? 2 : 1 + 1, reason: 'la page et une seule copie');
+    await t.runAsync(st.flush);
   });
 
   testWidgets('clavier', (t) async {

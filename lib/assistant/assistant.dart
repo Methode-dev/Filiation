@@ -214,9 +214,23 @@ class Assistant extends ChangeNotifier {
   }
 
   void accept(Proposal x) {
-    if (x.verdict != Verdict.pending || x.problem(st.tree) != null) return;
+    if (x.verdict != Verdict.pending || x.kind == 'record' || x.problem(st.tree) != null) return;
     final before = st.tree;
     st.edit('${x.title(before)}, ${x.subject(before)}', (e) => x.apply(e, before));
+    x.verdict = Verdict.accepted;
+    _keep();
+  }
+
+  /// L'image que l'utilisateur donne à lire, le temps de sa saisie.
+  ImageAnswer? shared;
+  void share(ImageAnswer? image) {
+    if (shared == image) return;
+    shared = image;
+    notifyListeners();
+  }
+
+  /// Un acte relu puis enregistré depuis sa fenêtre.
+  void settle(Proposal x) {
     x.verdict = Verdict.accepted;
     _keep();
   }

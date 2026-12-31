@@ -24,6 +24,7 @@ import 'scenes/time_scene.dart';
 import 'scenes/tree_scene.dart';
 import 'main_menu.dart';
 import 'settings.dart';
+import 'deed_view.dart';
 import 'state.dart';
 import 'backups_view.dart';
 import 'print_dialog.dart';
@@ -159,7 +160,7 @@ class WorkspaceState extends State<Workspace> {
                       (tr('Entrée', 'Enter'), tr('centrer sur la personne choisie', 'centre on the selected person')),
                       ('← ↑', tr('vers le père', 'to the father')), (tr('Maj ←', 'Shift ←'), tr('vers la mère', 'to the mother')), ('→', tr('vers l’enfant', 'to the child')),
                       ('↓', tr('frère ou sœur suivant', 'next sibling')), ('1 – 9, 0', tr('changer de vue', 'switch view')),
-                      (_cmd('E'), tr('exporter', 'export')), (_cmd('Z'), tr('annuler', 'undo')), (_cmd('⇧Z'), tr('rétablir', 'redo')), (tr('Échap', 'Esc'), tr('tout désélectionner', 'clear selection')),
+                      (_cmd('N'), tr('saisir un acte', 'enter a record')), (_cmd('E'), tr('exporter', 'export')), (_cmd('Z'), tr('annuler', 'undo')), (_cmd('⇧Z'), tr('rétablir', 'redo')), (tr('Échap', 'Esc'), tr('tout désélectionner', 'clear selection')),
                     ], 78)),
                   ]))),
               actions: [TextButton(onPressed: () => Navigator.pop(ctx), child: Text(tr('Fermer', 'Close')))]));
@@ -182,6 +183,7 @@ class WorkspaceState extends State<Workspace> {
         ]),
         (tr('Arbre', 'Tree'), [
           MenuLine(Icons.folder_open, tr('Ouvrir un GEDCOM', 'Open a GEDCOM'), () => openTree(context, st), keys: _cmd('O')),
+          MenuLine(Icons.history_edu, tr('Saisir un acte', 'Enter a record'), () => showDeed(context, st), keys: _cmd('N')),
           MenuLine(Icons.merge, tr('Comparer et fusionner un GEDCOM', 'Compare and merge a GEDCOM'), () => compareWith(context, st)),
           MenuLine(Icons.spellcheck, tr('Corriger lieux, professions et noms', 'Correct places, jobs and surnames'), () => showValues(context, st)),
           MenuLine(Icons.copy, tr('Enregistrer une copie', 'Save a copy'), saveCopy),
@@ -231,6 +233,7 @@ class WorkspaceState extends State<Workspace> {
       else if (k == LogicalKeyboardKey.keyE) { export(); }
       else if (k == LogicalKeyboardKey.keyO) { openTree(context, st); }
       else if (k == LogicalKeyboardKey.keyS) { st.path == null ? saveCopy() : st.flush(); }
+      else if (k == LogicalKeyboardKey.keyN) { showDeed(context, st); }
       else if (_typing) return KeyEventResult.ignored;
       else if (k == LogicalKeyboardKey.keyZ) { h.isShiftPressed ? st.redo() : st.undo(); }
       else if (k == LogicalKeyboardKey.keyY) { st.redo(); }

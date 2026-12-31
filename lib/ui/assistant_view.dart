@@ -13,6 +13,7 @@ import '../assistant/proposal.dart';
 import '../i18n.dart';
 import '../model/tree.dart';
 import '../update.dart' show revealFile;
+import 'deed_view.dart';
 import 'person_card.dart' show Linked;
 import 'state.dart';
 import 'theme.dart';
@@ -170,7 +171,10 @@ class _Review extends StatelessWidget {
           if (stop != null) Padding(padding: const EdgeInsets.only(top: 8), child: Text(stop, style: small.copyWith(color: C.redSoft))),
           const SizedBox(height: 10),
           Wrap(spacing: 7, runSpacing: 7, children: [
-            Btn(icon: Icons.check, label: tr('Accepter', 'Accept'), onTap: stop != null ? null : () => st.assistant.accept(x)),
+            if (x.kind == 'record')
+              Btn(icon: Icons.history_edu, label: tr('Relire et enregistrer', 'Review and save'), onTap: stop != null ? null : () => showDeed(context, st, from: x))
+            else
+              Btn(icon: Icons.check, label: tr('Accepter', 'Accept'), onTap: stop != null ? null : () => st.assistant.accept(x)),
             if (before.isNotEmpty)
               Btn(
                   icon: Icons.done_all,

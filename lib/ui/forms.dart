@@ -656,12 +656,12 @@ void _writeCites(AppState st, TreeEdit e, GedNode target, List<_Cite> list, Iter
 
 // ------------------------------------------------------------------- témoins
 
-class _Present {
+class WitnessEntry {
   final Witness? before; // ligne d'origine, gardée si rien ne change
   final name = TextEditingController(), other = TextEditingController();
   Person? person;
   Role role;
-  _Present(this.role, [this.before]) {
+  WitnessEntry(this.role, [this.before]) {
     name.text = before?.name ?? '';
     other.text = before?.roleText ?? '';
     person = before?.person;
@@ -670,15 +670,22 @@ class _Present {
 
 class WitnessEditor extends StatefulWidget {
   final AppState st;
-  final List<_Present> list;
+  final List<WitnessEntry> list;
   final List<Role> suggested;
   final Set<Person> exclude;
-  const WitnessEditor(this.st, this.list, {super.key, this.suggested = const [Role.witness], this.exclude = const {}});
+  final VoidCallback? onChanged;
+  const WitnessEditor(this.st, this.list, {super.key, this.suggested = const [Role.witness], this.exclude = const {}, this.onChanged});
   @override
   State<WitnessEditor> createState() => _WitnessEditorState();
 }
 
 class _WitnessEditorState extends State<WitnessEditor> {
+  @override
+  void setState(VoidCallback fn) {
+    super.setState(fn);
+    widget.onChanged?.call();
+  }
+
   @override
   Widget build(BuildContext context) => Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
         for (final w in widget.list)
@@ -709,7 +716,7 @@ class _WitnessEditorState extends State<WitnessEditor> {
                           fieldViewBuilder: (_, t, f, submit) => TextField(
                               controller: t,
                               focusNode: f,
-                              autofocus: w.before == null,
+                              autofocus: w.before == null && w.name.text.isEmpty,
                               onChanged: (s) => setState(() {
                                     w.name.text = s;
                                     w.person = null;
@@ -736,15 +743,15 @@ class _WitnessEditorState extends State<WitnessEditor> {
                   Role.informant => tr('Ajouter un déclarant', 'Add an informant'),
                   _ => tr('Ajouter un témoin', 'Add a witness'),
                 },
-                onTap: () => setState(() => widget.list.add(_Present(r))))
+                onTap: () => setState(() => widget.list.add(WitnessEntry(r))))
         ]),
       ]);
 }
 
-List<_Present> _presents(List<Witness> l) => [for (final w in l) _Present(w.role, w)];
+List<WitnessEntry> _presents(List<Witness> l) => [for (final w in l) WitnessEntry(w.role, w)];
 
 /// [origin] : la ligne d'avant la modification, dont [target] est la copie.
-void _writePresents(AppState st, GedNode target, List<_Present> list, GedNode? origin) {
+void _writePresents(AppState st, GedNode target, List<WitnessEntry> list, GedNode? origin) {
   final v7 = isVersion7(st.tree.roots);
   final copies = <GedNode, GedNode>{
     if (origin != null) for (var i = 0; i < origin.children.length; i++) if (isWitness(origin.children[i])) origin.children[i]: target.children[i]

@@ -5,6 +5,7 @@ import '../gedcom/date.dart';
 import '../gedcom/node.dart';
 import '../i18n.dart';
 import '../model/bond.dart';
+import '../model/deed.dart';
 import '../model/research.dart';
 import '../model/tree.dart';
 import 'relation.dart';
@@ -53,6 +54,9 @@ class Proposal {
   Map<String, dynamic>? get source => (data['source'] as Map?)?.cast<String, dynamic>();
 
   // ------------------------------------------------- nouvelles personnes et liens
+
+  /// Un acte entier : il se relit dans sa propre fenêtre.
+  late final Deed? deed = kind == 'record' ? Deed.fromJson(data) : null;
 
   bool get creates => kind == 'person';
   bool get ties => _tie != null;
@@ -123,7 +127,7 @@ class Proposal {
 
   Rec? rec(FamilyTree t) => t.persons[owner] ?? t.families[owner] ?? (isRef(owner) ? resolve(t, owner) : null);
   Person? person(FamilyTree t) => switch (rec(t)) { Person p => p, Family f => f.partners.firstOrNull ?? f.children.firstOrNull, _ => null };
-  String subject(FamilyTree t) => creates ? newName : isRef(owner) ? _nameOf(t, owner) : switch (rec(t)) { Person p => p.name, Family f => f.partners.map((p) => p.name).join(tr(' et ', ' and ')), _ => tr('Fiche supprimée', 'Deleted record') };
+  String subject(FamilyTree t) => deed != null ? [Who.main, if (deed!.kind == DeedKind.marriage) Who.spouse].map(deed!.nameOf).join(tr(' et ', ' and ')) : creates ? newName : isRef(owner) ? _nameOf(t, owner) : switch (rec(t)) { Person p => p.name, Family f => f.partners.map((p) => p.name).join(tr(' et ', ' and ')), _ => tr('Fiche supprimée', 'Deleted record') };
 
   Event? _target(FamilyTree t) {
     final r = rec(t), tag = _s('tag');
@@ -138,6 +142,7 @@ class Proposal {
   /// Pourquoi elle ne peut plus s'appliquer, sinon null.
   String? problem(FamilyTree t) {
     if (creates || kind == 'link') return _tieProblem(t);
+    if (kind == 'record') return deed == null ? tr('Cet acte est illisible.', 'This record cannot be read.') : null;
     if (rec(t) == null) return tr('Cette fiche n’existe plus.', 'This record no longer exists.');
     final e = _s('fact') == null ? null : _target(t);
     if (kind == 'progress' ? _research(t) == null : _s('fact') != null && (e == null || flatNode(e.node) != _s('was'))) {
@@ -149,6 +154,7 @@ class Proposal {
   String title(FamilyTree t) {
     if (creates) return tr('Nouvelle personne', 'New person');
     if (kind == 'link') return tr('Nouveau lien', 'New link');
+    if (deed != null) return tr('Acte : ${deed!.kind.label.toLowerCase()}', 'Record: ${deed!.kind.label.toLowerCase()}');
     if (kind != 'fact') return kind == 'research' ? tr('Recherche à noter', 'Search to note') : tr('Avancée d’une recherche', 'Progress on a search');
     final e = _target(t), tag = _s('tag')!;
     final name = _s('title') ?? e?.label ?? eventLabel(tag);
@@ -157,6 +163,16 @@ class Proposal {
 
   /// Ce qui change : intitulé, valeur actuelle, valeur proposée.
   List<(String, String?, String)> lines(FamilyTree t) {
+    final d = deed;
+    if (d != null) {
+      return [
+        if (d.date.isNotEmpty) (tr('Date', 'Date'), null, d.day?.label ?? d.date),
+        if (d.place.isNotEmpty) (tr('Lieu', 'Place'), null, d.place),
+        for (final w in d.kind.people)
+          if (!d[w].isEmpty) (d.roleOf(w), null, [d.nameOf(w), d[w].born, d[w].job].where((s) => s.isNotEmpty).join(', ')),
+        if (d.present.isNotEmpty) (tr('Présents', 'Present'), null, d.present.map((x) => x.name).join(', ')),
+      ];
+    }
     if (creates || kind == 'link') {
       String when(String k) => [_s('${k}_date') == null ? null : GedDate.fromInput(_s('${k}_date')!)?.label ?? _s('${k}_date'), _s('${k}_place')].nonNulls.join(', ');
       final sex = creates ? _s('sex') ?? 'U' : resolve(t, owner)?.sex ?? _peer(owner)?._s('sex') ?? 'U';

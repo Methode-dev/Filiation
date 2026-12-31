@@ -1,9 +1,11 @@
 import 'dart:convert';
 import 'dart:io';
+import 'dart:typed_data';
 
 import 'package:archive/archive.dart';
 import 'package:filiation/assistant/assistant.dart';
 import 'package:filiation/assistant/proposal.dart';
+import 'package:filiation/assistant/server.dart';
 import 'package:filiation/assistant/tools.dart';
 import 'package:filiation/gedcom/node.dart';
 import 'package:filiation/i18n.dart';
@@ -55,6 +57,38 @@ void main() {
     final text = r['result']['content'][0]['text'] as String;
     return r['result']['isError'] == true ? 'ERREUR $text' : jsonDecode(text);
   }
+
+  test('acte entier : proposé, contrôlé, jamais appliqué seul', () async {
+    await a().setEnabled(true);
+    expect(await ask('get_record_image'), startsWith('ERREUR No image'));
+    a().share(ImageAnswer(Uint8List.fromList([0xFF, 0xD8, 1]), 'texte'));
+    final (_, r) = await post(msg('tools/call', {'name': 'get_record_image', 'arguments': <String, dynamic>{}}));
+    expect(r['result']['content'][0], {'type': 'image', 'data': base64Encode([0xFF, 0xD8, 1]), 'mimeType': 'image/jpeg'});
+    final deed = {
+      'type': 'marriage', 'date': '12 February 1874', 'place': 'Cluny, 71', 'reason': 'Lu.', 'source': {'title': 'Mariages', 'url': 'https://example.org/9'},
+      'people': {'person': {'given': 'Louis', 'surname': 'Garnier', 'born': '26 years'}, 'spouse': {'given': 'Rose', 'surname': 'Roy'}},
+      'present': [{'name': 'Luc Roy', 'role': 'witness'}]
+    };
+    final before = writeGedcom(st.tree.roots), ok = await ask('propose_record', deed);
+    expect(ok, isA<Map<String, dynamic>>());
+    expect(ok['state'], 'pending');
+    final x = a().waiting.single;
+    expect(x.deed!.page, 'https://example.org/9');
+    expect(x.subject(st.tree), 'Louis Garnier et Rose Roy');
+    a().accept(x);
+    expect(x.verdict, Verdict.pending, reason: 'un acte se relit dans sa fenêtre');
+    expect(writeGedcom(st.tree.roots), before);
+    expect(Proposal.fromJson(jsonDecode(jsonEncode(x.toJson())))!.deed!.toJson(), x.deed!.toJson());
+    Map<String, dynamic> but(Map<String, dynamic> m) => {...deed, ...m};
+    expect(await ask('propose_record', but({'people': {'person': {'given': 'Louis'}}})), contains('needs "person" and "spouse"'));
+    expect(await ask('propose_record', but({'type': 'birth', 'people': {'person': {'given': 'A', 'person_id': 'I99999'}}})), contains('No person has the id'));
+    expect(await ask('propose_record', but({'type': 'birth', 'people': {'person': {'given': 'A', 'born': 'jadis'}}})), contains('neither an age nor a date'));
+    expect(await ask('propose_record', but({'type': 'birth', 'people': {'person': {'given': 'A', 'person_id': 'I1'}}})), contains('may be living'));
+    expect(await ask('propose_record', but({'type': 'birth', 'people': {'person': {'given': 'A', 'hat': 'x'}}})), startsWith('ERREUR'));
+    expect(await ask('propose_record', but({'people': 'x'})), startsWith('ERREUR'));
+    expect(await ask('propose_record', but({'present': [{'name': 3}]})), startsWith('ERREUR'));
+    expect((await ask('list_proposals'))['proposals'], hasLength(1));
+  });
 
   test('désactivée au départ, puis fermée à qui n’a pas la clé', () async {
     expect(a().running, isFalse);

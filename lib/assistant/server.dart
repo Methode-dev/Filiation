@@ -17,6 +17,13 @@ const _ns = 'io.modelcontextprotocol';
 const _maxBody = 1 << 20;
 
 /// Message rendu à l'assistant, qui peut corriger sa demande.
+/// Une réponse qui se regarde au lieu de se lire.
+class ImageAnswer {
+  final Uint8List jpeg;
+  final String text;
+  ImageAnswer(this.jpeg, this.text);
+}
+
 class ToolError implements Exception {
   final String message;
   ToolError(this.message);
@@ -204,7 +211,17 @@ class McpServer {
         if (!tools.any((t) => t['name'] == name)) throw _Refusal(modern ? 400 : 200, -32602, 'Unknown tool: $name');
         final args = params['arguments'];
         try {
-          return _text(jsonEncode(call(name as String, args is Map ? args.cast<String, dynamic>() : {}, _client)), false);
+          final r = call(name as String, args is Map ? args.cast<String, dynamic>() : {}, _client);
+          if (r is ImageAnswer) {
+            return {
+              'content': [
+                {'type': 'image', 'data': base64Encode(r.jpeg), 'mimeType': 'image/jpeg'},
+                {'type': 'text', 'text': r.text}
+              ],
+              'isError': false
+            };
+          }
+          return _text(jsonEncode(r), false);
         } on ToolError catch (e) {
           return _text(e.message, true);
         } catch (e) {

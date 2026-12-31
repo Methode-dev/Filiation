@@ -15,6 +15,7 @@ import 'forms.dart';
 import 'journal_view.dart';
 import 'pair_view.dart';
 import 'settings.dart';
+import 'deed_view.dart';
 import 'state.dart';
 import 'theme.dart';
 
@@ -430,6 +431,7 @@ class _MoreMenu extends StatelessWidget {
   @override
   Widget build(BuildContext context) => MenuBtn(icon: Icons.more_horiz, tip: tr('Autres actions', 'More actions'), items: [
         if (!p.isDead) (tr('Marquer comme décédé${p.isFemale ? 'e' : ''}', 'Mark as deceased'), () => markDead(context, st, [p])),
+        (tr('Saisir un acte à son nom', 'Enter a record about them'), () => showDeed(context, st, about: p)),
         (tr('Comparer avec…', 'Compare with…'), () => showPair(context, st, p)),
         (tr('Citer une source', 'Cite a source'), () => citeSource(context, st, p)),
         (tr('Nature de la filiation', 'Parentage'), () => editBonds(context, st, p)),
