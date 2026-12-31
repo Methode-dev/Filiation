@@ -6,6 +6,12 @@ import 'i18n.dart';
 import 'update.dart';
 
 const news = <(String, List<(String, String)>)>[
+  ('0.7.0', [
+    ('La vue « Journal » garde vos recherches, y compris celles qui n’ont rien donné.', 'The “Journal” view keeps your searches, including those that found nothing.'),
+    ('Une recherche aboutie devient en un clic la source d’une date.', 'A successful search becomes the source of a date in one click.'),
+    ('Un assistant IA comme Claude peut lire l’arbre ouvert, si vous l’autorisez dans le menu.', 'An AI assistant such as Claude can read the open tree, if you allow it in the menu.'),
+    ('Ses propositions attendent votre accord avant d’entrer dans l’arbre.', 'Its proposals wait for your approval before entering the tree.'),
+  ]),
   ('0.6.0', [
     ('Les actes nomment leurs témoins, parrains et marraines.', 'Records can name their witnesses and godparents.'),
     ('Chaque source citée peut porter l’image de l’acte, son texte et sa fiabilité.', 'Each cited source can carry the image of the record, its text and its reliability.'),
