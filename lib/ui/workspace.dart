@@ -3,6 +3,7 @@ import 'dart:io';
 import 'package:file_selector/file_selector.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
+import 'package:path/path.dart' as p;
 
 import '../gedcom/node.dart';
 import '../i18n.dart';
@@ -60,6 +61,14 @@ Future<bool> canLeave(BuildContext context, AppState st) async {
 Future<void> openTree(BuildContext context, AppState st, [String? path]) async {
   path ??= (await openFile(acceptedTypeGroups: [gedcomType]))?.path;
   if (path == null || !context.mounted || !await canLeave(context, st)) return;
+  // Dans le dossier commun, le GEDCOM est la version de départ : elle ne bouge plus.
+  final shared = await SharedPlace.read(Directory(p.dirname(path)));
+  if (shared != null) {
+    final mine = st.share.copyOf(shared.id);
+    if (!context.mounted) return;
+    if (mine == null) return showShare(context, st, join: shared);
+    path = mine;
+  }
   try {
     await st.open(path);
   } on GedcomFormatException catch (e) {

@@ -155,6 +155,34 @@ void main() {
     b.dispose();
   });
 
+  test('un journal annoncé avant son contenu est relu', () async {
+    final (a, b) = await pair();
+    note(a, 'I1', 'arrive tard');
+    await a.share.sync();
+    final log = File(p.join(cloud.path, 'Roy', 'journal', '${a.share.device}.jsonl')), whole = log.readAsBytesSync(), at = log.lastModifiedSync();
+    // OneDrive montre déjà la bonne taille et la bonne date.
+    log.writeAsBytesSync(List.filled(whole.length, 0));
+    log.setLastModifiedSync(at);
+    await b.share.sync();
+    expect(b.tree.persons['I1']!.note ?? '', isNot(contains('arrive tard')));
+    log.writeAsBytesSync(whole);
+    log.setLastModifiedSync(at);
+    await b.share.sync();
+    expect(b.tree.persons['I1']!.note, contains('arrive tard'));
+    a.dispose();
+    b.dispose();
+  });
+
+  test('la version de départ du dossier mène à la copie d’ici', () async {
+    final (a, b) = await pair();
+    final s = await SharedPlace.read(Directory(p.join(cloud.path, 'Roy')));
+    expect(a.share.copyOf(s!.id), a.path);
+    expect(b.share.copyOf(s.id), b.path);
+    expect(computer('neuf').share.copyOf(s.id), isNull);
+    a.dispose();
+    b.dispose();
+  });
+
   test('arrêter le partage garde l’arbre', () async {
     final (a, b) = await pair();
     await b.share.leave();

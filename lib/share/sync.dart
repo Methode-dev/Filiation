@@ -144,6 +144,9 @@ class Share extends ChangeNotifier {
     if (st.path == path) await attach();
   }
 
+  /// La copie de cet appareil, s'il a déjà rejoint l'arbre [id].
+  String? copyOf(String id) => _all.entries.where((e) => (e.value as Map)['id'] == id && File(e.key).existsSync()).firstOrNull?.key;
+
   /// Le partage continue ailleurs ; cet appareil garde son arbre tel quel.
   Future<void> leave() async {
     await sync();
@@ -184,6 +187,8 @@ class Share extends ChangeNotifier {
     _timer?.cancel();
     _fresh = false;
     _pictured = null;
+    arriving = {};
+    checked = null;
     _from.clear();
     _path = null;
     _set = {};
@@ -247,7 +252,7 @@ class Share extends ChangeNotifier {
 
   Future<void> _sync() async {
     if (!st.isOpen || _path == null || st.path != _path || state == ShareState.broken) return;
-    final before = (state, disputes.length, _vector.length);
+    final before = (state, disputes.length, _vector.length, arriving.length);
     try {
       await _note();
       if (!File(p.join(_remote!.path, _card)).existsSync()) {
@@ -258,6 +263,7 @@ class Share extends ChangeNotifier {
         if (news) _fresh = true;
         if (_fresh) held() ? state = ShareState.waiting : await _receive();
         if (!_fresh) state = ShareState.ready;
+        checked = DateTime.now();
         // Lister un gros dossier d'images toutes les six secondes ne sert à rien.
         final last = _pictured;
         if (last == null || !identical(last.$1, st.tree) || DateTime.now().difference(last.$2).inSeconds > 45) {
@@ -271,7 +277,7 @@ class Share extends ChangeNotifier {
       state = ShareState.away;
       problem = e.osError?.message ?? e.message;
     }
-    if (before != (state, disputes.length, _vector.length)) notifyListeners();
+    if (before != (state, disputes.length, _vector.length, arriving.length)) notifyListeners();
   }
 
   bool _fresh = false;
@@ -341,6 +347,7 @@ class Share extends ChangeNotifier {
 
   Future<bool> _fetch() async {
     var news = false;
+    final late = <String>{};
     final dir = Directory(p.join(_remote!.path, _logs));
     if (!dir.existsSync()) return false;
     await for (final f in dir.list()) {
@@ -348,9 +355,19 @@ class Share extends ChangeNotifier {
       if (d == null || d == device) continue;
       final s = await f.stat(), stamp = (s.size, s.modified);
       if (_stamps[d] == stamp) continue;
-      final text = await (f as File).readAsString().catchError((Object _) => '', test: (e) => e is! FileSystemException);
+      final String text;
+      try {
+        text = utf8.decode(await (f as File).readAsBytes(), allowMalformed: true);
+      } on FileSystemException {
+        // Annoncé par le service, mais pas encore téléchargé : on y reviendra.
+        late.add(d);
+        continue;
+      }
       final l = readLog(d, text), old = _known[d] ?? const <Entry>[];
-      _stamps[d] = stamp;
+      // La taille et la date arrivent parfois avant le contenu. Un journal
+      // incomplet n'est donc pas tenu pour lu : il le sera au prochain passage.
+      final whole = l.isNotEmpty && l.length >= old.length && text.split('\n').where((x) => x.trim().isNotEmpty).length == l.length;
+      whole ? _stamps[d] = stamp : late.add(d);
       // Un journal ne fait que s'allonger : plus court, il est en cours d'arrivée.
       if (l.length <= old.length || (old.isNotEmpty && l[old.length - 1].toLine() != old.last.toLine())) continue;
       await File(p.join(_cache!.path, _logs, '$d.jsonl')).writeAsString([for (final e in l) '${e.toLine()}\n'].join(), flush: true);
@@ -358,8 +375,15 @@ class Share extends ChangeNotifier {
       _from.add(l.last.by);
       news = true;
     }
+    arriving = late;
     return news;
   }
+
+  /// Appareils dont le journal est annoncé mais pas encore arrivé en entier.
+  Set<String> arriving = {};
+
+  /// Dernier passage réussi dans le dossier commun.
+  DateTime? checked;
 
   Set<String> _told = {};
   Future<void> _receive() async {

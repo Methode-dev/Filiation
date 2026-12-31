@@ -17,7 +17,7 @@ import '../share/sync.dart';
 import 'state.dart';
 import 'theme.dart';
 
-Future<void> showShare(BuildContext context, AppState st, {List<(Cloud, Directory)>? clouds}) => showDialog<void>(context: context, builder: (_) => ShareView(st, clouds: clouds));
+Future<void> showShare(BuildContext context, AppState st, {List<(Cloud, Directory)>? clouds, SharedPlace? join}) => showDialog<void>(context: context, builder: (_) => ShareView(st, clouds: clouds, join: join));
 
 /// Ce qu'il faut faire une fois, service par service.
 ({List<String> here, List<String> there, String? url, String? note}) cloudGuide(Cloud c, {String? system}) {
@@ -78,7 +78,10 @@ Future<void> showShare(BuildContext context, AppState st, {List<(Cloud, Director
 class ShareView extends StatefulWidget {
   final AppState st;
   final List<(Cloud, Directory)>? clouds;
-  const ShareView(this.st, {super.key, this.clouds});
+
+  /// Arbre que l'on a voulu ouvrir depuis son dossier commun.
+  final SharedPlace? join;
+  const ShareView(this.st, {super.key, this.clouds, this.join});
   @override
   State<ShareView> createState() => _ShareViewState();
 }
@@ -108,6 +111,8 @@ class _ShareViewState extends State<ShareView> {
   Future<void> _look() async {
     if (widget.clouds == null) clouds = cloudFolders();
     final l = await sharedTrees(clouds);
+    final j = widget.join;
+    if (j != null && !l.any((x) => x.$2.id == j.id)) l.insert(0, (Cloud.other, j));
     if (mounted) setState(() => found = l);
   }
 
@@ -243,7 +248,7 @@ class _ShareViewState extends State<ShareView> {
       ShareState.waiting => (Icons.hourglass_bottom, tr('Des modifications sont arrivées. Elles s’afficheront à la fermeture de cette fenêtre.', 'Changes have arrived. They will appear when you close this window.')),
       _ => (Icons.cloud_done_outlined, tr('Cet arbre est partagé et à jour.', 'This tree is shared and up to date.')),
     };
-    final others = [for (final x in s.peers) if (x.device != s.device) x];
+    final others = [for (final x in s.peers) if (x.device != s.device) x], sent = s.peers.where((x) => x.device == s.device).firstOrNull?.count ?? 0;
     return Column(mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.start, children: [
       Row(crossAxisAlignment: CrossAxisAlignment.start, children: [Icon(icon, color: C.redSoft), const SizedBox(width: 10), Expanded(child: Text(text, style: strong))]),
       if (s.disputes.isNotEmpty) ...[
@@ -253,7 +258,21 @@ class _ShareViewState extends State<ShareView> {
       Section(tr('Autres appareils', 'Other devices')),
       if (others.isEmpty)
         Padding(padding: const EdgeInsets.only(top: 4), child: Text(tr('Aucune modification reçue pour l’instant. Un appareil apparaît ici après sa première modification.', 'No changes received yet. A device appears here after its first change.'), style: small)),
-      for (final x in others) Padding(padding: const EdgeInsets.only(top: 7), child: Text.rich(TextSpan(children: [TextSpan(text: x.name, style: strong), TextSpan(text: '  ${tr('dernière modification', 'last change')} ${_when(x.at)}', style: small)]))),
+      for (final x in others) Padding(padding: const EdgeInsets.only(top: 7), child: Text.rich(TextSpan(children: [TextSpan(text: x.name, style: strong), TextSpan(text: '  ${tr(count(x.count, 'modification reçue', 'modifications reçues'), count(x.count, 'change received', 'changes received'))}, ${tr('la dernière', 'the latest')} ${_when(x.at)}', style: small)]))),
+      const SizedBox(height: 10),
+      Text(
+          [
+            tr('Envoyé d’ici : ${count(sent, 'modification', 'modifications')}.', 'Sent from here: ${count(sent, 'change', 'changes')}.'),
+            if (s.checked != null) tr('Dossier vérifié ${_when(s.checked!)}.', 'Folder checked ${_when(s.checked!)}.'),
+            if (s.arriving.isNotEmpty) tr('Des modifications sont annoncées, mais le service n’a pas fini de les apporter.', 'Changes are on their way, but the service has not finished delivering them.'),
+          ].join(' '),
+          style: small),
+      const SizedBox(height: 8),
+      Btn(icon: Icons.refresh, label: tr('Vérifier maintenant', 'Check now'), onTap: busy ? null : () => _do(s.sync)),
+      if (others.isEmpty || s.arriving.isNotEmpty)
+        Padding(
+            padding: const EdgeInsets.only(top: 8),
+            child: Text(tr('Si rien n’arrive, regardez sur chaque ordinateur que le service est lancé, connecté au même compte et qu’il a fini de synchroniser.', 'If nothing arrives, check on each computer that the service is running, signed in to the same account and done syncing.'), style: small)),
       Builder(builder: (_) {
         final cloud = clouds.where((c) => p.isWithin(c.$2.path, s.folder ?? '')).firstOrNull?.$1 ?? Cloud.other;
         return _steps(tr('Ajouter un autre ordinateur', 'Add another computer'), cloudGuide(cloud).there);
@@ -317,7 +336,8 @@ class _ShareViewState extends State<ShareView> {
                   width: 620,
                   child: SingleChildScrollView(
                       child: Column(mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.stretch, children: [
-                    s.on ? _status() : _setup(),
+                    if (widget.join != null) Padding(padding: const EdgeInsets.only(bottom: 12), child: Text(tr('Ce fichier est la version de départ d’un arbre partagé : il ne reçoit pas les modifications. Cliquez sur « Rejoindre » pour avoir votre propre copie, qui se met à jour.', 'This file is the starting version of a shared tree: it does not receive changes. Click “Join” to get your own copy, which stays up to date.'), style: strong)),
+                    s.on && widget.join == null ? _status() : _setup(),
                     if (error != null) Padding(padding: const EdgeInsets.only(top: 12), child: Semantics(liveRegion: true, child: Text(error!, style: strong.copyWith(color: C.redSoft)))),
                   ]))),
               actions: [TextButton(onPressed: () => Navigator.pop(context), child: Text(tr('Fermer', 'Close')))]));
