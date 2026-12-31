@@ -6,6 +6,11 @@ import 'i18n.dart';
 import 'update.dart';
 
 const news = <(String, List<(String, String)>)>[
+  ('0.8.3', [
+    ('Un assistant IA peut proposer de nouvelles personnes et leurs liens de famille.', 'An AI assistant can propose new people and their family links.'),
+    ('Une famille proposée s’accepte fiche par fiche ou ensemble, et s’annule avec Ctrl+Z.', 'A proposed family can be accepted one by one or together, and undone with Ctrl+Z.'),
+    ('Une personne qui ressemble à une fiche existante est signalée avant d’être ajoutée.', 'A person who looks like an existing record is flagged before being added.'),
+  ]),
   ('0.8.2', [
     ('Sous Windows, les mises à jour s’installent enfin en deux clics.', 'On Windows, updates now install in two clicks.'),
     ('Si une mise à jour échoue, le bandeau en donne la raison.', 'If an update fails, the banner says why.'),
