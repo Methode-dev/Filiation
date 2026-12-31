@@ -161,5 +161,8 @@
     const b = document.getElementById('telecharger');
     b.href = panneau(systeme).querySelector('a').href;
     b.textContent = 'Télécharger pour ' + { windows: 'Windows', mac: 'Mac', linux: 'Linux' }[systeme];
+    // Le fichier se télécharge, et la page montre quoi en faire.
+    b.addEventListener('click', () => document.getElementById('installer').scrollIntoView());
   }
+  for (const a of document.querySelectorAll('[data-systeme]')) a.addEventListener('click', () => ouvrir(a.dataset.systeme));
 })();
