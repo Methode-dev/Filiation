@@ -542,6 +542,10 @@ class TreeEdit {
   final Map<String, int> _at = {};
   final Set<String> _fresh = {};
 
+  /// Propre à l'appareil quand l'arbre est partagé : deux fiches créées en
+  /// même temps à deux endroits ne portent jamais le même numéro.
+  static String suffix = '';
+
   TreeEdit._(this.before) : _roots = [...before.roots] {
     for (var i = 0; i < _roots.length; i++) {
       final x = _roots[i].xref;
@@ -558,10 +562,10 @@ class TreeEdit {
   String create(String tag) {
     final prefix = switch (tag) { 'INDI' => 'I', 'FAM' => 'F', 'SOUR' => 'S', 'OBJE' => 'M', 'REPO' => 'R', _ => 'X' };
     var n = _at.length + 1;
-    while (_at.containsKey('$prefix$n')) {
+    while (_at.containsKey('$prefix$n$suffix')) {
       n++;
     }
-    final id = '$prefix$n';
+    final id = '$prefix$n$suffix';
     var end = _roots.length;
     if (_roots.last.tag == 'TRLR') end--;
     _roots.insert(end, GedNode(tag, xref: id));

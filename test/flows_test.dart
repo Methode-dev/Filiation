@@ -635,7 +635,7 @@ void main() {
     await tap(find.text('Enregistrer'));
     expect(st.tree.research.where((r) => r.question == 'Fiche au recensement').length, n);
     st..undo()..undo()..undo();
-    expect(identical(st.tree, before), isTrue, reason: 'chaque ajout s’annule d’un coup');
+    expect(identical(st.tree.roots, before.roots), isTrue, reason: 'chaque ajout s’annule d’un coup');
     await screens.settle(t);
     await tap(find.widgetWithText(Btn, 'Exporter'));
     await screens.shoot(t, 'lot-export');

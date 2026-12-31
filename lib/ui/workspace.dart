@@ -25,6 +25,8 @@ import 'scenes/tree_scene.dart';
 import 'main_menu.dart';
 import 'settings.dart';
 import 'deed_view.dart';
+import '../share/sync.dart';
+import 'share_view.dart';
 import 'state.dart';
 import 'backups_view.dart';
 import 'print_dialog.dart';
@@ -187,6 +189,7 @@ class WorkspaceState extends State<Workspace> {
           MenuLine(Icons.merge, tr('Comparer et fusionner un GEDCOM', 'Compare and merge a GEDCOM'), () => compareWith(context, st)),
           MenuLine(Icons.spellcheck, tr('Corriger lieux, professions et noms', 'Correct places, jobs and surnames'), () => showValues(context, st)),
           MenuLine(Icons.copy, tr('Enregistrer une copie', 'Save a copy'), saveCopy),
+          MenuLine(Icons.devices, st.share.disputes.isEmpty ? tr('Plusieurs appareils', 'Several devices') : tr('Plusieurs appareils (${st.share.disputes.length} à départager)', 'Several devices (${st.share.disputes.length} to settle)'), () => showShare(context, st)),
           MenuLine(Icons.settings_backup_restore, tr('Revenir à une sauvegarde', 'Go back to a backup'), st.path == null ? null : () => showBackups(context, st)),
           MenuLine(Icons.home_outlined, tr('Retour à l’accueil', 'Back to start'), () async => await canLeave(context, st) ? st.close() : null),
         ]),
@@ -295,6 +298,7 @@ class WorkspaceState extends State<Workspace> {
         child: Scaffold(
             body: Column(children: [
           if (st.status == SaveStatus.failed || st.changedOutside) SaveGuard(st, saveCopy),
+          ListenableBuilder(listenable: st.share, builder: (_, __) => st.share.disputes.isEmpty && st.share.state != ShareState.broken ? const SizedBox.shrink() : ShareGuard(st)),
           Expanded(child: Row(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
           if (!_wide) ...[
             SidePanel(key: panel, state: st, frame: options, searchFocus: searchFocus, menu: _menu(), onExport: export, sites: _sites),

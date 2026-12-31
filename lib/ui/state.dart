@@ -15,6 +15,8 @@ import '../model/gazetteer.dart';
 import '../model/kinship.dart';
 import '../model/search.dart';
 import '../model/tree.dart';
+import '../share/ledger.dart' show RecordChange, patched;
+import '../share/sync.dart';
 import '../assistant/assistant.dart';
 import '../update.dart';
 import 'look.dart';
@@ -88,6 +90,7 @@ class AppState extends ChangeNotifier {
   final Prefs prefs;
   final updater = Updater();
   late final assistant = Assistant(this);
+  late final share = Share(this);
   bool get checksUpdates => prefs.data['updates'] != false;
   /// Change la liste de l'accueil. Les fichiers eux-mêmes ne sont pas touchés.
   void setRecents(List<String> l) {
@@ -334,6 +337,8 @@ class AppState extends ChangeNotifier {
     await flush();
     final bytes = await File(file).readAsBytes();
     final t = await compute(_parse, bytes);
+    await share.sync();
+    await share.stop();
     final keep = (path, isExample);
     path = file;
     isExample = false;
@@ -342,6 +347,7 @@ class AppState extends ChangeNotifier {
     } catch (_) {
       path = keep.$1;
       isExample = keep.$2;
+      await share.attach();
       rethrow;
     }
     _backedUp = false;
@@ -350,7 +356,9 @@ class AppState extends ChangeNotifier {
     changedOutside = false;
     status = SaveStatus.saved;
     prefs.opened(file);
+    await share.attach();
     notifyListeners();
+    unawaited(share.sync());
   }
 
   static List<GedNode> _parse(Uint8List b) => parseGedcom(decodeGedcom(b));
@@ -358,6 +366,8 @@ class AppState extends ChangeNotifier {
   Future<void> openExample() async {
     await flush();
     final t = FamilyTree(parseGedcom(await rootBundle.loadString('assets/exemple.ged')));
+    await share.sync();
+    await share.stop();
     path = null;
     _base = null;
     changedOutside = false;
@@ -368,6 +378,8 @@ class AppState extends ChangeNotifier {
 
   Future<void> create(String file, void Function(TreeEdit e) first) async {
     await flush();
+    await share.sync();
+    await share.stop();
     path = file;
     isExample = false;
     _backedUp = true;
@@ -383,6 +395,8 @@ class AppState extends ChangeNotifier {
 
   Future<void> close() async {
     await flush();
+    await share.sync();
+    await share.stop();
     _tree = null;
     path = null;
     notifyListeners();
@@ -392,14 +406,14 @@ class AppState extends ChangeNotifier {
 
   /// Nombre de modifications que l'on peut annuler.
   static const undoSteps = 100;
-  final List<(String, FamilyTree)> _undo = [], _redo = [];
+  List<(String, List<GedNode>)> _undo = [], _redo = [];
   String? get undoLabel => _undo.lastOrNull?.$1;
   String? get redoLabel => _redo.lastOrNull?.$1;
 
   void edit(String label, void Function(TreeEdit e) change) {
     final next = tree.edit(change);
     if (next.persons.isEmpty) return;
-    _undo.add((label, tree));
+    _undo.add((label, tree.roots));
     if (_undo.length > undoSteps) _undo.removeAt(0);
     _redo.clear();
     _swap(next);
@@ -408,15 +422,41 @@ class AppState extends ChangeNotifier {
   void undo() {
     if (_undo.isEmpty) return;
     final (l, t) = _undo.removeLast();
-    _redo.add((l, tree));
-    _swap(t);
+    _redo.add((l, tree.roots));
+    _swap(FamilyTree(t));
   }
 
   void redo() {
     if (_redo.isEmpty) return;
     final (l, t) = _redo.removeLast();
-    _undo.add((l, tree));
-    _swap(t);
+    _undo.add((l, tree.roots));
+    _swap(FamilyTree(t));
+  }
+
+  /// Reçoit l'arbre d'un autre appareil. L'annulation ne défera que ce qui a été
+  /// fait ici : les étapes gardées reçoivent les mêmes changements.
+  bool receive(List<GedNode> roots, List<RecordChange> changes) {
+    final next = FamilyTree(roots);
+    if (next.persons.isEmpty) return false;
+    List<(String, List<GedNode>)> carry(List<(String, List<GedNode>)> l) => [for (final (label, r) in l) (label, patched(r, changes))];
+    _undo = carry(_undo);
+    _redo = carry(_redo);
+    final label = highlightLabel, keep = bar;
+    _found.clear();
+    _swap(next);
+    if (!filter.isEmpty && keep == null && label != null) applyFilter();
+    return true;
+  }
+
+  /// Des images attendues sont arrivées.
+  void picturesCame() {
+    _found.clear();
+    notifyListeners();
+  }
+
+  /// Rien n'a changé dans l'arbre, mais il contient maintenant ce qui est connu.
+  void keepSaved() {
+    if (status == SaveStatus.saved) share.saved(share.mark);
   }
 
   void _swap(FamilyTree t) {
@@ -661,7 +701,7 @@ class AppState extends ChangeNotifier {
   Future<void> restore(FamilyTree old) async {
     await flush();
     _backedUp = false;
-    _undo.add((tr('Retour à une sauvegarde', 'Back to a backup'), tree));
+    _undo.add((tr('Retour à une sauvegarde', 'Back to a backup'), tree.roots));
     if (_undo.length > undoSteps) _undo.removeAt(0);
     _redo.clear();
     _swap(old);
@@ -704,8 +744,9 @@ class AppState extends ChangeNotifier {
         await File(target).copy(copy);
         _backedUp = true;
       }
-      final written = tree;
+      final written = tree, mark = share.mark;
       await writeTree(written, target);
+      share.saved(mark);
       _base = written;
       _stamp = _modified();
       status = SaveStatus.saved;
@@ -743,6 +784,8 @@ class AppState extends ChangeNotifier {
         }
       }
     }
+    await share.sync();
+    await share.stop();
     path = file;
     isExample = false;
     _stamp = null;
@@ -751,6 +794,7 @@ class AppState extends ChangeNotifier {
     prefs.opened(file);
     prefs.setRoot(file, root.id);
     await _save();
+    await share.attach();
   }
 
   // ------------------------------------------------------------------ médias
@@ -899,7 +943,8 @@ class AppState extends ChangeNotifier {
     await dir.create(recursive: true);
     final links = <String, String>{};
     for (final f in files) {
-      var name = p.basename(f);
+      // Deux appareils peuvent ranger en même temps une image du même nom.
+      var name = share.on ? '${p.basenameWithoutExtension(f)} ${share.device}${p.extension(f)}' : p.basename(f);
       for (var i = 2; File(p.join(dir.path, name)).existsSync(); i++) {
         name = '${p.basenameWithoutExtension(f)} $i${p.extension(f)}';
       }
@@ -934,6 +979,7 @@ class AppState extends ChangeNotifier {
     _timer?.cancel();
     updater.dispose();
     assistant.dispose();
+    share.dispose();
     super.dispose();
   }
 }

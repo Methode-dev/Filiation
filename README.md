@@ -66,6 +66,10 @@ Every date can carry its proof. When you cite a source, you can attach the image
 
 > Chaque date peut porter sa preuve. En citant une source, vous pouvez joindre l'image de l'acte, recopier son texte et dire s'il s'agit d'un acte original ou d'une copie. Le dépôt d'archives et la cote restent avec la source. Le filtre « Source sans page ni image » donne la liste de ce qui reste à préciser.
 
+With “Enter a record” in the menu, a whole marriage or birth goes in at once. The picture of the record stays beside the form while you type the couple, their parents and the witnesses. Filiation recognises the people already in your tree and shows what it will add before saving.
+
+> Avec « Saisir un acte » dans le menu, un mariage ou une naissance se saisit en une fois. L'image de l'acte reste à côté du formulaire pendant que vous tapez les époux, leurs parents et les témoins. Filiation reconnaît les personnes déjà dans l'arbre et montre ce qu'il va ajouter avant d'enregistrer.
+
 An adopted child can keep both sets of parents. On the card, say whether each parent is biological, adoptive, foster or by remarriage, then choose which line the tree follows. Links that are not by birth are drawn with dashes. You can also note a child born out of wedlock, an unknown father or a foundling.
 
 > Un enfant adopté peut garder ses deux couples de parents. Sur la fiche, indiquez si chaque parent est biologique, adoptif, d'accueil ou par remariage, puis choisissez la lignée que suit l'arbre. Les liens qui ne sont pas de naissance sont dessinés en tirets. Vous pouvez aussi noter un enfant naturel, un père inconnu ou un enfant trouvé.
@@ -152,6 +156,16 @@ If pictures from another program are missing, open “Media location” in the m
 
 > Si des images venues d'un autre logiciel manquent, ouvrez « Emplacement des médias » dans le menu et indiquez à Filiation où elles se trouvent maintenant.
 
+## Work on several computers · Travailler sur plusieurs ordinateurs
+
+Open “Several devices” in the menu to find the same tree on your desktop and your laptop. Filiation goes through a storage service such as OneDrive, iCloud Drive, Google Drive or Dropbox, and shows the steps for the one you choose. On the other computer, click “Join a shared tree” on the start screen.
+
+> Ouvrez « Plusieurs appareils » dans le menu pour retrouver le même arbre sur votre ordinateur de bureau et votre portable. Filiation passe par un service de stockage comme OneDrive, iCloud Drive, Google Drive ou Dropbox, et montre les étapes de celui que vous choisissez. Sur l'autre ordinateur, cliquez sur « Rejoindre un arbre partagé » à l'accueil.
+
+Both computers can change the tree at the same time, even offline. If they disagree on a date, Filiation keeps both and asks you to choose. Always open your own copy of the tree, in your documents, and leave the shared folder alone.
+
+> Les deux ordinateurs peuvent modifier l'arbre en même temps, même sans connexion. S'ils se contredisent sur une date, Filiation garde les deux et vous demande de choisir. Ouvrez toujours votre propre copie de l'arbre, dans vos documents, et ne touchez pas au dossier partagé.
+
 ## Colours · Couleurs
 
 Six themes are in the menu, under “Theme”, including a high contrast one. You can also [make your own](docs/DEVELOPMENT.md#themes).
@@ -164,9 +178,9 @@ Six themes are in the menu, under “Theme”, including a high contrast one. Yo
 
 ## Questions
 
-**Is my family's data sent anywhere?** Not without your consent. Your tree stays on your computer, except what an online AI assistant reads if you connect one, and the map works offline. When Filiation starts, it asks GitHub if there is a new version, without sending anything about your tree. You can turn this off under “Updates”. The search links on a card (Geneanet, FamilySearch, Gallica…) open your browser with the person's name, only when you click them, and they are hidden for people who may be alive.
+**Is my family's data sent anywhere?** Not without your consent. Your tree stays on your computer, except what an online AI assistant reads if you connect one, or what a storage service holds if you share the tree between computers, and the map works offline. When Filiation starts, it asks GitHub if there is a new version, without sending anything about your tree. You can turn this off under “Updates”. The search links on a card (Geneanet, FamilySearch, Gallica…) open your browser with the person's name, only when you click them, and they are hidden for people who may be alive.
 
-> **Les données de ma famille sont-elles envoyées quelque part ?** Pas sans votre accord. Votre arbre reste sur votre ordinateur, sauf ce que lit un assistant IA en ligne si vous en reliez un, et la carte fonctionne sans connexion. Au démarrage, Filiation demande à GitHub s'il existe une nouvelle version, sans rien envoyer de votre arbre. Cela se désactive sous « Mises à jour ». Les liens de recherche d'une fiche (Geneanet, FamilySearch, Gallica…) ouvrent votre navigateur avec le nom de la personne, seulement si vous cliquez dessus, et ils sont masqués pour les personnes peut-être en vie.
+> **Les données de ma famille sont-elles envoyées quelque part ?** Pas sans votre accord. Votre arbre reste sur votre ordinateur, sauf ce que lit un assistant IA en ligne si vous en reliez un, ou ce que garde un service de stockage si vous partagez l'arbre entre ordinateurs, et la carte fonctionne sans connexion. Au démarrage, Filiation demande à GitHub s'il existe une nouvelle version, sans rien envoyer de votre arbre. Cela se désactive sous « Mises à jour ». Les liens de recherche d'une fiche (Geneanet, FamilySearch, Gallica…) ouvrent votre navigateur avec le nom de la personne, seulement si vous cliquez dessus, et ils sont masqués pour les personnes peut-être en vie.
 
 **Do I need to save?** No, Filiation saves as you go, in your GEDCOM file. The first time you change a tree in a session, it keeps a copy of the original in a folder next to it, whose name ends in “sauvegardes”. “Undo” takes back your latest changes.
 

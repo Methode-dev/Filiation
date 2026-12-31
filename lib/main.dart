@@ -28,6 +28,7 @@ Future<void> main(List<String> args) async {
   final dir = await getApplicationSupportDirectory();
   final state = AppState(Prefs(File(p.join(dir.path, 'reglages.json'))));
   await prepareCloth();
+  state.share.support = dir;
   // Après une mise à jour, l'arbre qui était ouvert revient.
   final resume = state.prefs.data['reprendre'] as String?;
   if (resume != null) state.prefs.set('reprendre', null);
@@ -50,6 +51,24 @@ Future<void> main(List<String> args) async {
   }
 }
 
+/// Compte les fenêtres ouvertes : l'arbre reçu d'ailleurs attend leur fermeture.
+class OpenWindows extends NavigatorObserver {
+  int count = 0;
+  VoidCallback? onClear;
+  void _closed(Route<dynamic>? r) {
+    if (r is! PopupRoute || count == 0) return;
+    // La fenêtre applique souvent sa saisie juste après s'être fermée.
+    if (--count == 0) Timer(const Duration(milliseconds: 400), () => count == 0 ? onClear?.call() : null);
+  }
+
+  @override
+  void didPush(Route<dynamic> route, Route<dynamic>? previousRoute) => route is PopupRoute ? count++ : null;
+  @override
+  void didPop(Route<dynamic> route, Route<dynamic>? previousRoute) => _closed(route);
+  @override
+  void didRemove(Route<dynamic> route, Route<dynamic>? previousRoute) => _closed(route);
+}
+
 class FiliationApp extends StatefulWidget {
   final AppState state;
 
@@ -63,6 +82,7 @@ class FiliationApp extends StatefulWidget {
 class _FiliationAppState extends State<FiliationApp> {
   late final AppLifecycleListener _life;
   final _nav = GlobalKey<NavigatorState>();
+  final _windows = OpenWindows();
 
   @override
   void initState() {
@@ -73,15 +93,30 @@ class _FiliationAppState extends State<FiliationApp> {
         if (c != null) showNews(c, widget.news);
       });
     }
-    _life = AppLifecycleListener(onResume: widget.state.checkDisk, onShow: widget.state.checkDisk, onExitRequested: () async {
+    widget.state.share
+      ..held = (() => _windows.count > 0)
+      ..arrived.addListener(_arrived);
+    _windows.onClear = () => unawaited(widget.state.share.sync());
+    void back() {
+      widget.state.checkDisk();
+      unawaited(widget.state.share.sync());
+    }
+
+    _life = AppLifecycleListener(onResume: back, onShow: back, onExitRequested: () async {
       final c = _nav.currentContext;
       if (c != null && !await canLeave(c, widget.state)) return AppExitResponse.cancel;
       return AppExitResponse.exit;
     });
   }
 
+  void _arrived() {
+    final text = widget.state.share.arrived.value, c = _nav.currentContext;
+    if (text != null && c != null) ScaffoldMessenger.maybeOf(c)?.showSnackBar(SnackBar(content: Text(text)));
+  }
+
   @override
   void dispose() {
+    widget.state.share.arrived.removeListener(_arrived);
     _life.dispose();
     super.dispose();
   }
@@ -92,6 +127,7 @@ class _FiliationAppState extends State<FiliationApp> {
       builder: (_, __) => MaterialApp(
           title: 'Filiation',
           navigatorKey: _nav,
+          navigatorObservers: [_windows],
           debugShowCheckedModeBanner: false,
           theme: appTheme(),
           locale: Locale(isFrench ? 'fr' : 'en'),
