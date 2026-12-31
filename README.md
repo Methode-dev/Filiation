@@ -118,13 +118,13 @@ On a person's card, “Research” lets you note what you are looking for, where
 
 ## Work with an AI assistant · Travailler avec un assistant IA
 
-An assistant such as Claude can read the tree that is open and suggest new people, family links, dates, sources or searches. This is off until you turn it on in the menu, under “AI assistants”, where a button prepares the extension for the Claude desktop app. The assistant never changes your tree. Each suggestion waits for you to accept or refuse it.
+An assistant such as Claude can read the tree that is open and suggest new people, family links, dates, sources or searches. It can also suggest correcting a mistake, merging duplicates or removing something. This is off until you turn it on in the menu, under “AI assistants”, where a button prepares the extension for the Claude desktop app. The assistant never changes your tree. Each suggestion waits for you to accept or refuse it.
 
-> Un assistant comme Claude peut lire l'arbre ouvert et suggérer de nouvelles personnes, des liens de famille, des dates, des sources ou des recherches. C'est désactivé tant que vous ne l'activez pas dans le menu, sous « Assistants IA », où un bouton prépare l'extension pour l'application Claude. L'assistant ne modifie jamais votre arbre. Chaque suggestion attend que vous l'acceptiez ou la refusiez.
+> Un assistant comme Claude peut lire l'arbre ouvert et suggérer de nouvelles personnes, des liens de famille, des dates, des sources ou des recherches. Il peut aussi suggérer de corriger une erreur, de réunir des doublons ou de retirer quelque chose. C'est désactivé tant que vous ne l'activez pas dans le menu, sous « Assistants IA », où un bouton prépare l'extension pour l'application Claude. L'assistant ne modifie jamais votre arbre. Chaque suggestion attend que vous l'acceptiez ou la refusiez.
 
-An online assistant sends what it reads to the company that runs it. People who may still be living are hidden from it unless you decide otherwise, but a note about someone else can still mention them.
+An online assistant sends what it reads, including images of records, to the company that runs it. People who may still be living are hidden from it unless you decide otherwise, but a note about someone else can still mention them.
 
-> Un assistant en ligne envoie ce qu'il lit à l'entreprise qui le fournit. Les personnes peut-être encore en vie lui sont cachées, sauf si vous en décidez autrement, mais la note d'une autre personne peut les mentionner.
+> Un assistant en ligne envoie ce qu'il lit, images d'actes comprises, à l'entreprise qui le fournit. Les personnes peut-être encore en vie lui sont cachées, sauf si vous en décidez autrement, mais la note d'une autre personne peut les mentionner.
 
 ## Correct many people at once · Corriger plusieurs fiches à la fois
 

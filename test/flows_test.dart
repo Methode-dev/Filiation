@@ -1113,6 +1113,29 @@ void main() {
     expect(find.textContaining('9.9.9'), findsNothing);
   });
 
+  testWidgets('assistant : corriger et retirer se relisent, rien ne part sans accord', (t) async {
+    final st = await screens.start(t, const Size(1280, 900));
+    final p = st.tree.persons.values.firstWhere((p) => !p.maybeLiving && p.birth?.place != null && p.children.isNotEmpty && p.parents.isNotEmpty && p != st.root);
+    final b = p.birth!, n = st.tree.persons.length;
+    st.assistant
+      ..propose('change', p.id, {'op': 'fact', 'fact': factKey(p, b), 'was': flatNode(b.node), 'date': '3 March 1801', 'clear': ['place']}, 'L’acte donne le 3 mars.', 'Claude')
+      ..propose('change', p.id, {'op': 'remove', 'what': 'person', 'was': stamp(p)}, 'Fiche saisie deux fois.', 'Claude');
+    showProposals(t.element(find.byType(Workspace)), st);
+    await screens.settle(t);
+    await screens.shoot(t, 'relecture-modifier-retirer');
+    expect(find.textContaining('Actuellement'), findsWidgets);
+    await t.scrollUntilVisible(find.text('Garder'), 200, scrollable: find.descendant(of: find.byType(AlertDialog), matching: find.byType(Scrollable)).first);
+    await screens.settle(t);
+    await screens.shoot(t, 'relecture-retirer');
+    await t.tap(find.text('Garder'));
+    await screens.settle(t);
+    expect(st.tree.persons.length, n);
+    await t.tap(find.text('Accepter'));
+    await screens.settle(t);
+    expect((st.tree.persons[p.id]!.birth!.node.text('DATE'), st.tree.persons[p.id]!.birth!.place), ('3 MAR 1801', null));
+    expect(find.textContaining('Tout est relu'), findsOneWidget);
+  });
+
   testWidgets('venir d’Heredis : choisir, contrôler, enregistrer', (t) async {
     final dir = Directory.systemTemp.createTempSync('filiation-reprise');
     addTearDown(() => dir.deleteSync(recursive: true));

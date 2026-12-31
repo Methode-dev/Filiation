@@ -148,14 +148,14 @@ class Assistant extends ChangeNotifier {
   /// Coupe tous les assistants déjà réglés.
   Future<void> renewKey() => _start(newKey: true);
 
-  Object _visit(Tools tools, String name, Map<String, dynamic> args, String client) {
+  Future<Object> _visit(Tools tools, String name, Map<String, dynamic> args, String client) async {
     var refused = true;
     try {
-      final r = tools.run(name, args, client);
+      final r = await tools.run(name, args, client);
       refused = false;
       return r;
     } finally {
-      final id = '${args['person_id'] ?? args['family_id'] ?? ''}'.replaceAll('@', '');
+      final id = '${args['person_id'] ?? args['family_id'] ?? args['keep_id'] ?? ''}'.replaceAll('@', '');
       final Rec? r = st.isOpen ? st.tree.persons[id] ?? st.tree.families[id] : null;
       final about = switch (r) { Person x => x.name, Family f => f.partners.map((x) => x.name).join(', '), _ => '${args['query'] ?? [args['given'], args['surname']].nonNulls.join(' ')}' };
       visits.insert(0, (at: DateTime.now(), client: client, tool: '${toolList.firstWhere((t) => t['name'] == name)['title']}', about: about, refused: refused));
@@ -220,10 +220,30 @@ class Assistant extends ChangeNotifier {
     return x;
   }
 
-  void accept(Proposal x) {
-    if (x.verdict != Verdict.pending || x.kind == 'record' || x.problem(st.tree) != null) return;
+  final Set<Proposal> _copying = {};
+
+  Future<void> accept(Proposal x) async {
+    if (x.verdict != Verdict.pending || x.kind == 'record' || _copying.contains(x) || x.problem(st.tree) != null) return;
+    x.failed = null;
+    String? link;
+    if (x.change?.op == Op.image) {
+      final at = st.path;
+      if (at == null) return;
+      _copying.add(x);
+      try {
+        link = (await st.copyMedia([x.image!]))[x.image!];
+      } on FileSystemException catch (e) {
+        x.failed = tr('L’image n’a pas pu être copiée : ${e.message}', 'The image could not be copied: ${e.message}');
+        notifyListeners();
+        return;
+      } finally {
+        _copying.remove(x);
+      }
+      // Pendant la copie, l'arbre a pu changer ou se fermer.
+      if (st.path != at || x.verdict != Verdict.pending || x.problem(st.tree) != null) return;
+    }
     final before = st.tree;
-    st.edit('${x.title(before)}, ${x.subject(before)}', (e) => x.apply(e, before));
+    st.edit('${x.title(before)}, ${x.subject(before)}', (e) => x.apply(e, before, image: link == null ? null : st.newMedia(e, link)));
     x.verdict = Verdict.accepted;
     _keep();
   }
@@ -255,10 +275,16 @@ class Assistant extends ChangeNotifier {
     _keep();
   }
 
+  /// Reprises par l'assistant qui les a faites.
+  void withdraw(Iterable<Proposal> l) {
+    _all.removeWhere(l.toSet().contains);
+    _keep();
+  }
+
   /// Une proposition et celles dont elle dépend, dans l'ordre.
-  void acceptWith(Proposal x) {
+  Future<void> acceptWith(Proposal x) async {
     for (final y in [...x.waitsFor, x]) {
-      accept(y);
+      await accept(y);
       if (y.verdict != Verdict.accepted) return;
     }
   }

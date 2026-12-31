@@ -42,7 +42,7 @@ class _Refusal implements Exception {
 class McpServer {
   final String token, instructions;
   final List<Map<String, dynamic>> tools;
-  final Object Function(String tool, Map<String, dynamic> args, String client) call;
+  final Future<Object> Function(String tool, Map<String, dynamic> args, String client) call;
   McpServer({required this.token, required this.instructions, required this.tools, required this.call});
 
   HttpServer? _http;
@@ -125,13 +125,13 @@ class McpServer {
       throw _Refusal(400, -32700, 'Not JSON');
     }
     if (j is List) {
-      final all = [for (final m in j) _message(m, q.headers).$2].nonNulls.toList();
+      final all = [for (final m in j) (await _message(m, q.headers)).$2].nonNulls.toList();
       return all.isEmpty ? (202, null) : (200, all);
     }
     return _message(j, q.headers);
   }
 
-  (int, Object?) _message(Object? j, HttpHeaders h) {
+  Future<(int, Object?)> _message(Object? j, HttpHeaders h) async {
     if (j is! Map || j['method'] is! String) {
       // Les réponses d'un client ancien n'appellent rien.
       if (j is Map && (j.containsKey('result') || j.containsKey('error'))) return (202, null);
@@ -152,7 +152,7 @@ class McpServer {
       final info = modern ? meta['$_ns/clientInfo'] : method == 'initialize' ? params['clientInfo'] : null;
       if (info is Map && info['name'] is String) _client = (info['name'] as String).replaceAll(RegExp(r'[\x00-\x1F]'), ' ').trim();
       if (_client.length > 40) _client = _client.substring(0, 40);
-      final r = _run(method, params, modern);
+      final r = await _run(method, params, modern);
       if (modern) {
         r['resultType'] = 'complete';
         r['_meta'] = {'$_ns/serverInfo': _info};
@@ -184,7 +184,7 @@ class McpServer {
   }
 
   static const _info = {'name': 'filiation', 'title': 'Filiation', 'version': appVersion};
-  Map<String, dynamic> _run(String method, Map<String, dynamic> params, bool modern) {
+  Future<Map<String, dynamic>> _run(String method, Map<String, dynamic> params, bool modern) async {
     switch (method) {
       case 'initialize':
         final asked = params['protocolVersion'];
@@ -214,7 +214,7 @@ class McpServer {
         if (!tools.any((t) => t['name'] == name)) throw _Refusal(modern ? 400 : 200, -32602, 'Unknown tool: $name');
         final args = params['arguments'];
         try {
-          final r = call(name as String, args is Map ? args.cast<String, dynamic>() : {}, _client);
+          final r = await call(name as String, args is Map ? args.cast<String, dynamic>() : {}, _client);
           if (r is ImageAnswer) {
             return {
               'content': [

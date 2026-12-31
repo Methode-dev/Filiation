@@ -1,14 +1,20 @@
 /// Une modification proposée par un assistant, à accepter ou à refuser.
 library;
 
+import 'dart:io';
+
 import '../gedcom/date.dart';
 import '../gedcom/node.dart';
 import '../i18n.dart';
 import '../model/bond.dart';
+import '../model/bulk.dart' show ValueKind, ValueKindInfo, replaceValue;
 import '../model/deed.dart';
 import '../model/research.dart';
 import '../model/tree.dart';
+import '../model/witness.dart';
 import 'relation.dart';
+
+part 'change.dart';
 
 enum Verdict { pending, accepted, refused }
 
@@ -60,6 +66,12 @@ class Proposal {
 
   /// Un acte entier : il se relit dans sa propre fenêtre.
   late final Deed? deed = kind == 'record' ? Deed.fromJson(data) : null;
+
+  /// Modifier ou retirer ce qui existe déjà.
+  late final Change? change = kind == 'change' ? Change._(this) : null;
+
+  /// Ce qui a empêché de l'appliquer, à montrer sur la carte.
+  String? failed;
 
   bool get creates => kind == 'person';
   bool get ties => _tie != null;
@@ -130,12 +142,12 @@ class Proposal {
 
   Rec? rec(FamilyTree t) => t.persons[owner] ?? t.families[owner] ?? (isRef(owner) ? resolve(t, owner) : null);
   Person? person(FamilyTree t) => switch (rec(t)) { Person p => p, Family f => f.partners.firstOrNull ?? f.children.firstOrNull, _ => null };
-  String subject(FamilyTree t) => deed != null ? [Who.main, if (deed!.kind == DeedKind.marriage) Who.spouse].map(deed!.nameOf).join(tr(' et ', ' and ')) : creates ? newName : isRef(owner) ? _nameOf(t, owner) : switch (rec(t)) { Person p => p.name, Family f => f.partners.map((p) => p.name).join(tr(' et ', ' and ')), _ => tr('Fiche supprimée', 'Deleted record') };
+  String subject(FamilyTree t) => change != null ? change!.subject(t) : deed != null ? [Who.main, if (deed!.kind == DeedKind.marriage) Who.spouse].map(deed!.nameOf).join(tr(' et ', ' and ')) : creates ? newName : isRef(owner) ? _nameOf(t, owner) : switch (rec(t)) { Person p => p.name, Family f => f.partners.map((p) => p.name).join(tr(' et ', ' and ')), _ => tr('Fiche supprimée', 'Deleted record') };
 
   Event? _target(FamilyTree t) {
     final r = rec(t), tag = _s('tag');
     if (r == null || tag == null) return null;
-    if (_s('fact') != null) return factOf(r, _s('fact')!);
+    if (_s('fact') != null) return factLike(r, _s('fact')!, _s('was'));
     if (!onceTags.contains(tag)) return null;
     return r.event(tag) ?? (tag == 'BAPM' ? r.event('CHR') : tag == 'CHR' ? r.event('BAPM') : null);
   }
@@ -144,6 +156,7 @@ class Proposal {
 
   /// Pourquoi elle ne peut plus s'appliquer, sinon null.
   String? problem(FamilyTree t) {
+    if (change != null) return change!.problem(t);
     if (creates || kind == 'link') return _tieProblem(t);
     if (kind == 'record') return deed == null ? tr('Cet acte est illisible.', 'This record cannot be read.') : null;
     if (rec(t) == null) return tr('Cette fiche n’existe plus.', 'This record no longer exists.');
@@ -155,6 +168,7 @@ class Proposal {
   }
 
   String title(FamilyTree t) {
+    if (change != null) return change!.title(t);
     if (creates) return tr('Nouvelle personne', 'New person');
     if (kind == 'link') return tr('Nouveau lien', 'New link');
     if (deed != null) return tr('Acte : ${deed!.kind.label.toLowerCase()}', 'Record: ${deed!.kind.label.toLowerCase()}');
@@ -166,6 +180,7 @@ class Proposal {
 
   /// Ce qui change : intitulé, valeur actuelle, valeur proposée.
   List<(String, String?, String)> lines(FamilyTree t) {
+    if (change != null) return change!.lines(t);
     final d = deed;
     if (d != null) {
       return [
@@ -195,8 +210,8 @@ class Proposal {
     final date = _s('date') == null ? null : GedDate.fromInput(_s('date')!)?.label ?? _s('date')!;
     final state = ResearchState.values.where((s) => s.name == _s('state')).firstOrNull;
     return [
-      if (_s('question') != null) (tr('Question', 'Question'), null, _s('question')!),
-      if (kind == 'progress') (tr('Recherche', 'Search'), null, _s('was')!),
+      if (_s('question') != null) (tr('Question', 'Question'), _s('was'), _s('question')!),
+      if (kind == 'progress' && _s('question') == null) (tr('Recherche', 'Search'), null, _s('was')!),
       if (state != null) (tr('État', 'State'), r?.state.label, state.label),
       if (date != null) (tr('Date', 'Date'), r?.date?.label ?? e?.date?.label, date),
       if (_s('place') != null) (tr('Lieu', 'Place'), e?.place, _s('place')!),
@@ -210,8 +225,9 @@ class Proposal {
   /// La source créée pendant cette modification, citée ensuite plusieurs fois.
   String? _cited;
 
-  void apply(TreeEdit e, FamilyTree t) {
+  void apply(TreeEdit e, FamilyTree t, {String? image}) {
     _cited = null;
+    if (change != null) return change!.apply(e, t, image: image);
     if (creates || kind == 'link') return _join(e, t);
     final to = e.rec(owner);
     final date = _s('date') == null ? null : GedDate.fromInput(_s('date')!)?.gedcom;

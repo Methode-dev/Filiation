@@ -70,13 +70,13 @@ class _SettingsState extends State<_Settings> {
                   width: 600,
                   child: SingleChildScrollView(
                       child: Column(mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.start, children: [
-                    Text(tr('Un assistant comme Claude peut consulter l’arbre ouvert dans Filiation et vous proposer des personnes, des liens, des dates ou des recherches. Il ne modifie rien : vous relisez chaque proposition.',
-                        'An assistant such as Claude can read the tree open in Filiation and propose people, links, dates or searches. It changes nothing: you review every proposal.')),
+                    Text(tr('Un assistant comme Claude peut consulter l’arbre ouvert dans Filiation et vous proposer d’ajouter, de corriger, de réunir ou de retirer. Il ne modifie rien lui-même : vous relisez chaque proposition.',
+                        'An assistant such as Claude can read the tree open in Filiation and propose to add, correct, merge or remove. It changes nothing itself: you review every proposal.')),
                     const SizedBox(height: 10),
                     _switch(
                         tr('Autoriser la connexion', 'Allow the connection'),
-                        tr('Seulement pour les programmes de cet ordinateur, avec une clé. Un assistant en ligne envoie à son fournisseur ce qu’il lit dans l’arbre.',
-                            'Only for programs on this computer, with a key. An online assistant sends what it reads in the tree to its provider.'),
+                        tr('Seulement pour les programmes de cet ordinateur, avec une clé. Un assistant en ligne envoie à son fournisseur ce qu’il lit dans l’arbre, images d’actes comprises.',
+                            'Only for programs on this computer, with a key. An online assistant sends what it reads in the tree to its provider, images of records included.'),
                         a.enabled, (v) => a.setEnabled(v)),
                     if (a.error != null) Text(tr('La connexion n’a pas pu s’ouvrir : ${a.error}', 'The connection could not be opened: ${a.error}'), style: small.copyWith(color: C.redSoft)),
                     _switch(
@@ -136,7 +136,7 @@ class _Review extends StatelessWidget {
   Widget _line(String label, String? before, String after) => Padding(
       padding: const EdgeInsets.only(top: 6),
       child: Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
-        SizedBox(width: 118, child: Text(label, style: small)),
+        SizedBox(width: 134, child: Text(label, style: small)),
         Expanded(
             child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
           if (before != null) Text(tr('Actuellement : $before', 'Currently: $before'), style: small),
@@ -154,34 +154,43 @@ class _Review extends StatelessWidget {
         decoration: BoxDecoration(color: C.lift, borderRadius: BorderRadius.circular(6)),
         child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
           Text([x.subject(t), if (who != null && !x.creates && x.rec(t) is Person) who.span].where((l) => l.isNotEmpty).join('  '), style: h3),
-          Text(x.title(t), style: TextStyle(color: C.redSoft, fontWeight: FontWeight.w600, height: 1.5)),
+          Row(children: [
+            if (x.change?.removes ?? false) Padding(padding: const EdgeInsets.only(right: 6), child: Icon(Icons.delete_outline, size: 18, color: C.redSoft)),
+            Expanded(child: Text(x.title(t), style: TextStyle(color: C.redSoft, fontWeight: FontWeight.w600, height: 1.5))),
+          ]),
           for (final (l, b, n) in x.lines(t)) _line(l, b, n),
           if (s != null) ...[
             _line(tr('Source', 'Source'), null, [v('title'), v('page'), v('repository'), v('call_number'), if (q != null) qualityLabel(q)].nonNulls.join(', ')),
             // L'adresse entière est montrée avant d'être ouverte.
-            if (v('url') != null) Padding(padding: const EdgeInsets.only(left: 118, top: 3), child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [SelectableText(v('url')!, style: small), Linked(v('url')!)])),
+            if (v('url') != null) Padding(padding: const EdgeInsets.only(left: 134, top: 3), child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [SelectableText(v('url')!, style: small), Linked(v('url')!)])),
             if (v('transcription') != null)
-              Padding(padding: const EdgeInsets.only(left: 118, top: 5), child: SelectableText('« ${v('transcription')} »', minLines: 1, maxLines: 8, style: small.copyWith(fontStyle: FontStyle.italic))),
+              Padding(padding: const EdgeInsets.only(left: 134, top: 5), child: SelectableText('« ${v('transcription')} »', minLines: 1, maxLines: 8, style: small.copyWith(fontStyle: FontStyle.italic))),
           ],
+          if (x.change?.op == Op.image && stop == null)
+            Padding(
+                padding: const EdgeInsets.only(left: 134, top: 8),
+                child: ConstrainedBox(
+                    constraints: const BoxConstraints(maxHeight: 220),
+                    child: Image.file(File(x.image!), cacheWidth: 900, semanticLabel: tr('Image proposée', 'Proposed image'), errorBuilder: (_, __, ___) => Text(tr('Image illisible', 'Unreadable image'))))),
           if (like.isNotEmpty)
             _line(tr('À vérifier', 'To check'), null,
                 tr('Déjà dans l’arbre sous un nom proche : ${[for (final p in like.take(5)) '${p.name} ${p.span}'.trim()].join(' ; ')}', 'Already in the tree under a similar name: ${[for (final p in like.take(5)) '${p.name} ${p.span}'.trim()].join('; ')}')),
           const SizedBox(height: 10),
           Text('${x.client.isEmpty ? tr('L’assistant', 'The assistant') : x.client}${tr(' : ', ': ')}${x.reason}', style: small),
-          if (stop != null) Padding(padding: const EdgeInsets.only(top: 8), child: Text(stop, style: small.copyWith(color: C.redSoft))),
+          if ((stop ?? x.failed) != null) Padding(padding: const EdgeInsets.only(top: 8), child: Text((stop ?? x.failed)!, style: small.copyWith(color: C.redSoft))),
           const SizedBox(height: 10),
           Wrap(spacing: 7, runSpacing: 7, children: [
             if (x.kind == 'record')
               Btn(icon: Icons.history_edu, label: tr('Relire et enregistrer', 'Review and save'), onTap: stop != null ? null : () => showDeed(context, st, from: x))
             else
-              Btn(icon: Icons.check, label: tr('Accepter', 'Accept'), onTap: stop != null ? null : () => st.assistant.accept(x)),
+              Btn(icon: x.change?.removes ?? false ? Icons.delete_outline : Icons.check, label: x.change?.removes ?? false ? tr('Retirer de l’arbre', 'Remove from the tree') : tr('Accepter', 'Accept'), onTap: stop != null ? null : () => st.assistant.accept(x)),
             if (before.isNotEmpty)
               Btn(
                   icon: Icons.done_all,
                   label: tr('Accepter les ${before.length + 1} ensemble', 'Accept all ${before.length + 1} together'),
                   tip: [for (final y in before) y.newName, x.subject(t)].join(', '),
                   onTap: () => st.assistant.acceptWith(x)),
-            Btn(icon: Icons.close, label: tr('Refuser', 'Refuse'), onTap: () => st.assistant.refuse([x])),
+            Btn(icon: Icons.close, label: x.change?.removes ?? false ? tr('Garder', 'Keep') : tr('Refuser', 'Refuse'), onTap: () => st.assistant.refuse([x])),
             if (who != null)
               Btn(
                   label: x.creates ? tr('Voir ${who.firstName}', 'See ${who.firstName}') : tr('Voir la fiche', 'See the card'),

@@ -76,7 +76,7 @@ void main() {
     final x = a().waiting.single;
     expect(x.deed!.page, 'https://example.org/9');
     expect(x.subject(st.tree), 'Louis Garnier et Rose Roy');
-    a().accept(x);
+    await a().accept(x);
     expect(x.verdict, Verdict.pending, reason: 'un acte se relit dans sa fenêtre');
     expect(writeGedcom(st.tree.roots), before);
     expect(Proposal.fromJson(jsonDecode(jsonEncode(x.toJson())))!.deed!.toJson(), x.deed!.toJson());
@@ -244,7 +244,7 @@ void main() {
     expect(writeGedcom(st.tree.roots), before, reason: 'proposer ne change rien');
     final x = a().waiting.single;
     expect(x.lines(st.tree).map((l) => l.$3), contains('12 mars 1874'));
-    a().accept(x);
+    await a().accept(x);
     final b = st.tree.persons[id]!.birth!;
     expect((b.date!.gedcom, b.place), ('12 MAR 1874', 'Cluny, 71'));
     final c = b.citations.last, s = st.tree.sources[c.sourceId]!;
@@ -260,13 +260,13 @@ void main() {
     expect(y.problem(st.tree), isNull);
     st.edit('x', (e) => e.rec(id).child('OCCU')!.value = 'Autre');
     expect(y.problem(st.tree), isNotNull);
-    a().accept(y);
+    await a().accept(y);
     expect(y.verdict, Verdict.pending);
     a().refuse([y]);
 
     final f = st.tree.persons[id]!.families.firstWhere((f) => f.marriage != null);
     await ask('propose_fact', {'family_id': f.id, 'type': 'MARC', 'date': 'about 1880', 'source': {'title': 'Minutes'}, 'reason': 'r'});
-    a().accept(a().waiting.single);
+    await a().accept(a().waiting.single);
     expect(st.tree.families[f.id]!.event('MARC')!.date!.gedcom, 'ABT 1880');
   });
 
@@ -274,11 +274,11 @@ void main() {
     await a().setEnabled(true);
     final p = st.tree.persons.values.firstWhere((p) => !p.maybeLiving && p.research.isEmpty);
     await ask('propose_research', {'person_id': p.id, 'question': 'Acte de mariage', 'repository': 'AD 59', 'reason': 'Date inconnue.'});
-    a().accept(a().waiting.single);
+    await a().accept(a().waiting.single);
     expect(st.tree.persons[p.id]!.research.single.state, ResearchState.todo);
     expect(await ask('propose_research', {'person_id': p.id, 'question': 'acte de mariage', 'reason': 'r'}), contains('already in the journal'));
     await ask('propose_research_progress', {'person_id': p.id, 'question': 'Acte de mariage', 'state': 'nothing', 'date': '2026-12-30', 'result': '1870 à 1880 lus.', 'reason': 'r'});
-    a().accept(a().waiting.single);
+    await a().accept(a().waiting.single);
     final r = st.tree.persons[p.id]!.research.single;
     expect((r.state, r.result, r.repository, r.date!.gedcom), (ResearchState.nothing, '1870 à 1880 lus.', 'AD 59', '30 DEC 2026'));
   });
@@ -296,7 +296,7 @@ void main() {
     expect(a().waiting, isEmpty);
     // Un lien déguisé en texte reste du texte.
     await fact({'type': 'OCCU', 'detail': '@I1@'});
-    a().accept(a().waiting.single);
+    await a().accept(a().waiting.single);
     expect(st.tree.persons[p.id]!.events.where((e) => e.tag == 'OCCU').last.detail, 'I1');
   });
 
@@ -320,12 +320,12 @@ void main() {
     expect(x1.lines(st.tree).map((l) => l.$3), contains('Père de ${top.name}'));
     expect(x1.problem(st.tree), isNull);
     expect(x2.problem(st.tree), contains('Acceptez d’abord'));
-    a().accept(x2);
+    await a().accept(x2);
     expect(x2.verdict, Verdict.pending, reason: 'pas avant le père');
     expect(x4.waitsFor.map((x) => x.id), [pf, pm]);
-    a().acceptWith(x4);
+    await a().acceptWith(x4);
     expect([x1, x2, x4].map((x) => x.verdict).toSet(), {Verdict.accepted});
-    a().accept(x3);
+    await a().accept(x3);
     final son = st.tree.persons[id]!;
     expect((son.father!.name, son.mother!.name), ('Anselme ${top.surname}', 'Ursule Pommerol'));
     expect(son.siblings.map((p) => p.firstName), ['Barnabé']);
@@ -358,11 +358,11 @@ void main() {
     });
     Person p(String id) => st.tree.persons[id]!;
     await link({'person_id': wife, 'relation': 'partner', 'relative_id': dad, 'marriage_date': '1850'});
-    a().accept(a().waiting.single);
+    await a().accept(a().waiting.single);
     expect(p(dad).partners, [p(wife)]);
     expect((p(one).mother, p(two).mother), (null, null));
     await link({'person_id': wife, 'relation': 'parent', 'relative_id': one});
-    a().accept(a().waiting.single);
+    await a().accept(a().waiting.single);
     expect((p(one).mother, p(one).father, p(two).mother, p(two).father), (p(wife), p(dad), null, p(dad)));
     expect(p(one).citations.length, 1);
     expect(p(dad).families.length, 2);
@@ -382,15 +382,15 @@ void main() {
 
     // Une adoption garde les parents de naissance.
     await person({'given': 'Tuteur', 'surname': 'Bon', 'sex': 'M', 'relation': 'parent', 'relative_id': one, 'nature': 'adopted'});
-    a().accept(a().waiting.single);
+    await a().accept(a().waiting.single);
     final t = p(one).parents.firstWhere((x) => x.firstName == 'Tuteur');
     expect((p(one).bondWith(t), p(one).bondWith(p(dad)), p(one).parents.length), (Bond.adopted, Bond.birth, 3));
     await person({'given': 'Quatre', 'surname': 'Essai', 'relation': 'child', 'relative_id': dad, 'other_parent_id': 'unknown'});
-    a().accept(a().waiting.single);
+    await a().accept(a().waiting.single);
     final four = st.tree.persons.values.firstWhere((x) => x.firstName == 'Quatre');
     expect((four.father, four.mother), (p(dad), null));
     await person({'given': 'Cinq', 'surname': 'Essai', 'relation': 'sibling', 'relative_id': one});
-    a().accept(a().waiting.single);
+    await a().accept(a().waiting.single);
     expect(st.tree.persons.values.firstWhere((x) => x.firstName == 'Cinq').parents.toSet(), {p(dad), p(wife)});
   });
 
@@ -413,7 +413,7 @@ void main() {
     expect(await person({'given': 'Anselme', 'surname': 'Zut', 'relation': 'parent', 'relative_id': p.id, 'sex': 'M'}), contains('already proposed as $f'));
     await person({'given': 'Ode', 'surname': 'Zut', 'relation': 'parent', 'relative_id': f});
     final [x, y] = a().waiting;
-    a().accept(x);
+    await a().accept(x);
     expect(y.problem(st.tree), isNull);
     st.undo();
     expect(y.problem(st.tree), isNotNull);
@@ -426,7 +426,7 @@ void main() {
     await person({'given': 'Eve', 'surname': 'Zut', 'relation': 'partner', 'relative_id': z});
     a().refuse([a().waiting.first]);
     expect(a().waiting.single.problem(st.tree), contains('refusé'));
-    a().acceptWith(a().waiting.single);
+    await a().acceptWith(a().waiting.single);
     expect(a().waiting.length, 1);
     expect(await person({'given': 'Bis', 'surname': 'Zut', 'relation': 'sibling', 'relative_id': z}), contains('refused'));
   });

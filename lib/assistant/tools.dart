@@ -4,14 +4,17 @@
 /// sont déjà masquées, sauf autorisation. Rien ici ne modifie l'arbre.
 library;
 
+import 'dart:async';
 import 'dart:io';
 import 'dart:math';
 
+import 'package:flutter/foundation.dart' show compute;
 import 'package:path/path.dart' as p;
 
 import '../gedcom/date.dart';
 import '../i18n.dart';
 import '../model/bond.dart';
+import '../model/bulk.dart' show Value, ValueKind, lookalikes, valuesOf;
 import '../model/checks.dart';
 import '../model/deed.dart';
 import '../model/kinship.dart';
@@ -20,14 +23,19 @@ import '../model/research.dart';
 import '../model/search.dart';
 import '../model/tree.dart';
 import '../model/witness.dart';
+import '../ui/deed_view.dart' show shrink;
 import 'assistant.dart';
 import 'proposal.dart';
 import 'relation.dart';
 import 'server.dart';
 
+part 'change_tools.dart';
+
 const instructions = 'Filiation is a genealogy program running on the user\'s computer. These tools read the family tree that is open right now. '
     'Ids such as I12 (person) and F3 (couple) are stable within a tree. People who may be living can be hidden: they then appear as "living": true, without first name or dates; do not try to identify them. '
-    'You cannot change the tree. propose_* tools add a proposal that the user reviews in Filiation and accepts or refuses, so say that a proposal is waiting, never that the tree was changed. '
+    'You cannot change the tree yourself. propose_* tools add a proposal that the user reviews in Filiation and accepts or refuses, so say that a proposal is waiting, never that the tree was changed. '
+    'You can propose to add, correct, merge or remove. Read the record first, change only what is wrong, and prefer a correction or a merge to a removal. Several proposals on the same event should be one: the others no longer apply once the first is accepted. '
+    'If you made a mistake, take your proposal back with withdraw_proposal. '
     'Only propose facts supported by a source you actually consulted, and cite it precisely. Never invent a date, a place or a source. '
     'To add people, use propose_person, one call per person, starting next to someone already in the tree; to link two people who both exist, use propose_link. '
     'Each call returns a proposal id such as P12. You can use it at once instead of a person id in propose_person and propose_link, so a whole family can be proposed without waiting: first the father, then his wife and children. '
@@ -140,10 +148,12 @@ final toolList = <Map<String, dynamic>>[
     'person_id': _person, 'family_id': _str('Couple id, when the search is about a couple.'), 'question': _str('What to look for.'), 'state': _one('Default todo.', [for (final s in ResearchState.values) s.name]), //
     'document': _str('Register, book or website.'), 'repository': _str('Archive or institution.'), 'call_number': _str('Call number.'), 'date': _str(_date), 'result': _str('What was found, or remarks.'), 'reason': _reason,
   }, required: ['question', 'reason'], reads: false),
-  _tool('propose_research_progress', 'Proposer l’avancée d’une recherche', 'Propose a new state or result for an existing journal entry. The user reviews it in Filiation.', {
+  _tool('propose_research_progress', 'Proposer l’avancée d’une recherche', 'Propose a new state, a result or a correction for an existing journal entry. Only give what changes. The user reviews it in Filiation.', {
     'person_id': _person, 'family_id': _str('Couple id, when the search is about a couple.'), 'question': _str('The exact question of the entry, as given by list_research.'), 'state': _one('New state.', [for (final s in ResearchState.values) s.name]), //
+    'new_question': _str('Reworded question.'), 'document': _str('Register, book or website.'), 'repository': _str('Archive or institution.'), 'call_number': _str('Call number.'),
     'date': _str(_date), 'result': _str('What was found, or remarks. Replaces the current result.'), 'reason': _reason,
-  }, required: ['question', 'state', 'reason'], reads: false),
+  }, required: ['question', 'reason'], reads: false),
+  ...changeTools,
   _tool('list_proposals', 'Suivre les propositions', 'Your proposals and whether the user accepted or refused them.', {'state': _one('Only this state.', [for (final v in Verdict.values) v.name])}),
 ];
 
@@ -152,7 +162,7 @@ class Tools {
   Tools(this.a);
   FamilyTree get _t => a.view;
 
-  Object run(String name, Map<String, dynamic> args, String client) {
+  FutureOr<Object> run(String name, Map<String, dynamic> args, String client) {
     final schema = toolList.firstWhere((t) => t['name'] == name)['inputSchema'] as Map<String, dynamic>;
     _check(args, schema, '');
     if (!a.st.isOpen) throw ToolError('No tree is open in Filiation. Ask the user to open one.');
@@ -172,7 +182,8 @@ class Tools {
       'propose_record' => _proposeRecord(args, client),
       'propose_research' => _proposeResearch(args, client),
       'propose_research_progress' => _proposeProgress(args, client),
-      _ => _proposals(args),
+      'list_proposals' => _proposals(args),
+      _ => change(name, args, client)!,
     };
   }
 
@@ -281,7 +292,7 @@ class Tools {
   List<Map<String, dynamic>> _cites(Iterable<Citation> l) => [
         for (final c in l)
           {
-            'title': _t.sources[c.sourceId]?.title ?? c.inline ?? 'untitled', //
+            if (_t.sources[c.sourceId] != null) 'source_id': c.sourceId, 'title': _t.sources[c.sourceId]?.title ?? c.inline ?? 'untitled', //
             if (c.page != null) 'page': c.page,
             if (_t.sources[c.sourceId]?.where != null) 'kept_at': _t.sources[c.sourceId]!.where,
             if (c.quality != null) 'reliability': c.quality,
@@ -324,6 +335,8 @@ class Tools {
       'events': _events(p),
       if (p.note != null) 'note': _cut(p.note!, 6000),
       if (p.citations.isNotEmpty) 'sources': _cites(p.citations),
+      if (p.media.isNotEmpty) 'images': [for (final m in p.media) m.label],
+      if (p.witnesses().isNotEmpty) 'ties': [for (final w in p.witnesses()) {'role': w.label, 'name': w.name, if (w.person != null) 'id': w.person!.id}],
       if (BirthStatus.values.any(p.status)) 'birth_status': [for (final s in BirthStatus.values) if (p.status(s)) s.label],
       'parents': [for (final q in p.parents) {..._brief(q), if (bond) 'link': p.bondWith(q).label}],
       'couples': [
@@ -384,16 +397,18 @@ class Tools {
     ], args, 'research', _entry);
   }
 
+  /// Une source citée seulement pour un vivant en dirait trop par son titre ;
+  /// une source que rien ne cite se montre, pour pouvoir la retirer.
+  Iterable<Source> get _shown => [for (final s in a.st.tree.sources.values) s.uses.isEmpty ? s : _t.sources[s.id]].nonNulls.where((s) => s.uses.isNotEmpty || a.st.tree.sources[s.id]!.uses.isEmpty);
+
   Map<String, dynamic> _sources(Map<String, dynamic> args) {
     final words = fold(args['query'] as String? ?? '').split(' ').where((w) => w.isNotEmpty);
     final all = [
-      for (final s in _t.sources.values)
-        // Une source citée seulement pour un vivant en dirait trop par son titre.
-        if ((s.uses.isNotEmpty || (a.st.tree.sources[s.id]?.uses.isEmpty ?? true)) &&
-            words.every(fold([s.title, s.author, s.where, s.publication].nonNulls.join(' ')).contains)) s
+      for (final s in _shown)
+        if (words.every(fold([s.title, s.author, s.where, s.publication].nonNulls.join(' ')).contains)) s
     ]..sort((x, y) => y.uses.length.compareTo(x.uses.length));
     return _page(all, args, 'sources', (s) => {
-          'title': s.title, 'cited': s.uses.length, if (s.author != null) 'author': s.author, if (s.publication != null) 'publication': s.publication, //
+          'source_id': s.id, 'title': s.title, 'cited': s.uses.length, if (s.author != null) 'author': s.author, if (s.publication != null) 'publication': s.publication, //
           if (s.repository != null) 'repository': s.repository, if (s.callNumber != null) 'call_number': s.callNumber, if (s.text != null) 'text': _cut(s.text!, 1000)
         });
   }
@@ -554,13 +569,17 @@ class Tools {
     return {'proposal_id': p.id, 'state': 'pending', 'message': 'Waiting for the user, who will accept or refuse it in Filiation. The tree has not changed.'};
   }
 
+  static void _checkTag(Rec r, String tag) {
+    if (r is Person && const {'ENGA', 'MARB', 'MARC', 'MARL', 'MARR', 'ANUL', 'DIV', 'DIVF'}.contains(tag)) throw ToolError('$tag belongs to a couple: use family_id.');
+    if (r is Family && !familyEventTags.contains(tag)) throw ToolError('$tag belongs to a person: use person_id.');
+  }
+
   Map<String, dynamic> _proposeFact(Map<String, dynamic> args, String client) {
     final r = _owner(args), key = args['fact_id'] as String?;
     final e = key == null ? null : factOf(r, key);
     if (key != null && e == null) throw ToolError('No event "$key" on this record. get_person gives fact_id.');
     final tag = e?.tag ?? args['type'] as String? ?? (throw ToolError('Give "type" for a new event, or "fact_id" for an existing one.'));
-    if (r is Person && const {'ENGA', 'MARB', 'MARC', 'MARL', 'MARR', 'ANUL', 'DIV', 'DIVF'}.contains(tag)) throw ToolError('$tag belongs to a couple: use family_id.');
-    if (r is Family && !familyEventTags.contains(tag)) throw ToolError('$tag belongs to a person: use person_id.');
+    _checkTag(r, tag);
     if ((tag == 'EVEN' || tag == 'FACT') && e == null && (args['title'] ?? '') == '') throw ToolError('Give a "title" for this event.');
     if (args['title'] != null && tag != 'EVEN' && tag != 'FACT') throw ToolError('"title" is only for EVEN and FACT.');
     _checkDate(args);
@@ -587,7 +606,12 @@ class Tools {
     _checkDate(args);
     final x = r.research.where((x) => fold(x.question) == fold(args['question'] as String)).firstOrNull;
     if (x == null) throw ToolError('No journal entry with this question on this record. list_research gives the exact question.');
-    return _add('progress', r, {'was': x.question, 'state': args['state'], 'date': args['date'], 'note': args['result']}, args, client);
+    final data = {
+      'was': x.question, 'state': args['state'], 'date': args['date'], 'note': args['result'], //
+      'question': args['new_question'], 'document': args['document'], 'repository': args['repository'], 'call_number': args['call_number']
+    };
+    if (data.values.nonNulls.length < 2) throw ToolError('Give what changes: state, result, date, new_question, document, repository or call_number.');
+    return _add('progress', r, data, args, client);
   }
 
   bool _visible(String? id) => id != null && a.st.tree.persons.containsKey(id) && !a.hides(id);
