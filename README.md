@@ -1,5 +1,12 @@
 <p align="center"><img src="docs/images/banner.png" alt="Filiation" width="100%"></p>
 
+<h2 align="center">A <a href="https://methode.dev/">Méthode</a> project · Un logiciel <a href="https://methode.dev/">Méthode</a></h2>
+
+<p align="center">
+  Website · Site web<br>
+  <a href="https://methode.dev/Filiation/"><strong>methode.dev/Filiation</strong></a>
+</p>
+
 <p align="center">
   <strong>Your family tree, drawn on your own computer.</strong><br>
   Votre arbre généalogique, dessiné sur votre ordinateur.
