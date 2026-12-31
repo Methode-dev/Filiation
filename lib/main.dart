@@ -83,6 +83,7 @@ class _FiliationAppState extends State<FiliationApp> {
   late final AppLifecycleListener _life;
   final _nav = GlobalKey<NavigatorState>();
   final _windows = OpenWindows();
+  bool _announced = false;
 
   @override
   void initState() {
@@ -96,7 +97,12 @@ class _FiliationAppState extends State<FiliationApp> {
     widget.state.share
       ..held = (() => _windows.count > 0)
       ..arrived.addListener(_arrived);
-    _windows.onClear = () => unawaited(widget.state.share.sync());
+    _windows.onClear = () {
+      unawaited(widget.state.share.sync());
+      _announce();
+    };
+    widget.state.addListener(_announce);
+    widget.state.updater.addListener(_announce);
     void back() {
       widget.state.checkDisk();
       unawaited(widget.state.share.sync());
@@ -109,6 +115,18 @@ class _FiliationAppState extends State<FiliationApp> {
     });
   }
 
+  /// Le message de mise à jour attend son tour : ni pendant le choix du thème,
+  /// ni par-dessus une autre fenêtre.
+  void _announce() {
+    final u = widget.state.updater, c = _nav.currentContext;
+    if (!u.asking || _announced || c == null || _windows.count > 0 || widget.state.mustChooseLook) return;
+    _announced = true;
+    unawaited(showUpdate(c, widget.state).whenComplete(() {
+      _announced = false;
+      if (mounted) u.asked();
+    }));
+  }
+
   void _arrived() {
     final text = widget.state.share.arrived.value, c = _nav.currentContext;
     if (text != null && c != null) ScaffoldMessenger.maybeOf(c)?.showSnackBar(SnackBar(content: Text(text)));
@@ -117,6 +135,8 @@ class _FiliationAppState extends State<FiliationApp> {
   @override
   void dispose() {
     widget.state.share.arrived.removeListener(_arrived);
+    widget.state.removeListener(_announce);
+    widget.state.updater.removeListener(_announce);
     _life.dispose();
     super.dispose();
   }

@@ -340,7 +340,7 @@ void main() {
     st.changedOutside = true;
     st.updater
       ..release = Release('0.2.0', Uri.parse('https://github.com'), null, null, null)
-      ..step = UpdateStep.available;
+      ..step = UpdateStep.failed;
     st.touch();
     await screens.settle(t);
     await screens.shoot(t, 'bandeaux');
@@ -1049,20 +1049,63 @@ void main() {
     expect(find.text('L’arbre est-il complet ?'), findsOneWidget);
   });
 
-  testWidgets('bandeau de mise à jour', (t) async {
+  testWidgets('mise à jour : un message, puis le bandeau en arrière-plan', (t) async {
     final st = await screens.start(t, const Size(1280, 860));
     final u = st.updater;
-    u.release = Release('9.9.9', Uri.parse('https://github.com/Methode-dev/Filiation/releases'), null, null, 'abc');
-    for (final (step, text) in [
-      (UpdateStep.available, 'est disponible'), (UpdateStep.preparing, 'Préparation'), (UpdateStep.ready, 'est prête'), (UpdateStep.failed, 'version actuelle est intacte') //
-    ]) {
+    Future<void> at(UpdateStep step, {bool? asking}) async {
       u.step = step;
+      u.asking = asking ?? u.asking;
       st.touch();
-      await screens.settle(t);
-      expect(find.textContaining(text), findsOneWidget);
+      u.notifyListeners(); // ignore: invalid_use_of_protected_member, invalid_use_of_visible_for_testing_member
+      // La barre de progression tourne sans fin : pas d'attente du repos.
+      for (var i = 0; i < 6; i++) {
+        await t.pump(const Duration(milliseconds: 100));
+      }
+    }
+
+    u.release = Release('9.9.9', Uri.parse('https://github.com/Methode-dev/Filiation/releases'), null, null, 'abc', summary: 'Un nouveau dessin de l’arbre, et des recherches plus rapides.');
+
+    // Une autre fenêtre est ouverte : le message attend sa fermeture.
+    showUpdates(t.element(find.byType(Workspace)), st);
+    await at(UpdateStep.available, asking: true);
+    expect(find.text('Filiation 9.9.9 est disponible'), findsNothing);
+    await t.tap(find.text('Fermer'));
+    await at(UpdateStep.available);
+    await t.pump(const Duration(milliseconds: 600));
+    await t.pump(const Duration(milliseconds: 600));
+    expect(find.text('Filiation 9.9.9 est disponible'), findsOneWidget);
+    await screens.shoot(t, 'maj-available');
+    // Un clic à côté ne le ferme pas.
+    await t.tapAt(const Offset(5, 5));
+    await at(UpdateStep.available);
+    expect(find.byType(AlertDialog), findsOneWidget);
+
+    u.progress = .4;
+    for (final (step, text) in [(UpdateStep.downloading, 'Mise à jour en cours'), (UpdateStep.ready, 'Filiation 9.9.9 est prête'), (UpdateStep.failed, 'La mise à jour a échoué')]) {
+      await at(step);
+      expect(find.text(text), findsOneWidget);
+      expect(find.byType(AlertDialog), findsOneWidget);
       await screens.shoot(t, 'maj-${step.name}');
     }
-    expect(find.text('Redémarrer maintenant'), findsNothing);
+
+    // En arrière-plan, le bandeau prend la suite.
+    await at(UpdateStep.downloading);
+    await t.tap(find.text('Continuer en arrière-plan'));
+    await at(UpdateStep.downloading);
+    expect(find.byType(AlertDialog), findsNothing);
+    expect(u.asking, isFalse);
+    expect(find.textContaining('40 %'), findsOneWidget);
+    await at(UpdateStep.ready);
+    expect(find.byType(AlertDialog), findsNothing);
+    expect(find.text('Redémarrer maintenant'), findsOneWidget);
+    await screens.shoot(t, 'maj-bandeau');
+
+    // « Plus tard » referme tout jusqu'au prochain lancement.
+    await at(UpdateStep.available, asking: true);
+    await t.tap(find.text('Plus tard'));
+    await at(UpdateStep.none);
+    expect(find.byType(AlertDialog), findsNothing);
+    expect(find.textContaining('9.9.9'), findsNothing);
   });
 
   testWidgets('premier lancement : le thème se choisit avant d’entrer', (t) async {

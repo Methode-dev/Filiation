@@ -40,7 +40,10 @@ class Release {
   final Uri page;
   final Uri? file;
   final String? name, sha256;
-  Release(this.version, this.page, this.file, this.name, this.sha256);
+
+  /// La première phrase des notes de la release, en français.
+  final String? summary;
+  Release(this.version, this.page, this.file, this.name, this.sha256, {this.summary});
 
   static Release? parse(String body, String system) {
     final j = jsonDecode(body);
@@ -56,8 +59,14 @@ class Release {
     final a = (j['assets'] as List? ?? const []).whereType<Map>().where((a) => '${a['name']}'.startsWith('Filiation-$system.')).firstOrNull;
     final digest = '${a?['digest'] ?? ''}';
     return Release((j['tag_name'] as String).replaceFirst('v', ''), page, ours(a?['browser_download_url']), a == null ? null : p.basename('${a['name']}'),
-        digest.startsWith('sha256:') ? digest.substring(7) : null);
+        digest.startsWith('sha256:') ? digest.substring(7) : null, summary: _summary(j['body']));
   }
+}
+
+String? _summary(Object? body) {
+  if (body is! String) return null;
+  final line = body.split('\n').map((l) => l.trim()).where((l) => l.isNotEmpty).firstOrNull;
+  return line == null || line.length > 240 || line.startsWith(RegExp(r'[#|<*!-]')) ? null : line;
 }
 
 enum UpdateStep { none, available, downloading, preparing, ready, done, failed }
@@ -68,7 +77,11 @@ class Updater extends ChangeNotifier {
   double progress = 0;
   String? saved;
 
-  /// Ce qui a empêché la mise à jour, montré dans le bandeau.
+  /// Vrai tant que le message attend d'être montré, ou est à l'écran. Ensuite,
+  /// le bandeau suit ce qui continue en arrière-plan.
+  bool asking = false;
+
+  /// Ce qui a empêché la mise à jour, montré à l'utilisateur.
   String? problem;
   Future<void>? _cleaning;
   bool _busy = false;
@@ -100,6 +113,7 @@ class Updater extends ChangeNotifier {
         if (fresh) {
           release = found;
           step = UpdateStep.available;
+          asking = true;
           notifyListeners();
         }
         return fresh;
@@ -113,10 +127,16 @@ class Updater extends ChangeNotifier {
     }
   }
 
-  /// L'échange a échoué hors de cette fenêtre (Windows) : le bandeau le dit.
+  /// L'échange a échoué hors de cette fenêtre (Windows) : le message le dit.
   void failed() {
     problem = tr('Filiation était peut-être encore ouverte dans une autre fenêtre', 'Filiation may still have been open in another window');
     step = UpdateStep.failed;
+    notifyListeners();
+  }
+
+  /// Le message est fermé.
+  void asked() {
+    asking = false;
     notifyListeners();
   }
 
