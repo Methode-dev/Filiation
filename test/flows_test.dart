@@ -16,7 +16,10 @@ import 'package:filiation/model/tree.dart';
 import 'package:filiation/model/checks.dart';
 import 'package:filiation/update.dart';
 import 'package:filiation/ui/assistant_view.dart';
+import 'package:filiation/ui/batch.dart';
 import 'package:filiation/ui/checks_view.dart';
+import 'package:filiation/ui/list_view.dart';
+import 'package:filiation/ui/values_view.dart';
 import 'package:filiation/ui/compare_view.dart';
 import 'package:filiation/ui/event_picker.dart';
 import 'package:filiation/report/print_tree.dart';
@@ -338,6 +341,86 @@ void main() {
       st.undo();
     }
     expect(writeGedcom(st.tree.roots), before);
+    await t.pumpWidget(const SizedBox());
+  });
+
+  testWidgets('liste : cocher et ajouter en masse', (t) async {
+    final st = await screens.start(t, const Size(1380, 900));
+    Future<void> tap(Finder f) async {
+      await t.tap(f);
+      await screens.settle(t);
+    }
+
+    st.show(ViewKind.list);
+    await screens.settle(t);
+    final boxes = find.descendant(of: find.byType(PeopleList), matching: find.byIcon(Icons.check_box_outline_blank));
+    await tap(boxes.at(1));
+    await t.sendKeyDownEvent(LogicalKeyboardKey.shiftLeft);
+    await tap(boxes.at(5));
+    await t.sendKeyUpEvent(LogicalKeyboardKey.shiftLeft);
+    final n = t.widget<BatchBar>(find.byType(BatchBar)).chosen.length;
+    expect(n, greaterThan(3));
+    await screens.shoot(t, 'lot-liste');
+    final before = st.tree, ids = [for (final p in t.widget<BatchBar>(find.byType(BatchBar)).chosen) p.id];
+
+    await tap(find.text('Ajouter'));
+    await tap(find.text('Une source'));
+    await t.enterText(find.widgetWithText(TextField, 'Source (registre, livre, site…)'), 'Recensement de Cluny');
+    await screens.settle(t);
+    expect(find.text('Citer une source'), findsNothing, reason: 'une seule source à la fois');
+    await screens.shoot(t, 'lot-source');
+    await tap(find.text('Enregistrer'));
+    expect(st.tree.sources.length, before.sources.length + 1, reason: 'une seule source créée');
+    final s = st.tree.sources.values.firstWhere((s) => s.title == 'Recensement de Cluny');
+    expect(ids.every((id) => st.tree.persons[id]!.citations.any((c) => c.sourceId == s.id)), isTrue);
+    await screens.shoot(t, 'lot-fait');
+
+    await tap(find.text('Ajouter'));
+    await tap(find.text('Une profession'));
+    await t.enterText(find.widgetWithText(TextField, 'Profession'), 'Vigneron');
+    await screens.settle(t);
+    await tap(find.text('Enregistrer'));
+    expect(ids.every((id) => st.tree.persons[id]!.occupations.where((o) => o == 'Vigneron').length == 1), isTrue);
+
+    await tap(find.text('Ajouter'));
+    await tap(find.text('Une recherche à mener'));
+    await t.enterText(find.widgetWithText(TextField, 'Que cherchez-vous ?'), 'Fiche au recensement');
+    await screens.settle(t);
+    await tap(find.text('Enregistrer'));
+    expect(st.tree.research.where((r) => r.question == 'Fiche au recensement').length, n);
+    st..undo()..undo()..undo();
+    expect(identical(st.tree, before), isTrue, reason: 'chaque ajout s’annule d’un coup');
+    await screens.settle(t);
+    await tap(find.widgetWithText(Btn, 'Exporter'));
+    await screens.shoot(t, 'lot-export');
+    await t.pumpWidget(const SizedBox());
+  });
+
+  testWidgets('lieux : réunir deux écritures', (t) async {
+    final st = await screens.start(t, const Size(1280, 900));
+    final p = st.tree.persons.values.firstWhere((p) => p.birth?.place == 'Cluny, 71');
+    st.edit('x', (e) => e.rec(p.id).child('BIRT')!.setText('PLAC', 'CLUNY'));
+    await screens.settle(t);
+    showValues(t.element(find.byType(Workspace)), st);
+    await screens.settle(t);
+    await screens.shoot(t, 'lieux');
+    await t.tap(find.textContaining('Écritures proches'));
+    await screens.settle(t);
+    await t.tap(find.text('Tout cocher').first);
+    await screens.settle(t);
+    await screens.shoot(t, 'lieux-proches');
+    await t.tap(find.text('Corriger 1 endroit'));
+    await screens.settle(t);
+    expect(st.tree.persons[p.id]!.birthPlace, 'Cluny, 71');
+    await screens.shoot(t, 'lieux-fait');
+    await t.tap(find.widgetWithText(Btn, 'Annuler'));
+    await screens.settle(t);
+    expect(st.tree.persons[p.id]!.birthPlace, 'CLUNY');
+    await t.tap(find.text('Professions'));
+    await screens.settle(t);
+    await t.tap(find.byTooltip('Montrer ces personnes dans la Liste').first);
+    await screens.settle(t);
+    expect((st.view, st.highlight.isNotEmpty), (ViewKind.list, true));
     await t.pumpWidget(const SizedBox());
   });
 

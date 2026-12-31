@@ -102,6 +102,16 @@ An online assistant sends what it reads to the company that runs it. People who 
 
 > Un assistant en ligne envoie ce qu'il lit à l'entreprise qui le fournit. Les personnes peut-être encore en vie lui sont cachées, sauf si vous en décidez autrement, mais la note d'une autre personne peut les mentionner.
 
+## Correct many people at once · Corriger plusieurs fiches à la fois
+
+In the List, tick several people, or everyone a filter found, and give them all the same source, occupation or search. You can also export just those people to a spreadsheet or a GEDCOM file.
+
+> Dans la Liste, cochez plusieurs personnes, ou toutes celles qu'un filtre a trouvées, et donnez-leur la même source, la même profession ou la même recherche. Vous pouvez aussi exporter seulement ces personnes vers un tableur ou un GEDCOM.
+
+If the same town is written in several ways, open “Correct places, jobs and surnames” in the menu. Filiation points out similar spellings, and you choose the one to keep everywhere. Every change can be undone in one step.
+
+> Si une même commune est écrite de plusieurs façons, ouvrez « Corriger lieux, professions et noms » dans le menu. Filiation signale les écritures proches, et vous choisissez celle à garder partout. Chaque correction s'annule en une fois.
+
 ## Print and share · Imprimer et partager
 
 The “Frame” view paints your ancestors in ink. “Export the picture” saves it, ready to print.

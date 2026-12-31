@@ -28,6 +28,7 @@ import 'state.dart';
 import 'print_dialog.dart';
 import 'theme.dart';
 import 'update_bar.dart';
+import 'values_view.dart';
 import 'view_bar.dart';
 
 const gedcomType = XTypeGroup(label: 'GEDCOM', extensions: ['ged', 'gedcom'], uniformTypeIdentifiers: ['public.data']);
@@ -180,6 +181,7 @@ class WorkspaceState extends State<Workspace> {
         (tr('Arbre', 'Tree'), [
           MenuLine(Icons.folder_open, tr('Ouvrir un GEDCOM', 'Open a GEDCOM'), () => openTree(context, st), keys: _cmd('O')),
           MenuLine(Icons.merge, tr('Comparer et fusionner un GEDCOM', 'Compare and merge a GEDCOM'), () => compareWith(context, st)),
+          MenuLine(Icons.spellcheck, tr('Corriger lieux, professions et noms', 'Correct places, jobs and surnames'), () => showValues(context, st)),
           MenuLine(Icons.copy, tr('Enregistrer une copie', 'Save a copy'), saveCopy),
           MenuLine(Icons.home_outlined, tr('Retour à l’accueil', 'Back to start'), () async => await canLeave(context, st) ? st.close() : null),
         ]),

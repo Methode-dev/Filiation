@@ -5,10 +5,12 @@ import '../gedcom/date.dart';
 import '../gedcom/node.dart';
 import '../i18n.dart';
 import '../model/bond.dart';
+import '../model/bulk.dart';
 import '../model/research.dart';
 import '../model/tree.dart';
 import '../model/witness.dart';
 import 'person_card.dart' show MediaThumb, MenuBtn, showMedia;
+import 'batch.dart' show sayDone;
 import 'state.dart';
 import 'theme.dart';
 
@@ -466,7 +468,10 @@ class CiteEditor extends StatefulWidget {
 
   /// Images déjà rangées sur les fiches concernées, à choisir sans les recopier.
   final List<Media> near;
-  const CiteEditor(this.st, this.list, {super.key, this.near = const []});
+
+  /// Une source et une seule : ni ajout ni retrait.
+  final bool single;
+  const CiteEditor(this.st, this.list, {super.key, this.near = const [], this.single = false});
   @override
   State<CiteEditor> createState() => _CiteEditorState();
 }
@@ -494,8 +499,7 @@ class _CiteEditorState extends State<CiteEditor> {
             child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
               Row(children: [
                 Expanded(child: SuggestField(c.title, tr('Source (registre, livre, site…)', 'Source (register, book, website…)'), titles, onChanged: () => setState(() {}))),
-                const SizedBox(width: 8),
-                Btn(icon: Icons.close, tip: tr('Retirer cette source', 'Remove this source'), onTap: () => setState(() => widget.list.remove(c)))
+                if (!widget.single) ...[const SizedBox(width: 8), Btn(icon: Icons.close, tip: tr('Retirer cette source', 'Remove this source'), onTap: () => setState(() => widget.list.remove(c)))]
               ]),
               ..._where(c, sources, places),
               const SizedBox(height: 10),
@@ -516,6 +520,7 @@ class _CiteEditorState extends State<CiteEditor> {
                     ]),
               ]),
             ])),
+      if (!widget.single)
       Align(
           alignment: Alignment.centerLeft,
           child: Btn(icon: Icons.add, label: tr('Citer une source', 'Cite a source'), onTap: () => setState(() => widget.list.add(_Cite(null))))),
@@ -774,6 +779,88 @@ Future<void> citeSource(BuildContext context, AppState st, Rec owner) {
 }
 
 /// [tag] : la nature d'un nouveau fait, choisie avec [addEvent].
+/// Applique un ajout en masse et dit combien de fiches l'avaient déjà.
+void _forAll(ScaffoldMessengerState bar, AppState st, String what, int n, int already, void Function(TreeEdit e) change) {
+  final had = already == 0 ? '' : tr(' ${count(already, 'l’avait déjà', 'l’avaient déjà')}.', ' $already already had it.');
+  if (n == 0) {
+    bar
+      ..clearSnackBars()
+      ..showSnackBar(SnackBar(content: Text(tr('Rien à ajouter.', 'Nothing to add.') + had)));
+    return;
+  }
+  st.edit(tr('$what sur ${count(n, 'fiche', 'fiches')}', '$what on ${count(n, 'record', 'records')}'), change);
+  sayDone(bar, st, tr('$what : ajout sur ${count(n, 'fiche', 'fiches')}.', '$what: added to ${count(n, 'record', 'records')}.') + had);
+}
+
+/// Cite la même source pour plusieurs personnes.
+Future<void> citeMany(BuildContext context, AppState st, List<Person> who) {
+  final c = _Cite(null), list = [c], on = ValueNotifier(CiteOn.person), bar = ScaffoldMessenger.of(context);
+  return showForm(context,
+      title: tr('Citer une source pour ${count(who.length, 'personne', 'personnes')}', 'Cite a source for ${count(who.length, 'person', 'people')}'),
+      watch: Listenable.merge([c.title, on]),
+      children: [
+        Text(tr('Ce que la source prouve', 'What the source proves'), style: strong),
+        const SizedBox(height: 7),
+        ValueListenableBuilder(
+            valueListenable: on,
+            builder: (_, v, __) => Wrap(spacing: 7, runSpacing: 7, children: [
+                  for (final o in CiteOn.values)
+                    if (o.targets(who).length case final n when n > 0) Semantics(selected: v == o, child: Btn(label: '${o.label}  $n', on: v == o, onTap: () => on.value = o))
+                ])),
+        gapH,
+        CiteEditor(st, list, single: true),
+      ],
+      onSave: () => c.title.text.trim().isEmpty
+          ? null
+          : () => _withFiles(context, st, list, (links) {
+                final id = c.sourceId ?? st.tree.sources.values.where((s) => s.title == c.title.text.trim()).firstOrNull?.id;
+                final all = on.value.targets(who);
+                bool has((Rec, int) at) {
+                  final n = at.$2 < 0 ? at.$1.node : at.$1.node.children[at.$2];
+                  return id != null && c.images.isEmpty && c.quote.text.trim().isEmpty && n.all('SOUR').any((x) => x.pointer == id && (x.text('PAGE') ?? '') == c.page.text.trim());
+                }
+
+                final to = [for (final at in all) if (!has(at)) at];
+                _forAll(bar, st, tr('Source', 'Source'), to.length, all.length - to.length, (e) {
+                  // La source et ses images ne sont créées qu'une fois.
+                  final model = GedNode('X');
+                  _writeCites(st, e, model, list, const [], links);
+                  for (final at in to) {
+                    final n = nodeAt(e, at);
+                    n.children.addAll([for (final x in model.children) x.clone()]);
+                    if (n.value == 'Y') n.value = '';
+                  }
+                });
+              }));
+}
+
+/// Ajoute la même profession à plusieurs personnes.
+Future<void> addJob(BuildContext context, AppState st, List<Person> who) {
+  final job = TextEditingController(), date = TextEditingController(), place = TextEditingController(), bar = ScaffoldMessenger.of(context);
+  return showForm(context,
+      title: tr('Profession de ${count(who.length, 'personne', 'personnes')}', 'Occupation of ${count(who.length, 'person', 'people')}'),
+      watch: job,
+      children: [
+        SuggestField(job, tr('Profession', 'Occupation'), [for (final v in valuesOf(st.tree, ValueKind.job)) v.text]),
+        gapH,
+        DateField(date, tr('Date', 'Date')),
+        const SizedBox(height: 6),
+        PlaceField(st, place, tr('Lieu', 'Place')),
+      ],
+      onSave: () => job.text.trim().isEmpty
+          ? null
+          : () {
+              final to = [for (final p in who) if (!p.occupations.any((o) => fold(o) == fold(job.text.trim()))) p];
+              _forAll(bar, st, tr('Profession', 'Occupation'), to.length, who.length - to.length, (e) {
+                for (final p in to) {
+                  final n = e.rec(p.id).add('OCCU', plainText(job.text));
+                  if (date.text.trim().isNotEmpty) n.setText('DATE', dateValue(date.text));
+                  if (place.text.trim().isNotEmpty) _setPlace(n, place.text);
+                }
+              });
+            });
+}
+
 Future<void> editEvent(BuildContext context, AppState st, Rec owner, Event? event, {String? tag, String title = '', Research? found}) {
   final kind = event?.tag ?? tag ?? 'EVEN';
   final date = TextEditingController(text: editableDate(event?.date)), place = TextEditingController(text: event?.place ?? '');
@@ -880,7 +967,10 @@ Future<void> editSource(BuildContext context, AppState st, Source? s) {
 }
 
 /// Note ou modifie une recherche. [owner] : la personne ou le couple concerné.
-Future<void> editResearch(BuildContext context, AppState st, Rec owner, [Research? r]) {
+///
+/// [all] : note la même recherche sur chacune de ces personnes.
+Future<void> editResearch(BuildContext context, AppState st, Rec owner, [Research? r, List<Person>? all]) {
+  final bar = ScaffoldMessenger.of(context);
   final question = TextEditingController(text: r?.question ?? ''), document = TextEditingController(text: r?.document ?? '');
   final repository = TextEditingController(text: r?.repository ?? ''), callNumber = TextEditingController(text: r?.callNumber ?? '');
   final date = TextEditingController(text: editableDate(r?.date)), result = TextEditingController(text: r?.result ?? '');
@@ -888,7 +978,7 @@ Future<void> editResearch(BuildContext context, AppState st, Rec owner, [Researc
   final known = {...st.tree.repositories, for (final x in st.tree.research) x.repository}.nonNulls.toList()..sort();
   final titles = {for (final s in st.tree.sources.values) s.title, for (final x in st.tree.research) x.document}.nonNulls.toList()..sort();
   return showForm(context,
-      title: switch (owner) { Family f => tr('Recherche sur le couple ${f.partners.map((p) => p.firstName).join(' et ')}', 'Research on ${f.partners.map((p) => p.firstName).join(' and ')}'), Person p => tr('Recherche sur ${p.name}', 'Research on ${p.name}'), _ => '' },
+      title: all != null && all.length > 1 ? tr('Recherche sur ${all.length} personnes', 'Research on ${all.length} people') : switch (owner) { Family f => tr('Recherche sur le couple ${f.partners.map((p) => p.firstName).join(' et ')}', 'Research on ${f.partners.map((p) => p.firstName).join(' and ')}'), Person p => tr('Recherche sur ${p.name}', 'Research on ${p.name}'), _ => '' },
       watch: question,
       extra: [
         if (r != null)
@@ -923,12 +1013,18 @@ Future<void> editResearch(BuildContext context, AppState st, Rec owner, [Researc
       ],
       onSave: () => question.text.trim().isEmpty
           ? null
-          : () => st.edit(tr('Recherche', 'Research'), (e) {
-                final n = r == null ? e.rec(owner.id).add(researchTag) : e.rec(owner.id).children[r.index];
-                writeResearch(n,
-                    question: question.text, state: state.value, document: document.text, repository: repository.text, callNumber: callNumber.text, result: result.text, //
-                    date: r != null && date.text.trim() == editableDate(r.date) ? null : dateValue(date.text));
-              }));
+          : () {
+              void write(GedNode n) => writeResearch(n,
+                  question: question.text, state: state.value, document: document.text, repository: repository.text, callNumber: callNumber.text, result: result.text, //
+                  date: r != null && date.text.trim() == editableDate(r.date) ? null : dateValue(date.text));
+              if (all == null) return st.edit(tr('Recherche', 'Research'), (e) => write(r == null ? e.rec(owner.id).add(researchTag) : e.rec(owner.id).children[r.index]));
+              final to = [for (final p in all) if (!p.research.any((x) => fold(x.question) == fold(question.text.trim()))) p];
+              _forAll(bar, st, tr('Recherche', 'Research'), to.length, all.length - to.length, (e) {
+                for (final p in to) {
+                  write(e.rec(p.id).add(researchTag));
+                }
+              });
+            });
 }
 
 /// Donne une position à un lieu que l'atlas ne connaît pas.

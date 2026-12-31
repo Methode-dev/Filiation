@@ -11,6 +11,7 @@ import 'package:flutter/services.dart' show rootBundle;
 import 'package:pdf/pdf.dart';
 import 'package:pdf/widgets.dart' as pw;
 
+import '../gedcom/date.dart';
 import '../gedcom/node.dart';
 import '../i18n.dart';
 import '../model/tree.dart';
@@ -306,6 +307,30 @@ String _txt(Report r) {
     }
   }
   return b.toString();
+}
+
+/// Les personnes choisies, une par ligne, pour un tableur.
+Report peopleTable(Iterable<Person> who, Map<Person, BigInt> sosa, {required bool hideLiving}) {
+  String all(Iterable<String?> l) => l.nonNulls.where((s) => s.isNotEmpty).join(', ');
+  String when(GedDate? d) => d?.label ?? '';
+  String named(Person p) => hideLiving && p.maybeLiving ? tr('En vie', 'Living') : p.name;
+  return Report(tr('Personnes', 'People'), '', [
+    Grid([
+      tr('Nom', 'Surname'), tr('Prénoms', 'Given names'), tr('Sexe', 'Sex'), 'Sosa', tr('Naissance', 'Birth'), tr('Lieu de naissance', 'Birthplace'), //
+      tr('Conjoints', 'Partners'), tr('Mariages', 'Marriages'), tr('Décès', 'Death'), tr('Lieu de décès', 'Place of death'), tr('Professions', 'Occupations'), tr('Père', 'Father'), tr('Mère', 'Mother')
+    ], [
+      for (final p in who)
+        if (hideLiving && p.maybeLiving)
+          [p.surname, tr('En vie', 'Living'), p.sex == 'U' ? '' : p.sex, '${sosa[p] ?? ''}', '', '', '', '', '', '', '', '', '']
+        else
+          [
+            p.surname, p.given, p.sex == 'U' ? '' : p.sex, '${sosa[p] ?? ''}', when(p.birthDate), p.birthPlace ?? '', //
+            all(p.partners.map(named)),
+            all(p.families.where((f) => !hideLiving || !f.partners.any((x) => x.maybeLiving)).map((f) => all([f.marriage?.date?.label, f.marriage?.place]))),
+            when(p.deathDate), (p.death ?? p.burial)?.place ?? '', all(p.occupations), p.father == null ? '' : named(p.father!), p.mother == null ? '' : named(p.mother!)
+          ]
+    ], const [])
+  ]);
 }
 
 String _csv(Report r) {
