@@ -1,6 +1,6 @@
 <p align="center"><img src="docs/images/banner.png" alt="Filiation" width="100%"></p>
 
-<h2 align="center">A <a href="https://methode.dev/">Méthode</a> project · Un logiciel <a href="https://methode.dev/">Méthode</a></h2>
+<h2 align="center">A <a href="https://methode.dev/">Méthode</a> project · Un logiciel par <a href="https://methode.dev/">Méthode</a></h2>
 
 <p align="center">
   Website · Site web<br>
