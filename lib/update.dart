@@ -14,6 +14,7 @@ import 'package:path/path.dart' as p;
 import 'package:path_provider/path_provider.dart';
 import 'package:url_launcher/url_launcher.dart';
 
+import 'i18n.dart';
 import 'install.dart';
 
 const appVersion = '0.8.1'; // suit pubspec.yaml, un test le contrôle
@@ -66,6 +67,10 @@ class Updater extends ChangeNotifier {
   UpdateStep step = UpdateStep.none;
   double progress = 0;
   String? saved;
+
+  /// Ce qui a empêché la mise à jour, montré dans le bandeau.
+  String? problem;
+  Future<void>? _cleaning;
   bool _busy = false;
   final Installation? place = Installation.current();
 
@@ -110,6 +115,7 @@ class Updater extends ChangeNotifier {
 
   /// L'échange a échoué hors de cette fenêtre (Windows) : le bandeau le dit.
   void failed() {
+    problem = tr('Filiation était peut-être encore ouverte dans une autre fenêtre', 'Filiation may still have been open in another window');
     step = UpdateStep.failed;
     notifyListeners();
   }
@@ -125,6 +131,8 @@ class Updater extends ChangeNotifier {
     if (it == null || !canInstall || r.file == null) return download();
     _start();
     try {
+      // Le ménage d'un essai précédent ne doit pas emporter celui-ci.
+      await _cleaning;
       it.prepare();
       final f = File(p.join(it.work.path, r.name!));
       await _fetch(r, f);
@@ -132,8 +140,8 @@ class Updater extends ChangeNotifier {
       notifyListeners();
       await it.unpack(f, r.version);
       step = UpdateStep.ready;
-    } catch (_) {
-      _fail();
+    } catch (e) {
+      _fail(e);
     }
     notifyListeners();
   }
@@ -143,8 +151,8 @@ class Updater extends ChangeNotifier {
     try {
       await place!.replaceAndLaunch();
       exit(0);
-    } catch (_) {
-      _fail();
+    } catch (e) {
+      _fail(e);
       notifyListeners();
     }
   }
@@ -152,13 +160,23 @@ class Updater extends ChangeNotifier {
   void _start() {
     step = UpdateStep.downloading;
     progress = 0;
+    problem = null;
     notifyListeners();
   }
 
-  void _fail() {
+  void _fail(Object e) {
     step = UpdateStep.failed;
-    unawaited(place?.cleanUp());
+    problem = explain(e);
+    _cleaning = place?.cleanUp();
   }
+
+  /// La raison d'un échec, en mots simples.
+  static String explain(Object e) => switch (e) {
+        InstallException() => e.message,
+        FileSystemException() => tr('le dossier de Filiation est protégé ou un fichier est occupé', 'the Filiation folder is protected or a file is in use'),
+        IOException() || TimeoutException() => tr('le téléchargement a été interrompu', 'the download was interrupted'),
+        _ => '$e',
+      };
 
   Future<void> openPage() => launchUrl(release!.page);
 
@@ -178,8 +196,9 @@ class Updater extends ChangeNotifier {
       saved = target.path;
       step = UpdateStep.done;
       if (show) reveal();
-    } catch (_) {
+    } catch (e) {
       step = UpdateStep.failed;
+      problem = explain(e);
     }
     notifyListeners();
   }
@@ -210,7 +229,16 @@ class Updater extends ChangeNotifier {
       if (a.contentLength > 0 && got != a.contentLength) throw const HttpException('fichier incomplet');
       // L'empreinte publiée par GitHub écarte un fichier abîmé ou remplacé.
       if (r.sha256 != null && (await sha256.bind(part.openRead()).first).toString() != r.sha256) throw const HttpException('empreinte différente');
-      await part.rename(target.path);
+      for (var i = 0;; i++) {
+        try {
+          await part.rename(target.path);
+          break;
+        } on FileSystemException {
+          // Sous Windows, l'antivirus lit souvent un fichier qui vient d'arriver.
+          if (i == 9) rethrow;
+          await Future<void>.delayed(const Duration(milliseconds: 500));
+        }
+      }
     } catch (_) {
       if (part.existsSync()) part.deleteSync();
       rethrow;

@@ -1,6 +1,7 @@
 import 'dart:io';
 
 import 'package:filiation/install.dart';
+import 'package:filiation/update.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:path/path.dart' as p;
 
@@ -8,7 +9,7 @@ void main() {
   late Directory dir;
   setUp(() => dir = Directory.systemTemp.createTempSync('filiation maj '));
   tearDown(() {
-    Process.runSync('chmod', ['-R', 'u+w', dir.path]);
+    if (!Platform.isWindows) Process.runSync('chmod', ['-R', 'u+w', dir.path]);
     dir.deleteSync(recursive: true);
   });
   void put(String path, String text) => File(p.join(dir.path, path))
@@ -78,4 +79,13 @@ void main() {
     Process.runSync('chmod', ['555', p.join(dir.path, 'app')]);
     expect(() => linux().prepare(), throwsA(isA<FileSystemException>()));
   });
+
+  // Prépare la mise à jour d'une vraie application avec le code de Filiation.
+  // La compilation Windows s'en sert, puis ferme et relance le programme.
+  final real = Platform.environment['MAJ_ARCHIVE'], app = Platform.environment['MAJ_APP'];
+  test('prépare une vraie archive', () async {
+    final it = Installation(app!, Platform.isWindows ? 'windows' : 'linux')..prepare();
+    await it.unpack(File(real!).copySync(p.join(it.work.path, p.basename(real))), appVersion);
+    expect(File(Installation(it.fresh, it.system).executable).existsSync(), isTrue);
+  }, skip: real == null || app == null);
 }

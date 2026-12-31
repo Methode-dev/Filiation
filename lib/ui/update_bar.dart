@@ -34,6 +34,7 @@ class UpdateBar extends StatelessWidget {
                         _ => tr('Filiation $v est disponible. Vous avez la version $appVersion.', 'Filiation $v is available. You have version $appVersion.'),
                       },
                       style: strong),
+                  if (u.step == UpdateStep.failed && u.problem != null) Text(tr('Raison : ${u.problem}.', 'Reason: ${u.problem}.'), style: small),
                   if (Installation.isolated && u.step != UpdateStep.downloading)
                     Text(tr('Pour les mises à jour automatiques, glissez Filiation dans le dossier Applications.', 'For automatic updates, drag Filiation into the Applications folder.'), style: small),
                   if (u.step == UpdateStep.available || u.step == UpdateStep.failed) ...[

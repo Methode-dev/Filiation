@@ -72,23 +72,28 @@ jobs:
           $crt = Get-ChildItem "$vs/VC/Redist/MSVC/*/x64/Microsoft.VC*.CRT" -Directory | Select-Object -Last 1
           foreach ($d in 'msvcp140.dll', 'vcruntime140.dll', 'vcruntime140_1.dll') { Copy-Item "$($crt.FullName)/$d" Filiation }
           Copy-Item LICENSE Filiation/LICENSE.txt
+          # Flutter ne l'écrit pas sous Windows ; sans lui, Filiation refuse la mise à jour.
+          $v = (Select-String '^version: ([0-9.]+)' pubspec.yaml).Matches[0].Groups[1].Value
+          [IO.File]::WriteAllText("$PWD/Filiation/data/flutter_assets/version.json", "{`"app_name`":`"filiation`",`"version`":`"$v`"}")
           Compress-Archive Filiation ${{ matrix.archive }}
       # Une version installée et ouverte est remplacée par la nouvelle, comme chez l'utilisateur.
       - name: Essai de la mise à jour Windows
         if: matrix.target == 'windows'
         shell: pwsh
-        timeout-minutes: 4
+        timeout-minutes: 6
         run: |
           $ErrorActionPreference = 'Stop'
-          $app = Join-Path $env:RUNNER_TEMP 'mon dossier\Filiation'
+          $app = Join-Path $env:RUNNER_TEMP 'mon été\Filiation'
           $new = "$app\.filiation-maj\nouveau"
           New-Item (Split-Path $app) -ItemType Directory | Out-Null
           Copy-Item Filiation $app -Recurse
           Add-Content "$app\LICENSE.txt" 'ancienne version'
           Set-Content "$app\mon arbre.ged" 'a garder'
-          New-Item $new -ItemType Directory | Out-Null
-          & "$env:SystemRoot\System32\tar.exe" -xf ${{ matrix.archive }} -C $new
-          if ($LASTEXITCODE) { throw 'archive illisible par tar.exe' }
+          # Le code de Filiation contrôle et décompresse l'archive, version comprise.
+          $env:MAJ_ARCHIVE = "$PWD\${{ matrix.archive }}"
+          $env:MAJ_APP = $app
+          flutter test --no-pub test/install_test.dart --plain-name 'une vraie archive'
+          if ($LASTEXITCODE) { throw 'Filiation refuse sa propre archive' }
           # Le nettoyage du démarrage ne doit pas emporter la version préparée : elle est mise après.
           Rename-Item "$app\.filiation-maj" 'attente'
           $old = Start-Process "$app\filiation.exe" -PassThru

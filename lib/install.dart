@@ -11,6 +11,8 @@ import 'dart:io';
 import 'package:flutter/foundation.dart';
 import 'package:path/path.dart' as p;
 
+import 'i18n.dart';
+
 const _work = '.filiation-maj';
 
 /// Demande à la version préparée de prendre la place de l'ancienne (Windows).
@@ -67,14 +69,20 @@ class Installation {
       _ => ('tar', ['-xzf', archive.path, '-C', out.path]),
     };
     final r = await Process.run(tool, args);
-    if (r.exitCode != 0) throw InstallException('archive illisible : ${r.stderr}');
+    if (r.exitCode != 0) throw InstallException(tr('l’archive ne s’ouvre pas', 'the archive does not open'));
     final it = Installation(fresh, system);
-    if (!File(it.executable).existsSync()) throw InstallException('programme absent de l’archive');
-    if (await it._version() != version) throw InstallException('version inattendue');
-    if (_mac && (await Process.run('/usr/bin/codesign', ['--verify', '--deep', '--strict', fresh])).exitCode != 0) throw InstallException('signature invalide');
-    archive.deleteSync();
+    if (!File(it.executable).existsSync()) throw InstallException(tr('le programme manque dans l’archive', 'the program is missing from the archive'));
+    if (await it._version() != version) throw InstallException(tr('l’archive ne contient pas la version attendue', 'the archive does not hold the expected version'));
+    if (_mac && (await Process.run('/usr/bin/codesign', ['--verify', '--deep', '--strict', fresh])).exitCode != 0) throw InstallException(tr('la signature de l’archive est invalide', 'the archive signature is invalid'));
+    try {
+      archive.deleteSync();
+    } on FileSystemException {
+      // Un antivirus peut encore la lire ; elle partira avec le dossier de travail.
+    }
   }
 
+  /// Flutter n'écrit pas version.json sous Windows : la compilation l'ajoute
+  /// à l'archive (voir compilation.yml).
   Future<String?> _version() async {
     if (_mac) {
       final r = await Process.run('/usr/bin/plutil', ['-extract', 'CFBundleShortVersionString', 'raw', p.join(target, 'Contents', 'Info.plist')]);
