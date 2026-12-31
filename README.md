@@ -94,9 +94,9 @@ On a person's card, “Research” lets you note what you are looking for, where
 
 ## Work with an AI assistant · Travailler avec un assistant IA
 
-An assistant such as Claude can read the tree that is open and suggest searches, dates or sources. This is off until you turn it on in the menu, under “AI assistants”, where a button prepares the extension for the Claude desktop app. The assistant never changes your tree. Each suggestion waits for you to accept or refuse it.
+An assistant such as Claude can read the tree that is open and suggest new people, family links, dates, sources or searches. This is off until you turn it on in the menu, under “AI assistants”, where a button prepares the extension for the Claude desktop app. The assistant never changes your tree. Each suggestion waits for you to accept or refuse it.
 
-> Un assistant comme Claude peut lire l'arbre ouvert et suggérer des recherches, des dates ou des sources. C'est désactivé tant que vous ne l'activez pas dans le menu, sous « Assistants IA », où un bouton prépare l'extension pour l'application Claude. L'assistant ne modifie jamais votre arbre. Chaque suggestion attend que vous l'acceptiez ou la refusiez.
+> Un assistant comme Claude peut lire l'arbre ouvert et suggérer de nouvelles personnes, des liens de famille, des dates, des sources ou des recherches. C'est désactivé tant que vous ne l'activez pas dans le menu, sous « Assistants IA », où un bouton prépare l'extension pour l'application Claude. L'assistant ne modifie jamais votre arbre. Chaque suggestion attend que vous l'acceptiez ou la refusiez.
 
 An online assistant sends what it reads to the company that runs it. People who may still be living are hidden from it unless you decide otherwise, but a note about someone else can still mention them.
 

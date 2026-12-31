@@ -4,8 +4,10 @@ library;
 import '../gedcom/date.dart';
 import '../gedcom/node.dart';
 import '../i18n.dart';
+import '../model/bond.dart';
 import '../model/research.dart';
 import '../model/tree.dart';
+import 'relation.dart';
 
 enum Verdict { pending, accepted, refused }
 
@@ -26,16 +28,22 @@ class Proposal {
   final Map<String, dynamic> data;
   final DateTime at;
   Verdict verdict;
-  Proposal({required this.id, required this.kind, required this.owner, required this.data, required this.reason, required this.client, required this.at, this.verdict = Verdict.pending});
+
+  /// La fiche créée quand une nouvelle personne est acceptée.
+  String? made;
+
+  /// Les autres propositions : l'une peut s'appuyer sur une autre, « P12 ».
+  List<Proposal> peers = const [];
+  Proposal({required this.id, required this.kind, required this.owner, required this.data, required this.reason, required this.client, required this.at, this.verdict = Verdict.pending, this.made});
 
   Map<String, dynamic> toJson() =>
-      {'id': id, 'kind': kind, 'owner': owner, 'data': data, 'reason': reason, 'client': client, 'at': at.toIso8601String(), 'verdict': verdict.name};
+      {'id': id, 'kind': kind, 'owner': owner, 'data': data, 'reason': reason, 'client': client, 'at': at.toIso8601String(), 'verdict': verdict.name, if (made != null) 'made': made};
   static Proposal? fromJson(Object? j) {
     try {
       final m = (j as Map).cast<String, dynamic>();
       return Proposal(
           id: m['id'] as String, kind: m['kind'] as String, owner: m['owner'] as String, data: (m['data'] as Map).cast(), reason: m['reason'] as String, //
-          client: m['client'] as String, at: DateTime.parse(m['at'] as String), verdict: Verdict.values.byName(m['verdict'] as String));
+          client: m['client'] as String, at: DateTime.parse(m['at'] as String), verdict: Verdict.values.byName(m['verdict'] as String), made: m['made'] as String?);
     } catch (_) {
       return null;
     }
@@ -44,9 +52,78 @@ class Proposal {
   String? _s(String k) => (data[k] as String?)?.nonEmpty;
   Map<String, dynamic>? get source => (data['source'] as Map?)?.cast<String, dynamic>();
 
-  Rec? rec(FamilyTree t) => t.persons[owner] ?? t.families[owner];
+  // ------------------------------------------------- nouvelles personnes et liens
+
+  bool get creates => kind == 'person';
+  bool get ties => _tie != null;
+  Tie? get _tie => kind != 'person' && kind != 'link' ? null : Tie.values.where((x) => x.name == _s('relation')).firstOrNull;
+  Bond get _bond => Bond.values.where((x) => x.name == _s('nature')).firstOrNull ?? Bond.birth;
+  String get newName => [_s('given'), _s('surname')].nonNulls.join(' ');
+
+  static bool isRef(String id) => RegExp(r'^P\d+$').hasMatch(id);
+  Proposal? _peer(String ref) => peers.where((x) => x.id == ref && x.creates).firstOrNull;
+
+  /// Les personnes citées : fiches de l'arbre ou propositions.
+  List<String> get refs => [if (kind == 'link') owner, _s('relative'), _s('other_parent')].nonNulls.where((r) => r != 'unknown').toList();
+
+  /// La fiche désignée, si elle existe déjà. Un numéro repris par une autre
+  /// personne après une annulation ne compte pas.
+  Person? resolve(FamilyTree t, String? ref) {
+    if (ref == null || ref == 'unknown') return null;
+    if (!isRef(ref)) return t.persons[ref];
+    final x = _peer(ref), p = x?.made == null ? null : t.persons[x!.made];
+    if (p == null) return null;
+    bool same(String? a, String b) => a != null && fold(a) == fold(b);
+    return same(x!._s('given'), p.given) || same(x._s('surname'), p.surname) ? p : null;
+  }
+
+  String _nameOf(FamilyTree t, String? ref) => ref == null ? '' : resolve(t, ref)?.name.nonEmpty ?? _peer(ref)?.newName ?? tr('Fiche supprimée', 'Deleted record');
+
+  /// Les propositions à accepter d'abord, dans l'ordre.
+  List<Proposal> get waitsFor {
+    final out = <Proposal>[];
+    void add(Proposal x) {
+      for (final r in x.refs.where(isRef)) {
+        final y = x._peer(r);
+        if (y == null || y.verdict != Verdict.pending || out.contains(y) || y == this) continue;
+        add(y);
+        out.add(y);
+      }
+    }
+
+    add(this);
+    return out;
+  }
+
+  String? _tieProblem(FamilyTree t) {
+    for (final r in refs) {
+      if (resolve(t, r) != null) continue;
+      final y = isRef(r) ? _peer(r) : null;
+      return switch (y?.verdict) {
+        Verdict.pending => tr('Acceptez d’abord cette personne proposée : ${y?.newName}.', 'Accept the proposed record of ${y?.newName} first.'),
+        Verdict.refused => tr('Vous avez refusé une personne dont celle-ci dépend : ${y?.newName}.', 'You refused the record of ${y?.newName}, which this one needs.'),
+        _ => tr('Une des personnes à lier n’est plus dans l’arbre.', 'One of the people to link is no longer in the tree.'),
+      };
+    }
+    final to = resolve(t, _s('relative'));
+    return _tie == null || to == null ? null : tieProblem(_tie!, creates ? null : resolve(t, owner), to, other: resolve(t, _s('other_parent')), bond: _bond);
+  }
+
+  /// Des fiches de l'arbre qui pourraient être cette nouvelle personne.
+  List<Person> lookalikes(FamilyTree t) {
+    if (!creates || _s('given') == null || _s('surname') == null) return const [];
+    int? year(String k) => _s(k) == null ? null : GedDate.fromInput(_s(k)!)?.year;
+    final first = fold(_s('given')!).split(' ').first, last = fold(_s('surname')!), born = year('birth_date'), died = year('death_date');
+    bool near(int? a, int? b) => a == null || b == null || (a - b).abs() <= 3;
+    return [
+      for (final p in t.persons.values)
+        if (fold(p.surname) == last && fold(p.given).split(' ').contains(first) && near(born, p.birthYear) && near(died, p.deathDate?.year)) p
+    ];
+  }
+
+  Rec? rec(FamilyTree t) => t.persons[owner] ?? t.families[owner] ?? (isRef(owner) ? resolve(t, owner) : null);
   Person? person(FamilyTree t) => switch (rec(t)) { Person p => p, Family f => f.partners.firstOrNull ?? f.children.firstOrNull, _ => null };
-  String subject(FamilyTree t) => switch (rec(t)) { Person p => p.name, Family f => f.partners.map((p) => p.name).join(tr(' et ', ' and ')), _ => tr('Fiche supprimée', 'Deleted record') };
+  String subject(FamilyTree t) => creates ? newName : isRef(owner) ? _nameOf(t, owner) : switch (rec(t)) { Person p => p.name, Family f => f.partners.map((p) => p.name).join(tr(' et ', ' and ')), _ => tr('Fiche supprimée', 'Deleted record') };
 
   Event? _target(FamilyTree t) {
     final r = rec(t), tag = _s('tag');
@@ -60,6 +137,7 @@ class Proposal {
 
   /// Pourquoi elle ne peut plus s'appliquer, sinon null.
   String? problem(FamilyTree t) {
+    if (creates || kind == 'link') return _tieProblem(t);
     if (rec(t) == null) return tr('Cette fiche n’existe plus.', 'This record no longer exists.');
     final e = _s('fact') == null ? null : _target(t);
     if (kind == 'progress' ? _research(t) == null : _s('fact') != null && (e == null || flatNode(e.node) != _s('was'))) {
@@ -69,6 +147,8 @@ class Proposal {
   }
 
   String title(FamilyTree t) {
+    if (creates) return tr('Nouvelle personne', 'New person');
+    if (kind == 'link') return tr('Nouveau lien', 'New link');
     if (kind != 'fact') return kind == 'research' ? tr('Recherche à noter', 'Search to note') : tr('Avancée d’une recherche', 'Progress on a search');
     final e = _target(t), tag = _s('tag')!;
     final name = _s('title') ?? e?.label ?? eventLabel(tag);
@@ -77,6 +157,21 @@ class Proposal {
 
   /// Ce qui change : intitulé, valeur actuelle, valeur proposée.
   List<(String, String?, String)> lines(FamilyTree t) {
+    if (creates || kind == 'link') {
+      String when(String k) => [_s('${k}_date') == null ? null : GedDate.fromInput(_s('${k}_date')!)?.label ?? _s('${k}_date'), _s('${k}_place')].nonNulls.join(', ');
+      final sex = creates ? _s('sex') ?? 'U' : resolve(t, owner)?.sex ?? _peer(owner)?._s('sex') ?? 'U';
+      return [
+        if (_tie != null) (tr('Lien', 'Link'), null, '${tieLabel(_tie!, sex, _bond)} ${_nameOf(t, _s('relative'))}'),
+        if (_s('other_parent') != null)
+          (tr('Autre parent', 'Other parent'), null, _s('other_parent') == 'unknown' ? tr('inconnu', 'unknown') : _nameOf(t, _s('other_parent'))),
+        if (when('marriage').isNotEmpty) (tr('Mariage', 'Marriage'), null, when('marriage')),
+        if (creates && sex != 'U') (tr('Sexe', 'Sex'), null, sex == 'M' ? tr('Homme', 'Male') : tr('Femme', 'Female')),
+        if (when('birth').isNotEmpty) (tr('Naissance', 'Birth'), null, when('birth')),
+        if (when('death').isNotEmpty) (tr('Décès', 'Death'), null, when('death')),
+        if (_s('occupation') != null) (tr('Profession', 'Occupation'), null, _s('occupation')!),
+        if (_s('note') != null) (tr('Note', 'Note'), null, _s('note')!),
+      ];
+    }
     final e = kind == 'fact' ? _target(t) : null, r = kind == 'progress' ? _research(t) : null;
     final date = _s('date') == null ? null : GedDate.fromInput(_s('date')!)?.label ?? _s('date')!;
     final state = ResearchState.values.where((s) => s.name == _s('state')).firstOrNull;
@@ -93,7 +188,12 @@ class Proposal {
     ].where((l) => l.$2 != l.$3).toList();
   }
 
+  /// La source créée pendant cette modification, citée ensuite plusieurs fois.
+  String? _cited;
+
   void apply(TreeEdit e, FamilyTree t) {
+    _cited = null;
+    if (creates || kind == 'link') return _join(e, t);
     final to = e.rec(owner);
     final date = _s('date') == null ? null : GedDate.fromInput(_s('date')!)?.gedcom;
     if (kind != 'fact') {
@@ -117,11 +217,42 @@ class Proposal {
     if (n.children.isNotEmpty && n.value == 'Y') n.value = '';
   }
 
+  void _join(TreeEdit e, FamilyTree t) {
+    void fact(GedNode r, String tag, String k) {
+      final d = _s('${k}_date') == null ? null : GedDate.fromInput(_s('${k}_date')!)?.gedcom;
+      if (d == null && _s('${k}_place') == null) return;
+      final n = r.child(tag) ?? r.add(tag);
+      if (n.value == 'Y') n.value = '';
+      if (d != null && n.text('DATE') == null) n.setText('DATE', d);
+      if (_s('${k}_place') != null && n.text('PLAC') == null) n.setText('PLAC', _s('${k}_place'));
+      _cite(e, t, n);
+    }
+
+    final String id;
+    if (creates) {
+      id = made = e.person(given: _s('given') ?? '', surname: _s('surname') ?? '', sex: _s('sex') ?? 'U');
+      fact(e.rec(id), 'BIRT', 'birth');
+      fact(e.rec(id), 'DEAT', 'death');
+      if (_s('occupation') != null) e.rec(id).add('OCCU', _s('occupation')!);
+      if (_s('note') != null) e.rec(id).add('NOTE', _s('note')!);
+      _cite(e, t, e.rec(id));
+    } else {
+      id = resolve(t, owner)!.id;
+    }
+    final tie = _tie;
+    if (tie == null) return;
+    final to = resolve(t, _s('relative'))!.id;
+    final fam = tieTogether(e, tie, id, to, other: resolve(t, _s('other_parent'))?.id, bond: _bond);
+    if (tie == Tie.partner) fact(e.rec(fam), 'MARR', 'marriage');
+    // La source du lien va au couple, ou à l'enfant dont elle nomme les parents.
+    if (!creates) _cite(e, t, e.rec(tie == Tie.partner ? fam : tie == Tie.parent ? to : id));
+  }
+
   void _cite(TreeEdit e, FamilyTree t, GedNode n) {
     String? v(String k) => (source![k] as String?)?.nonEmpty;
-    var id = t.sources.values.where((s) => fold(s.title) == fold(v('title')!)).firstOrNull?.id;
+    var id = _cited ?? t.sources.values.where((s) => fold(s.title) == fold(v('title')!)).firstOrNull?.id;
     if (id == null) {
-      id = e.create('SOUR');
+      id = _cited = e.create('SOUR');
       e.rec(id).add('TITL', v('title')!);
       e.keptAt(id, v('repository') ?? '', v('call_number') ?? '');
     }

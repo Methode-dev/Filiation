@@ -156,7 +156,7 @@ class Assistant extends ChangeNotifier {
     } finally {
       final id = '${args['person_id'] ?? args['family_id'] ?? ''}'.replaceAll('@', '');
       final Rec? r = st.isOpen ? st.tree.persons[id] ?? st.tree.families[id] : null;
-      final about = switch (r) { Person x => x.name, Family f => f.partners.map((x) => x.name).join(', '), _ => '${args['query'] ?? args['surname'] ?? ''}' };
+      final about = switch (r) { Person x => x.name, Family f => f.partners.map((x) => x.name).join(', '), _ => '${args['query'] ?? [args['given'], args['surname']].nonNulls.join(' ')}' };
       visits.insert(0, (at: DateTime.now(), client: client, tool: '${toolList.firstWhere((t) => t['name'] == name)['title']}', about: about, refused: refused));
       if (visits.length > 60) visits.removeLast();
       notifyListeners();
@@ -183,6 +183,9 @@ class Assistant extends ChangeNotifier {
       _all.clear();
       final l = _path == null ? null : (st.prefs.data['propositions'] as Map?)?[_path];
       if (l is List) _all.addAll(l.map(Proposal.fromJson).nonNulls);
+      for (final x in _all) {
+        x.peers = _all;
+      }
     }
     return _all;
   }
@@ -192,7 +195,8 @@ class Assistant extends ChangeNotifier {
   void _keep() {
     // Les anciennes réponses servent à l'assistant, mais pas indéfiniment.
     final done = [for (final x in _all) if (x.verdict != Verdict.pending) x];
-    if (done.length > 100) _all.removeWhere(done.take(done.length - 100).contains);
+    final used = {for (final x in waiting) ...x.refs};
+    if (done.length > 100) _all.removeWhere([for (final x in done.take(done.length - 100)) if (!used.contains(x.id)) x].contains);
     if (_path != null) st.prefs.set('propositions', {...?(st.prefs.data['propositions'] as Map?)?.cast<String, dynamic>(), _path!: [for (final x in _all) x.toJson()]});
     notifyListeners();
     st.touch();
@@ -203,7 +207,7 @@ class Assistant extends ChangeNotifier {
     final same = waiting.where((x) => x.kind == kind && x.owner == owner && jsonEncode(x.data) == jsonEncode(data)).firstOrNull;
     if (same != null) return same;
     final n = proposals.fold(0, (m, x) => max(m, int.tryParse(x.id.substring(1)) ?? 0)) + 1;
-    final x = Proposal(id: 'P$n', kind: kind, owner: owner, data: data, reason: reason, client: client, at: DateTime.now());
+    final x = Proposal(id: 'P$n', kind: kind, owner: owner, data: data, reason: reason, client: client, at: DateTime.now())..peers = _all;
     _all.add(x);
     _keep();
     return x;
@@ -215,6 +219,14 @@ class Assistant extends ChangeNotifier {
     st.edit('${x.title(before)}, ${x.subject(before)}', (e) => x.apply(e, before));
     x.verdict = Verdict.accepted;
     _keep();
+  }
+
+  /// Une proposition et celles dont elle dépend, dans l'ordre.
+  void acceptWith(Proposal x) {
+    for (final y in [...x.waitsFor, x]) {
+      accept(y);
+      if (y.verdict != Verdict.accepted) return;
+    }
   }
 
   void refuse(Iterable<Proposal> l) {
@@ -244,7 +256,7 @@ class Assistant extends ChangeNotifier {
     final js = utf8.encode(bridgeScript(_file.path, tools: toolList, instructions: instructions));
     final manifest = utf8.encode(const JsonEncoder.withIndent('  ').convert({
       'manifest_version': '0.3', 'name': 'filiation', 'display_name': 'Filiation', 'version': appVersion, //
-      'description': 'Read the family tree open in Filiation, and propose research and facts for you to review.',
+      'description': 'Read the family tree open in Filiation, and propose people, links, facts and research for you to review.',
       'author': {'name': 'Filiation', 'url': 'https://github.com/Methode-dev/Filiation'},
       'license': 'MIT',
       'server': {

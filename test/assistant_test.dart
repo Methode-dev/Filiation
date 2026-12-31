@@ -7,7 +7,9 @@ import 'package:filiation/assistant/proposal.dart';
 import 'package:filiation/assistant/tools.dart';
 import 'package:filiation/gedcom/node.dart';
 import 'package:filiation/i18n.dart';
+import 'package:filiation/model/bond.dart';
 import 'package:filiation/model/research.dart';
+import 'package:filiation/model/tree.dart';
 import 'package:filiation/ui/state.dart';
 import 'package:flutter_test/flutter_test.dart';
 
@@ -31,12 +33,12 @@ void main() {
     dir.deleteSync(recursive: true);
   });
 
-  Map<String, dynamic> link() => (jsonDecode(File('${dir.path}/connexion-ia.json').readAsStringSync()) as Map).cast();
+  Map<String, dynamic> door() => (jsonDecode(File('${dir.path}/connexion-ia.json').readAsStringSync()) as Map).cast();
   Future<(int, dynamic)> post(Object body, {Map<String, String> headers = const {}, String method = 'POST', String path = '/mcp', String? token}) async {
     final http = HttpClient();
     try {
-      final q = await http.open(method, '127.0.0.1', link()['port'] as int, path);
-      q.headers.set('Authorization', 'Bearer ${token ?? link()['token']}');
+      final q = await http.open(method, '127.0.0.1', door()['port'] as int, path);
+      q.headers.set('Authorization', 'Bearer ${token ?? door()['token']}');
       q.headers.contentType = ContentType.json;
       headers.forEach(q.headers.set);
       if (method == 'POST') q.write(body is String ? body : jsonEncode(body));
@@ -70,9 +72,9 @@ void main() {
     final big = await post('"${'x' * 1100000}"').then((r) => r.$1, onError: (Object _) => 413);
     expect(big, 413);
     expect((await post(msg('ping'))).$1, 200);
-    final port = link()['port'], old = link()['token'] as String;
+    final port = door()['port'], old = door()['token'] as String;
     await a().renewKey();
-    expect(link()['port'], port);
+    expect(door()['port'], port);
     expect((await post(msg('ping'), token: old)).$1, 401);
     await a().setEnabled(false);
     await expectLater(post(msg('ping')), throwsA(isA<SocketException>()));
@@ -248,6 +250,137 @@ void main() {
     expect(st.tree.persons[p.id]!.events.where((e) => e.tag == 'OCCU').last.detail, 'I1');
   });
 
+  const deed = {'title': 'Registre d’essai', 'page': 'vue 3'};
+  Future<dynamic> person(Map<String, dynamic> m) => ask('propose_person', {'source': deed, 'reason': 'r', ...m});
+  Future<dynamic> link(Map<String, dynamic> m) => ask('propose_link', {'source': deed, 'reason': 'r', ...m});
+
+  test('une famille entière se propose sans attendre, puis s’accepte', () async {
+    await a().setEnabled(true);
+    final top = st.tree.persons.values.firstWhere((p) => !p.maybeLiving && p.parents.isEmpty && p.birthYear != null && p.isMale), id = top.id;
+    final before = writeGedcom(st.tree.roots), n = st.tree.persons.length;
+    final f = await person({'given': 'Anselme', 'surname': top.surname, 'sex': 'M', 'birth_date': 'about ${top.birthYear! - 30}', 'birth_place': 'Cluny, 71', 'occupation': 'Meunier', 'relation': 'parent', 'relative_id': id});
+    final pf = f['proposal_id'] as String;
+    final m = await person({'given': 'Ursule', 'surname': 'Pommerol', 'sex': 'F', 'relation': 'partner', 'relative_id': pf, 'marriage_date': 'before ${top.birthYear}'});
+    final pm = m['proposal_id'] as String;
+    await link({'person_id': pm, 'relation': 'parent', 'relative_id': id});
+    await person({'given': 'Barnabé', 'surname': top.surname, 'sex': 'M', 'relation': 'child', 'relative_id': pf, 'other_parent_id': pm});
+    expect(writeGedcom(st.tree.roots), before, reason: 'proposer ne change rien');
+    expect(a().waiting.length, 4);
+    final [x1, x2, x3, x4] = a().waiting;
+    expect(x1.lines(st.tree).map((l) => l.$3), contains('Père de ${top.name}'));
+    expect(x1.problem(st.tree), isNull);
+    expect(x2.problem(st.tree), contains('Acceptez d’abord'));
+    a().accept(x2);
+    expect(x2.verdict, Verdict.pending, reason: 'pas avant le père');
+    expect(x4.waitsFor.map((x) => x.id), [pf, pm]);
+    a().acceptWith(x4);
+    expect([x1, x2, x4].map((x) => x.verdict).toSet(), {Verdict.accepted});
+    a().accept(x3);
+    final son = st.tree.persons[id]!;
+    expect((son.father!.name, son.mother!.name), ('Anselme ${top.surname}', 'Ursule Pommerol'));
+    expect(son.siblings.map((p) => p.firstName), ['Barnabé']);
+    expect(son.father!.families.length, 1, reason: 'le couple ne se dédouble pas');
+    expect(son.father!.families.single.marriage!.date!.gedcom, 'BEF ${top.birthYear}');
+    expect(son.father!.birth!.citations.length, 1);
+    expect(st.tree.persons.length, n + 3);
+    expect(st.tree.sources.values.where((s) => s.title == deed['title']).length, 1);
+    final done = await ask('list_proposals', {'state': 'accepted'});
+    expect(done['proposals'].map((p) => p['person_id']), contains(son.father!.id));
+    for (var i = 0; i < 4; i++) {
+      st.undo();
+    }
+    expect(writeGedcom(st.tree.roots), before);
+  });
+
+  test('un lien proposé n’affirme rien d’autre', () async {
+    await a().setEnabled(true);
+    // Un père seul avec deux enfants : la mère de l'un n'est pas celle de l'autre.
+    late String dad, one, two, wife;
+    st.edit('x', (e) {
+      dad = e.person(given: 'Paul', surname: 'Essai', sex: 'M');
+      one = e.person(given: 'Un', surname: 'Essai');
+      two = e.person(given: 'Deux', surname: 'Essai');
+      wife = e.person(given: 'Rose', surname: 'Autre', sex: 'F');
+      for (final p in [dad, one, two, wife]) {
+        e.dead(p);
+      }
+      e.family(partners: [dad], children: [one, two]);
+    });
+    Person p(String id) => st.tree.persons[id]!;
+    await link({'person_id': wife, 'relation': 'partner', 'relative_id': dad, 'marriage_date': '1850'});
+    a().accept(a().waiting.single);
+    expect(p(dad).partners, [p(wife)]);
+    expect((p(one).mother, p(two).mother), (null, null));
+    await link({'person_id': wife, 'relation': 'parent', 'relative_id': one});
+    a().accept(a().waiting.single);
+    expect((p(one).mother, p(one).father, p(two).mother, p(two).father), (p(wife), p(dad), null, p(dad)));
+    expect(p(one).citations.length, 1);
+    expect(p(dad).families.length, 2);
+
+    // Refus immédiats.
+    expect(await link({'person_id': wife, 'relation': 'parent', 'relative_id': one}), contains('existe déjà'));
+    expect(await link({'person_id': wife, 'relation': 'partner', 'relative_id': dad}), contains('existe déjà'));
+    expect(await link({'person_id': one, 'relation': 'parent', 'relative_id': dad, 'other_parent_id': 'unknown'}), contains('propre ancêtre'));
+    expect(await link({'person_id': one, 'relation': 'sibling', 'relative_id': one}), contains('themselves'));
+    expect(await person({'given': 'Trop', 'surname': 'Tard', 'relation': 'parent', 'relative_id': one}), contains('deux parents'));
+    expect(await person({'given': 'Trois', 'surname': 'Essai', 'relation': 'child', 'relative_id': dad}), contains('other_parent_id'));
+    expect(await person({'given': 'Trois', 'surname': 'Essai', 'relation': 'child', 'relative_id': st.root.id}), contains('may be living'));
+    expect(await person({'given': 'Trois', 'surname': 'Essai', 'relation': 'child'}), contains('together'));
+    expect(await person({'given': 'Trois', 'surname': 'Essai', 'birth_date': 'jadis'}), contains('birth_date'));
+    expect(await link({'person_id': 'P99', 'relation': 'child', 'relative_id': dad}), contains('P99'));
+    expect(a().waiting, isEmpty);
+
+    // Une adoption garde les parents de naissance.
+    await person({'given': 'Tuteur', 'surname': 'Bon', 'sex': 'M', 'relation': 'parent', 'relative_id': one, 'nature': 'adopted'});
+    a().accept(a().waiting.single);
+    final t = p(one).parents.firstWhere((x) => x.firstName == 'Tuteur');
+    expect((p(one).bondWith(t), p(one).bondWith(p(dad)), p(one).parents.length), (Bond.adopted, Bond.birth, 3));
+    await person({'given': 'Quatre', 'surname': 'Essai', 'relation': 'child', 'relative_id': dad, 'other_parent_id': 'unknown'});
+    a().accept(a().waiting.single);
+    final four = st.tree.persons.values.firstWhere((x) => x.firstName == 'Quatre');
+    expect((four.father, four.mother), (p(dad), null));
+    await person({'given': 'Cinq', 'surname': 'Essai', 'relation': 'sibling', 'relative_id': one});
+    a().accept(a().waiting.single);
+    expect(st.tree.persons.values.firstWhere((x) => x.firstName == 'Cinq').parents.toSet(), {p(dad), p(wife)});
+  });
+
+  test('doublons, refus en chaîne et annulation', () async {
+    await a().setEnabled(true);
+    final p = st.tree.persons.values.firstWhere((p) => !p.maybeLiving && p.birthYear != null && p.parents.isEmpty);
+    final same = {'given': p.firstName, 'surname': p.surname, 'birth_date': '${p.birthYear}'};
+    expect(await person(same), allOf(contains(p.id), contains('distinct_from')));
+    final like = RegExp(r'"(I\d+)"').allMatches(await person(same) as String).map((m) => m[1]!).toList();
+    expect((await person({...same, 'distinct_from': like}))['state'], 'pending');
+    expect(a().waiting.single.lookalikes(st.tree).map((x) => x.id), contains(p.id), reason: 'l’utilisateur le voit aussi');
+    a().refuse(a().waiting);
+
+    // Un vivant masqué ne doit pas se deviner par un refus.
+    final alive = st.tree.persons.values.firstWhere((x) => x.maybeLiving && x.birthYear != null && Tools(a()).run('search_people', {'query': '${x.firstName} ${x.surname}'}, '') is Map);
+    expect((await person({'given': alive.firstName, 'surname': alive.surname, 'birth_date': '${alive.birthYear}'})).toString(), isNot(contains(alive.id)));
+    a().refuse(a().waiting);
+
+    final f = (await person({'given': 'Anselme', 'surname': 'Zut', 'relation': 'parent', 'relative_id': p.id}))['proposal_id'];
+    expect(await person({'given': 'Anselme', 'surname': 'Zut', 'relation': 'parent', 'relative_id': p.id, 'sex': 'M'}), contains('already proposed as $f'));
+    await person({'given': 'Ode', 'surname': 'Zut', 'relation': 'parent', 'relative_id': f});
+    final [x, y] = a().waiting;
+    a().accept(x);
+    expect(y.problem(st.tree), isNull);
+    st.undo();
+    expect(y.problem(st.tree), isNotNull);
+    // Le numéro libéré est repris par quelqu'un d'autre : aucun lien avec lui.
+    st.edit('x', (e) => e.person(given: 'Intrus', surname: 'Autre'));
+    expect(st.tree.persons[x.made]?.firstName, 'Intrus');
+    expect(y.problem(st.tree), isNotNull);
+    a().refuse([y]);
+    final z = (await person({'given': 'Luc', 'surname': 'Zut'}))['proposal_id'];
+    await person({'given': 'Eve', 'surname': 'Zut', 'relation': 'partner', 'relative_id': z});
+    a().refuse([a().waiting.first]);
+    expect(a().waiting.single.problem(st.tree), contains('refusé'));
+    a().acceptWith(a().waiting.single);
+    expect(a().waiting.length, 1);
+    expect(await person({'given': 'Bis', 'surname': 'Zut', 'relation': 'sibling', 'relative_id': z}), contains('refused'));
+  });
+
   test('les propositions survivent à la fermeture', () async {
     final p = st.tree.persons.values.firstWhere((p) => !p.maybeLiving);
     a().propose('research', p.id, {'question': 'Q', 'state': 'todo'}, 'r', 'c');
@@ -265,7 +398,7 @@ void main() {
     final manifest = jsonDecode(utf8.decode(zip.findFile('manifest.json')!.content as List<int>));
     expect(manifest['server']['entry_point'], 'server/index.js');
     final js = utf8.decode(zip.findFile('server/index.js')!.content as List<int>);
-    expect(js.contains(link()['token'] as String), isFalse, reason: 'l’extension ne porte pas la clé');
+    expect(js.contains(door()['token'] as String), isFalse, reason: 'l’extension ne porte pas la clé');
     final f = File('${dir.path}/index.js')..writeAsStringSync(js);
     if (Process.runSync('which', ['node']).exitCode != 0) return;
     final node = await Process.start('node', [f.path]);

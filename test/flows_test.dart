@@ -632,6 +632,27 @@ void main() {
     await t.pumpWidget(const SizedBox());
   });
 
+  testWidgets('assistant : une famille proposée se relit et s’accepte ensemble', (t) async {
+    final st = await screens.start(t, const Size(1280, 900));
+    final p = st.tree.persons.values.firstWhere((p) => p.isDead && p.parents.isEmpty && p.birthYear != null);
+    const src = {'title': 'Mariages de Cluny', 'page': 'vue 48', 'reliability': 3};
+    final f = st.assistant.propose('person', p.id, {'given': 'Anselme', 'surname': p.surname, 'sex': 'M', 'birth_date': 'about ${p.birthYear! - 28}', 'birth_place': 'Cluny, 71', 'occupation': 'Meunier', 'relation': 'parent', 'relative': p.id, 'source': src}, 'L’acte de mariage nomme le père.', 'Claude');
+    st.assistant.propose('person', f.id, {'given': 'Ursule', 'surname': 'Pommerol', 'sex': 'F', 'relation': 'partner', 'relative': f.id, 'marriage_date': 'before ${p.birthYear}', 'source': src}, 'Citée comme épouse.', 'Claude');
+    await screens.settle(t);
+    await t.tap(find.text('Relire'));
+    await screens.settle(t);
+    await screens.shoot(t, 'assistant-famille');
+    await t.ensureVisible(find.text('Accepter les 2 ensemble'));
+    await screens.settle(t);
+    await screens.shoot(t, 'assistant-famille-bas');
+    await t.tap(find.text('Accepter les 2 ensemble'));
+    await screens.settle(t);
+    final father = st.tree.persons[p.id]!.parents.single;
+    expect((father.firstName, father.partners.single.name), ('Anselme', 'Ursule Pommerol'));
+    expect(find.textContaining('Tout est relu'), findsOneWidget);
+    await t.pumpWidget(const SizedBox());
+  });
+
   testWidgets('filiation : adopter, choisir la lignée, annuler', (t) async {
     final st = await screens.start(t, const Size(1280, 1000));
     final before = writeGedcom(st.tree.roots), id = st.root.id, father = st.root.father!.id;

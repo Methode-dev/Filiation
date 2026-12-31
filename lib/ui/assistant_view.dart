@@ -69,8 +69,8 @@ class _SettingsState extends State<_Settings> {
                   width: 600,
                   child: SingleChildScrollView(
                       child: Column(mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.start, children: [
-                    Text(tr('Un assistant comme Claude peut consulter l’arbre ouvert dans Filiation et vous proposer des recherches, des dates ou des sources. Il ne modifie rien : vous relisez chaque proposition.',
-                        'An assistant such as Claude can read the tree open in Filiation and propose searches, dates or sources. It changes nothing: you review every proposal.')),
+                    Text(tr('Un assistant comme Claude peut consulter l’arbre ouvert dans Filiation et vous proposer des personnes, des liens, des dates ou des recherches. Il ne modifie rien : vous relisez chaque proposition.',
+                        'An assistant such as Claude can read the tree open in Filiation and propose people, links, dates or searches. It changes nothing: you review every proposal.')),
                     const SizedBox(height: 10),
                     _switch(
                         tr('Autoriser la connexion', 'Allow the connection'),
@@ -144,7 +144,7 @@ class _Review extends StatelessWidget {
       ]));
 
   Widget _card(BuildContext context, Proposal x) {
-    final t = st.tree, s = x.source, stop = x.problem(t), who = x.person(t);
+    final t = st.tree, s = x.source, stop = x.problem(t), who = x.person(t), before = x.waitsFor, like = x.lookalikes(t);
     String? v(String k) => (s?[k] as String?)?.nonEmpty;
     final q = s?['reliability'] as int?;
     return Container(
@@ -152,7 +152,7 @@ class _Review extends StatelessWidget {
         padding: const EdgeInsets.all(14),
         decoration: BoxDecoration(color: C.lift, borderRadius: BorderRadius.circular(6)),
         child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-          Text([x.subject(t), if (who != null && x.rec(t) is Person) who.span].where((l) => l.isNotEmpty).join('  '), style: h3),
+          Text([x.subject(t), if (who != null && !x.creates && x.rec(t) is Person) who.span].where((l) => l.isNotEmpty).join('  '), style: h3),
           Text(x.title(t), style: TextStyle(color: C.redSoft, fontWeight: FontWeight.w600, height: 1.5)),
           for (final (l, b, n) in x.lines(t)) _line(l, b, n),
           if (s != null) ...[
@@ -162,16 +162,25 @@ class _Review extends StatelessWidget {
             if (v('transcription') != null)
               Padding(padding: const EdgeInsets.only(left: 118, top: 5), child: SelectableText('« ${v('transcription')} »', minLines: 1, maxLines: 8, style: small.copyWith(fontStyle: FontStyle.italic))),
           ],
+          if (like.isNotEmpty)
+            _line(tr('À vérifier', 'To check'), null,
+                tr('Déjà dans l’arbre sous un nom proche : ${[for (final p in like.take(5)) '${p.name} ${p.span}'.trim()].join(' ; ')}', 'Already in the tree under a similar name: ${[for (final p in like.take(5)) '${p.name} ${p.span}'.trim()].join('; ')}')),
           const SizedBox(height: 10),
           Text('${x.client.isEmpty ? tr('L’assistant', 'The assistant') : x.client}${tr(' : ', ': ')}${x.reason}', style: small),
           if (stop != null) Padding(padding: const EdgeInsets.only(top: 8), child: Text(stop, style: small.copyWith(color: C.redSoft))),
           const SizedBox(height: 10),
           Wrap(spacing: 7, runSpacing: 7, children: [
             Btn(icon: Icons.check, label: tr('Accepter', 'Accept'), onTap: stop != null ? null : () => st.assistant.accept(x)),
+            if (before.isNotEmpty)
+              Btn(
+                  icon: Icons.done_all,
+                  label: tr('Accepter les ${before.length + 1} ensemble', 'Accept all ${before.length + 1} together'),
+                  tip: [for (final y in before) y.newName, x.subject(t)].join(', '),
+                  onTap: () => st.assistant.acceptWith(x)),
             Btn(icon: Icons.close, label: tr('Refuser', 'Refuse'), onTap: () => st.assistant.refuse([x])),
             if (who != null)
               Btn(
-                  label: tr('Voir la fiche', 'See the card'),
+                  label: x.creates ? tr('Voir ${who.firstName}', 'See ${who.firstName}') : tr('Voir la fiche', 'See the card'),
                   onTap: () {
                     Navigator.pop(context);
                     st.select(who);
