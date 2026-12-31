@@ -98,12 +98,13 @@ class Assistant extends ChangeNotifier {
     }
   }
 
-  /// Le fichier porte la clé : lisible par ce compte seulement.
+  /// Le fichier porte la clé : lisible par ce compte seulement. Il porte aussi
+  /// la liste des outils, pour l'extension quand Filiation est fermé.
   Future<void> _write(String token, int port) async {
     await _dir!.create(recursive: true);
     if (!_file.existsSync()) _file.createSync();
     if (!Platform.isWindows) await Process.run('chmod', ['600', _file.path]);
-    await _file.writeAsString(jsonEncode({'url': 'http://127.0.0.1:$port/mcp', 'port': port, 'token': token}), flush: true);
+    await _file.writeAsString(jsonEncode({'url': 'http://127.0.0.1:$port/mcp', 'port': port, 'token': token, 'tools': toolList, 'instructions': instructions}), flush: true);
   }
 
   /// À appeler au démarrage ; ne fait rien si la connexion n'est pas activée.

@@ -527,7 +527,7 @@ class Tools {
     final image = _picture(args['image_path'] as String?) ?? a.readBy(client);
     return {
       ..._queue('record', '', d.toJson(), args, client, image: image),
-      'image': image != null ? 'The user will see it next to your reading.' : 'None. The user has nothing to compare with: if the image is a file on this computer, repeat this call with image_path. Otherwise ask the user to choose it in the review window.'
+      'image': image != null ? 'The user will see it next to your reading.' : 'None. The user has nothing to compare with: if the image is a file on this computer, repeat this call with image_path, even if the tool description you were given does not mention it. Otherwise ask the user to choose it in the review window.'
     };
   }
 

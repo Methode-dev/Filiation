@@ -3,6 +3,7 @@ import 'dart:io';
 import 'dart:typed_data';
 
 import 'package:archive/archive.dart';
+import 'package:filiation/assistant/bridge.dart';
 import 'package:filiation/assistant/assistant.dart';
 import 'package:filiation/assistant/proposal.dart';
 import 'package:filiation/assistant/server.dart';
@@ -439,6 +440,35 @@ void main() {
     final other = await File(st.path!).copy('${dir.path}/autre.ged');
     await next.open(other.path);
     expect(next.assistant.waiting, isEmpty, reason: 'un autre arbre a les siennes');
+  });
+
+  test('une vieille extension donne les outils du dernier Filiation ouvert', () async {
+    if (Process.runSync('which', ['node']).exitCode != 0) return;
+    await a().setEnabled(true);
+    final file = RegExp(r'const FILE = (".*?");');
+    final js = utf8.decode(ZipDecoder().decodeBytes(a().extension()).findFile('server/index.js')!.content as List<int>);
+    final connection = jsonDecode(file.firstMatch(js)![1]!) as String;
+    final old = bridgeScript(connection, tools: [{'name': 'ancien'}], instructions: 'vieux');
+    final f = File('${dir.path}/index.js')..writeAsStringSync(old);
+    await a().setEnabled(false);
+    Future<List<dynamic>> ask() async {
+      final node = await Process.start('node', [f.path]);
+      final lines = node.stdout.transform(utf8.decoder).transform(const LineSplitter()).take(2).toList();
+      node.stdin
+        ..writeln(jsonEncode(msg('initialize', {'protocolVersion': '2025-11-25', 'capabilities': {}, 'clientInfo': {'name': 'pont'}})))
+        ..writeln(jsonEncode(msg('tools/list')));
+      final r = [for (final l in await lines.timeout(const Duration(seconds: 10))) jsonDecode(l)['result']];
+      node.kill();
+      await node.exitCode;
+      return r;
+    }
+
+    final r = await ask();
+    final list = r.firstWhere((x) => x['tools'] != null)['tools'] as List;
+    expect(r.firstWhere((x) => x['instructions'] != null)['instructions'], isNot('vieux'));
+    expect((list.firstWhere((t) => t['name'] == 'propose_record')['inputSchema']['properties'] as Map).keys, contains('image_path'));
+    File(connection).writeAsStringSync('{}');
+    expect(((await ask()).firstWhere((x) => x['tools'] != null)['tools'] as List).single['name'], 'ancien', reason: 'dernier recours');
   });
 
   test('l’extension Claude relaie, même quand Filiation est fermé', () async {

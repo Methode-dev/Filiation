@@ -53,6 +53,16 @@ function ask(message) {
   });
 }
 
+// La liste laissée par le dernier Filiation ouvert. L'extension, elle, garde la
+// liste du jour où elle a été installée : elle ne sert qu'en dernier recours.
+function latest() {
+  try {
+    const c = JSON.parse(fs.readFileSync(FILE, "utf8"));
+    if (Array.isArray(c.tools) && c.tools.length) return { tools: c.tools, instructions: String(c.instructions || INSTRUCTIONS) };
+  } catch (e) {}
+  return { tools: TOOLS, instructions: INSTRUCTIONS };
+}
+
 // Filiation fermé : l'assistant connaît quand même les outils, et sait quoi dire.
 function offline(m) {
   const p = m.params || {}, version = (p._meta || {})[NS + "protocolVersion"], modern = !!version || m.method === "server/discover";
@@ -61,10 +71,10 @@ function offline(m) {
   const fail = (code, message, data) => ({ jsonrpc: "2.0", id: m.id, error: Object.assign({ code, message }, data && { data }) });
   if (version && version !== MODERN) return fail(-32022, "Unsupported protocol version", { supported: [MODERN].concat(LEGACY), requested: version });
   switch (m.method) {
-    case "initialize": return wrap({ protocolVersion: LEGACY.includes(p.protocolVersion) ? p.protocolVersion : LEGACY[0], capabilities: { tools: {} }, serverInfo: INFO, instructions: INSTRUCTIONS });
-    case "server/discover": return wrap(Object.assign({ supportedVersions: [MODERN].concat(LEGACY), capabilities: { tools: {} }, instructions: INSTRUCTIONS }, cache));
+    case "initialize": return wrap({ protocolVersion: LEGACY.includes(p.protocolVersion) ? p.protocolVersion : LEGACY[0], capabilities: { tools: {} }, serverInfo: INFO, instructions: latest().instructions });
+    case "server/discover": return wrap(Object.assign({ supportedVersions: [MODERN].concat(LEGACY), capabilities: { tools: {} }, instructions: latest().instructions }, cache));
     case "ping": return wrap({});
-    case "tools/list": return wrap(Object.assign({ tools: TOOLS }, cache));
+    case "tools/list": return wrap(Object.assign({ tools: latest().tools }, cache));
     case "tools/call": return wrap({ content: [{ type: "text", text: CLOSED }], isError: true });
     default: return fail(-32601, "Unknown method: " + m.method);
   }
