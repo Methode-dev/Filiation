@@ -6,6 +6,9 @@ import 'i18n.dart';
 import 'update.dart';
 
 const news = <(String, List<(String, String)>)>[
+  ('0.8.1', [
+    ('La carte suit de nouveau la souris sans à-coups, en déplacement comme en zoom.', 'The map follows the mouse smoothly again, when moving and zooming.'),
+  ]),
   ('0.8.0', [
     ('La barre du haut est allégée : les sept dessins sont réunis sous « Arbre ».', 'The top bar is lighter: the seven drawings are now under “Tree”.'),
     ('Dans la Liste, cochez des personnes pour les compléter ou les exporter ensemble.', 'In the List, tick people to complete or export them together.'),
