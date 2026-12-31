@@ -1,0 +1,194 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Filiation, votre arbre généalogique sur votre ordinateur</title>
+<meta name="description" content="Filiation est un logiciel de généalogie gratuit et libre pour Windows, Mac et Linux. Il dessine votre arbre et le garde sur votre ordinateur.">
+<meta name="theme-color" content="#F1ECE0">
+<meta property="og:title" content="Filiation">
+<meta property="og:description" content="Votre arbre généalogique, dessiné sur votre ordinateur. Gratuit et libre.">
+<meta property="og:type" content="website">
+<meta property="og:locale" content="fr_FR">
+<meta property="og:url" content="https://methode-dev.github.io/Filiation/">
+<meta property="og:image" content="https://methode-dev.github.io/Filiation/images/partage.png">
+<link rel="canonical" href="https://methode-dev.github.io/Filiation/">
+<link rel="icon" href="images/logo.svg" type="image/svg+xml">
+<link rel="preload" href="polices/Bricolage-800.ttf" as="font" type="font/ttf" crossorigin>
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<a class="saut" href="#contenu">Aller au contenu</a>
+
+<header class="tete large">
+  <a class="marque" href="#contenu"><img src="images/logo.svg" alt="" width="40" height="40">Filiation</a>
+  <nav aria-label="Sections">
+    <a href="#debuter">Débuter</a>
+    <a href="#genealogistes">Généalogistes</a>
+    <a href="#questions">Questions</a>
+    <a class="fort" href="#installer">Installer</a>
+  </nav>
+</header>
+
+<main id="contenu">
+
+<section class="accueil large">
+  <h1>Votre arbre généalogique, dessiné sur votre ordinateur</h1>
+  <div class="accueil-suite">
+    <p>Filiation est un logiciel gratuit pour Windows, Mac et Linux. Vous y notez votre famille, il trace les liens et garde le tout chez vous, sans compte à créer.</p>
+    <p class="action"><a class="bouton" id="telecharger" href="#installer">Télécharger Filiation</a><a href="#installer" id="autres">Voir comment l’installer</a></p>
+  </div>
+</section>
+
+<section class="demo" aria-labelledby="demo-titre">
+  <div class="demo-arbre">
+    <h2 id="demo-titre">Cliquez sur quelqu’un, le fil rouge le relie à Camille</h2>
+    <div id="arbre"></div>
+    <noscript><img src="images/roue.jpg" width="1100" height="687" alt="Un arbre en forme de roue dans Filiation"></noscript>
+  </div>
+  <div class="fiche" id="fiche" aria-live="polite">
+    <p class="lien">L’arrière-grand-père de Camille</p>
+    <h3>Mathieu Lavergne</h3>
+    <p class="metier">Tonnelier</p>
+    <dl>
+      <div><dt><i>°</i>Naissance</dt><dd>26 janvier 1896, à Cluny</dd></div>
+      <div><dt><i>x</i>Mariage avec Berthe Tessier</dt><dd>26 novembre 1922, à Cluny</dd></div>
+      <div><dt><i>+</i>Décès</dt><dd>14 mars 1965, à Solutré-Pouilly</dd></div>
+    </dl>
+  </div>
+  <p class="demo-note">Cette famille est inventée. Vous la retrouverez dans Filiation avec « Voir un exemple ». Les signes °, x et + sont ceux que les généalogistes emploient depuis longtemps pour la naissance, le mariage et le décès.</p>
+</section>
+
+<section id="debuter" class="large debuter">
+  <h2>Par où commencer</h2>
+  <div class="deux">
+    <div>
+      <h3>Vous partez de zéro</h3>
+      <p>Choisissez « Commencer un arbre » et saisissez une première personne, vous par exemple. Le bouton « Ajouter un proche » de sa fiche sert ensuite pour les parents, les conjoints et les enfants.</p>
+      <p>Une date approximative suffit au départ, et vous pourrez la préciser quand vous aurez retrouvé l’acte. Il n’y a rien à enregistrer : Filiation le fait à mesure que vous tapez.</p>
+    </div>
+    <div>
+      <h3>Vous avez déjà un arbre ailleurs</h3>
+      <p>Geneanet, Heredis, Gramps et les autres logiciels de généalogie savent exporter un arbre dans un fichier GEDCOM, dont le nom finit par <code>.ged</code>. C’est leur format commun. Dans Filiation, choisissez « Ouvrir un fichier GEDCOM ».</p>
+      <p>Votre arbre reste dans ce format, vous pourrez donc le rouvrir dans votre ancien logiciel.</p>
+    </div>
+  </div>
+</section>
+
+<section class="large vue">
+  <figure>
+    <img src="images/roue.jpg" width="1100" height="687" loading="lazy" alt="Filiation avec le thème Lin : les ancêtres de Camille en cercles autour d’elle, une couleur par branche">
+    <figcaption>La vue « Roue ». Filiation parle français et anglais, l’image montre la version anglaise.</figcaption>
+  </figure>
+  <div>
+    <h2>Une famille se regarde de plusieurs façons</h2>
+    <p>Un clic ouvre la fiche d’une personne, un double clic la place au centre. Le bouton « Arbre » change le dessin : vous pouvez remonter vers les ancêtres, descendre vers les cousins d’aujourd’hui, ou tout poser sur une frise.</p>
+    <p>La carte situe chacun là où il a vécu. Tapez un métier dans la recherche, « pêcheur » par exemple, et vous verrez dans quels ports votre famille travaillait.</p>
+  </div>
+</section>
+
+<section class="large erreurs">
+  <div>
+    <h2>Les erreurs de saisie se repèrent toutes seules</h2>
+    <p>Personne ne recopie des centaines de dates sans se tromper. La vue « Anomalies » rassemble ce qui paraît faux, et vous décidez de ce qu’il faut corriger. Si une bizarrerie est vraie, vous la marquez comme vérifiée et elle ne revient plus.</p>
+  </div>
+  <ul class="anomalies" aria-label="Exemples d’anomalies dans la famille inventée">
+    <li><strong>Baptême avant la naissance</strong><span>Suzanne Thibault</span><small>° 27 septembre 1823, ~ 5 juillet 1822</small></li>
+    <li><strong>Mariage avant 15 ans</strong><span>Louise Vasseur</span><small>x à 13 ans</small></li>
+    <li><strong>Doublons possibles</strong><span>Adèle Augustine Roussel</span><small>deux fiches, nées à 1 an près</small></li>
+    <li><strong>Encore en vie à plus de 110 ans</strong><span>Claudine Thibault</span><small>° 1862, sans décès saisi</small></li>
+  </ul>
+</section>
+
+<section class="large mur">
+  <figure><img src="images/cadre.jpg" width="1249" height="933" loading="lazy" alt="Un arbre peint à l’encre de Chine dans un cadre noir, avec les noms des ancêtres le long des branches"></figure>
+  <div>
+    <h2>De quoi décorer un mur, ou occuper un repas de famille</h2>
+    <p>La vue « Cadre » peint vos ancêtres à l’encre et enregistre l’image, prête à imprimer.</p>
+    <p>Pour un arbre plus facile à lire, « Imprimer un arbre » prépare un grand tableau. Quand il dépasse la taille de votre imprimante, Filiation le découpe en feuilles à coller. Imprimez-les à 100 %, sans « ajuster à la page ».</p>
+    <p>Quinze rapports sont aussi prévus en PDF ou en Word, dont un livre de famille complet. Les personnes en vie peuvent y être masquées.</p>
+  </div>
+</section>
+
+<section class="donnees">
+  <div class="large">
+    <h2>Votre famille reste chez vous</h2>
+    <div class="texte">
+      <p>L’arbre est un fichier sur votre ordinateur. Filiation n’a pas de site où l’envoyer, et même la carte fonctionne sans connexion. Au démarrage, il demande seulement à GitHub, le site qui héberge le logiciel, s’il existe une nouvelle version. Cette vérification se désactive.</p>
+      <p>Deux options font sortir des données, et vous devez les activer vous-même. La première partage l’arbre entre vos ordinateurs par un service comme OneDrive ou Google Drive, qui en garde alors une copie. La seconde relie un assistant IA comme Claude : ce qu’il lit part chez l’entreprise qui le fournit. Les personnes peut-être en vie lui sont cachées par défaut, mais la note d’une autre fiche peut les mentionner. Il propose des ajouts et ne modifie jamais l’arbre sans votre accord.</p>
+      <p>Les liens de recherche d’une fiche, vers Geneanet ou Gallica par exemple, ouvrent votre navigateur avec le nom de la personne quand vous cliquez dessus.</p>
+    </div>
+  </div>
+</section>
+
+<section id="installer" class="large installer">
+  <h2>Installer Filiation</h2>
+  <p class="chapeau">Il faut un ordinateur, le logiciel n’existe pas pour téléphone ni tablette. Sur Windows et sur Mac, un avertissement s’affiche à la première ouverture. Microsoft et Apple vendent un certificat aux éditeurs de logiciels et Filiation ne l’a pas acheté, votre ordinateur vous prévient donc qu’il ne le connaît pas.</p>
+  <div class="onglets" role="tablist" aria-label="Votre ordinateur" hidden>
+    <button role="tab" id="o-windows" aria-controls="p-windows">Windows</button>
+    <button role="tab" id="o-mac" aria-controls="p-mac">Mac</button>
+    <button role="tab" id="o-linux" aria-controls="p-linux">Linux</button>
+  </div>
+  <div class="panneau" id="p-windows">
+    <h3>Sur Windows</h3>
+    <ol>
+      <li><a href="https://github.com/Methode-dev/Filiation/releases/latest/download/Filiation-windows.zip">Téléchargez Filiation pour Windows</a>.</li>
+      <li>Dans vos téléchargements, faites un clic droit sur le fichier, puis « Extraire tout ». Gardez ensemble tous les fichiers obtenus.</li>
+      <li>Ouvrez <code>filiation.exe</code>.</li>
+      <li>Quand l’avertissement s’affiche, cliquez sur « Informations complémentaires », puis sur « Exécuter quand même ».</li>
+    </ol>
+  </div>
+  <div class="panneau" id="p-mac">
+    <h3>Sur Mac</h3>
+    <ol>
+      <li><a href="https://github.com/Methode-dev/Filiation/releases/latest/download/Filiation-macos.zip">Téléchargez Filiation pour Mac</a>, puis double-cliquez sur le fichier pour le décompresser.</li>
+      <li>Glissez Filiation dans le dossier Applications et essayez de l’ouvrir. Le Mac refuse, c’est normal.</li>
+      <li>Allez dans Réglages Système, « Confidentialité et sécurité », et cliquez sur « Ouvrir quand même ».</li>
+    </ol>
+  </div>
+  <div class="panneau" id="p-linux">
+    <h3>Sur Linux</h3>
+    <ol>
+      <li><a href="https://github.com/Methode-dev/Filiation/releases/latest/download/Filiation-linux.tar.gz">Téléchargez Filiation pour Linux</a> et décompressez l’archive.</li>
+      <li>Lancez <code>filiation</code> depuis le dossier obtenu.</li>
+    </ol>
+  </div>
+  <p class="chapeau">Les fois suivantes, il s’ouvre normalement. Un bandeau vous prévient quand une nouvelle version est sortie, et elle s’installe depuis le logiciel.</p>
+</section>
+
+<section id="genealogistes" class="large genealogistes">
+  <h2>Pour les généalogistes</h2>
+  <p class="chapeau">Si vous fréquentez déjà les archives, voici ce que Filiation prévoit pour le travail de fond.</p>
+  <dl>
+    <div><dt>Sources et preuves</dt><dd>Chaque date peut citer sa source, avec l’image de l’acte, sa transcription, le dépôt et la cote. Vous indiquez s’il s’agit de l’original ou d’une copie. Le filtre « Source sans page ni image » donne ce qui reste à préciser.</dd></div>
+    <div><dt>Saisie d’un acte</dt><dd>Un mariage ou une naissance se saisit en une fois, l’image à côté du formulaire. Filiation reconnaît les personnes déjà présentes et montre ce qu’il va ajouter avant d’enregistrer.</dd></div>
+    <div><dt>Témoins et parrains</dt><dd>Ils se rattachent au baptême ou au mariage, qu’ils soient dans l’arbre ou simplement nommés. Leur fiche liste les actes où ils apparaissent.</dd></div>
+    <div><dt>Filiations particulières</dt><dd>Un enfant adopté garde ses deux couples de parents et vous choisissez la lignée que suit l’arbre. L’enfant naturel, le père inconnu et l’enfant trouvé se notent aussi. Les liens qui ne sont pas de naissance sont tracés en tirets.</dd></div>
+    <div><dt>Journal de recherches</dt><dd>Notez où vous avez cherché, y compris quand le registre n’a rien donné. Le journal se trie par dépôt, ce qui aide à préparer une visite.</dd></div>
+    <div><dt>Recherche et filtres</dt><dd>La recherche accepte un nom, un lieu, une année ou un numéro Sosa. Les conditions avancées se combinent avec « ou » et « sauf » : né à Cluny avant 1800, mais hors d’une lignée. Un filtre peut être enregistré.</dd></div>
+    <div><dt>Corrections en nombre</dt><dd>Quand une même commune est écrite de trois façons, Filiation signale les écritures proches et vous gardez la bonne. Une source ou une profession peut être donnée à plusieurs fiches à la fois. Tout s’annule en une étape.</dd></div>
+    <div><dt>Comparaison de GEDCOM</dt><dd>L’arbre d’un cousin se compare au vôtre. Filiation montre les nouveautés et les contradictions, et vous cochez ce que vous gardez.</dd></div>
+  </dl>
+</section>
+
+<section id="questions" class="large questions">
+  <h2>Questions</h2>
+  <div>
+    <details><summary>Est-ce vraiment gratuit ?</summary><p>Oui. Filiation est un logiciel libre, sous licence MIT : chacun peut l’utiliser, lire son code et le modifier.</p></details>
+    <details><summary>Que se passe-t-il si je fais une bêtise ?</summary><p>« Annuler » revient sur vos dernières modifications. Filiation garde aussi une copie de l’arbre au premier changement de chaque séance, dans un dossier voisin dont le nom finit par « sauvegardes ». Le menu « Revenir à une sauvegarde » montre ce que chaque copie changerait.</p></details>
+    <details><summary>Où vont mes photos ?</summary><p>Elles sont copiées dans un dossier à côté de votre arbre, dont le nom finit par « médias ». Si vous changez d’ordinateur, emportez l’arbre et ce dossier ensemble.</p></details>
+    <details><summary>Puis-je travailler sur deux ordinateurs ?</summary><p>Oui, avec « Plusieurs appareils » dans le menu. Il faut un service de stockage comme OneDrive, iCloud Drive, Google Drive ou Dropbox, et Filiation affiche les étapes pour le vôtre. Si les deux ordinateurs se contredisent sur une date, il garde les deux et vous demande de choisir.</p></details>
+    <details><summary>Les couleurs me fatiguent les yeux, puis-je les changer ?</summary><p>Six thèmes sont dans le menu, sous « Thème ». Lin est celui de cette page. Il y en a un sombre pour le soir et un autre à contraste élevé.</p></details>
+    <details><summary>Quelque chose ne marche pas, à qui le dire ?</summary><p>Vous pouvez <a href="https://github.com/Methode-dev/Filiation/issues">décrire le problème sur GitHub</a>, en français ou en anglais, avec un compte gratuit. La page est publique, n’y joignez donc pas votre arbre.</p></details>
+  </div>
+</section>
+
+</main>
+
+<footer class="large pied">
+  <p>Filiation est publié sous <a href="https://github.com/Methode-dev/Filiation/blob/main/LICENSE">licence MIT</a>. Le <a href="https://github.com/Methode-dev/Filiation">code source</a> et la <a href="https://github.com/Methode-dev/Filiation/blob/main/docs/DEVELOPMENT.md">documentation technique</a> sont sur GitHub.</p>
+  <p>Police Bricolage Grotesque, sous <a href="polices/OFL-Bricolage.txt">licence OFL</a>. Ce site ne dépose aucun cookie.</p>
+</footer>
+<script src="site.js"></script>
+</body>
+</html>
