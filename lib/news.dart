@@ -6,6 +6,11 @@ import 'i18n.dart';
 import 'update.dart';
 
 const news = <(String, List<(String, String)>)>[
+  ('0.9.6', [
+    ('L’assistant IA peut proposer de corriger, de réunir des doublons ou de retirer. Vous relisez toujours avant.', 'The AI assistant can propose to correct, merge duplicates or remove. You always review first.'),
+    ('Il peut joindre un scan de cet ordinateur à un acte déjà enregistré.', 'It can attach a scan from this computer to a record already saved.'),
+    ('Réinstallez une fois l’extension pour Claude, dans « Assistants IA » : elle suivra ensuite les nouveautés.', 'Reinstall the Claude extension once, under “AI assistants”: it will then follow new features.'),
+  ]),
   ('0.9.5', [
     ('Un arbre Heredis s’ouvre directement, sans export : « Venir d’un autre logiciel ».', 'A Heredis tree opens directly, without exporting: “Come from another program”.'),
     ('Avant d’enregistrer, un bilan compte ce qui est repris et signale ce qui ne l’est pas.', 'Before saving, a summary counts what was read and lists what was not.'),
