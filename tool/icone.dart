@@ -11,39 +11,48 @@ import 'package:flutter_test/flutter_test.dart';
 
 const linen = Color(0xFFF3EDE0), deep = Color(0xFF0D2F2D);
 
-/// Un arbre d'un seul tenant : trois rubans qui se partagent le tronc bord à
-/// bord, puis s'écartent en prenant leur couleur. Rien ne se recouvre.
-void tree(Canvas c, {required Color trunk, double lane = 50, double wide = 96, double fork = 640, double base = 806, double spread = 220, double side = 300, double top = 200, double flare = 30}) {
-  void ribbon(double x, double tip, int way, Color color) {
-    final a = 512 + (way - .5) * lane, b = a + lane, h = wide / 2, y = tip + h;
-    // Le bord extérieur part plus bas que l'intérieur : l'épaisseur se garde dans la courbe.
-    final fa = fork + (way < 0 ? 44 : -44), fb = fork + (way > 0 ? 44 : -44);
-    const pull = .58;
-    final path = Path()
-      ..moveTo(a + (way < 0 ? -flare : 0), base)
-      ..quadraticBezierTo(a, base - 26, a, base - 70)
-      ..lineTo(a, fa)
-      ..cubicTo(a, fa - (fa - y) * pull, x - h, y + (fa - y) * pull, x - h, y)
-      ..arcToPoint(Offset(x + h, y), radius: Radius.circular(h))
-      ..cubicTo(x + h, y + (fb - y) * pull, b, fb - (fb - y) * pull, b, fb)
-      ..lineTo(b, base - 70)
-      ..quadraticBezierTo(b, base - 26, b + (way > 0 ? flare : 0), base)
-      ..close();
+const colours = [Color(0xFFE5A823), Color(0xFF6AAA3C), Color(0xFFE8482F), Color(0xFF3F96D8), Color(0xFF9A80E6)];
+
+/// Un arbre couché, d'un seul tenant : cinq rubans se partagent le tronc bord à
+/// bord, à droite, puis s'écartent vers la gauche en prenant leur couleur.
+/// Deux voisins partent du même point : rien ne se recouvre.
+List<(Path, double)> ribbons({double lane = 32, double wide = 86, double gap = 138, double tip = 192, double fork = 610, double late = 26, double base = 832}) {
+  final n = colours.length, h = wide / 2, out = <(Path, double)>[];
+  for (var i = 0; i < n; i++) {
+    final a = 512 + (i - n / 2) * lane, b = a + lane, y = 512 + (i - (n - 1) / 2) * gap;
+    final x = tip + h;
+    // Les bords extérieurs quittent le tronc plus à droite : l'épaisseur se garde dans la courbe.
+    final fa = fork + (i - n / 2).abs() * late, fb = fork + (i + 1 - n / 2).abs() * late;
+    out.add((
+      Path()
+        ..moveTo(base, i == 0 ? b : a)
+        ..arcToPoint(Offset(base - (i == 0 ? lane : 0), a), radius: Radius.circular(lane), clockwise: false)
+        ..lineTo(fa, a)
+        ..cubicTo(fa - (fa - x) * .56, a, x + (fa - x) * .56, y - h, x, y - h)
+        ..arcToPoint(Offset(x, y + h), radius: Radius.circular(h), clockwise: false)
+        ..cubicTo(x + (fb - x) * .56, y + h, fb - (fb - x) * .56, b, fb, b)
+        ..lineTo(base - (i == n - 1 ? lane : 0), b)
+        ..arcToPoint(Offset(base, i == n - 1 ? a : b), radius: Radius.circular(lane), clockwise: false)
+        ..close(),
+      x
+    ));
+  }
+  return out;
+}
+
+void tree(Canvas c, List<(Path, double)> all, {required Color trunk, double fork = 610}) {
+  for (final (i, (path, x)) in all.indexed) {
     c.drawPath(
         path,
         Paint()
           ..isAntiAlias = false
-          ..shader = ui.Gradient.linear(Offset(0, y + (fork - y) * .5), Offset(0, fork + 30), [color, trunk]));
+          ..shader = ui.Gradient.linear(Offset(x + (fork - x) * .5, 0), Offset(fork + 50, 0), [colours[i], trunk]));
   }
-
-  ribbon(512 - spread, side, -1, const Color(0xFFE0A21B));
-  ribbon(512, top, 0, const Color(0xFFE8482F));
-  ribbon(512 + spread, side, 1, const Color(0xFF3F96D8));
 }
 
 void logo(Canvas c, {Color ground = deep, Color trunk = linen}) {
   c.drawRRect(RRect.fromRectAndRadius(const Rect.fromLTWH(92, 92, 840, 840), const Radius.circular(188)), Paint()..isAntiAlias = false..color = ground);
-  tree(c, trunk: trunk);
+  tree(c, ribbons(), trunk: trunk);
 }
 
 /// Dessiné quatre fois plus grand sans lissage, puis réduit : aucun filet clair
@@ -73,6 +82,13 @@ List<int> ico(Map<int, List<int>> images) {
 }
 
 void main() => test('icônes', () async {
+      final all = ribbons();
+      for (var i = 0; i < all.length; i++) {
+        for (var j = i + 1; j < all.length; j++) {
+          final both = Path.combine(PathOperation.intersect, all[i].$1, all[j].$1).getBounds();
+          expect(both.width * both.height, lessThan(1), reason: 'les rubans $i et $j se recouvrent');
+        }
+      }
       final m = await master();
       for (final s in [16, 32, 64, 128, 256, 512, 1024]) {
         File('macos/Runner/Assets.xcassets/AppIcon.appiconset/app_icon_$s.png').writeAsBytesSync(await png(m, s));
