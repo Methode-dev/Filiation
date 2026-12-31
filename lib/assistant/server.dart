@@ -21,7 +21,10 @@ const _maxBody = 1 << 20;
 class ImageAnswer {
   final Uint8List jpeg;
   final String text;
-  ImageAnswer(this.jpeg, this.text);
+
+  /// Le fichier d'origine, gardé ici : l'assistant ne reçoit que l'image réduite.
+  final String? file;
+  ImageAnswer(this.jpeg, this.text, {this.file});
 }
 
 class ToolError implements Exception {

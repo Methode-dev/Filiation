@@ -30,21 +30,24 @@ class Proposal {
   final DateTime at;
   Verdict verdict;
 
+  /// L'image de l'acte sur cet ordinateur, à comparer pendant la relecture.
+  String? image;
+
   /// La fiche créée quand une nouvelle personne est acceptée.
   String? made;
 
   /// Les autres propositions : l'une peut s'appuyer sur une autre, « P12 ».
   List<Proposal> peers = const [];
-  Proposal({required this.id, required this.kind, required this.owner, required this.data, required this.reason, required this.client, required this.at, this.verdict = Verdict.pending, this.made});
+  Proposal({required this.id, required this.kind, required this.owner, required this.data, required this.reason, required this.client, required this.at, this.verdict = Verdict.pending, this.made, this.image});
 
   Map<String, dynamic> toJson() =>
-      {'id': id, 'kind': kind, 'owner': owner, 'data': data, 'reason': reason, 'client': client, 'at': at.toIso8601String(), 'verdict': verdict.name, if (made != null) 'made': made};
+      {'id': id, 'kind': kind, 'owner': owner, 'data': data, 'reason': reason, 'client': client, 'at': at.toIso8601String(), 'verdict': verdict.name, if (made != null) 'made': made, if (image != null) 'image': image};
   static Proposal? fromJson(Object? j) {
     try {
       final m = (j as Map).cast<String, dynamic>();
       return Proposal(
           id: m['id'] as String, kind: m['kind'] as String, owner: m['owner'] as String, data: (m['data'] as Map).cast(), reason: m['reason'] as String, //
-          client: m['client'] as String, at: DateTime.parse(m['at'] as String), verdict: Verdict.values.byName(m['verdict'] as String), made: m['made'] as String?);
+          client: m['client'] as String, at: DateTime.parse(m['at'] as String), verdict: Verdict.values.byName(m['verdict'] as String), made: m['made'] as String?, image: m['image'] as String?);
     } catch (_) {
       return null;
     }

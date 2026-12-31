@@ -4,7 +4,10 @@
 /// sont déjà masquées, sauf autorisation. Rien ici ne modifie l'arbre.
 library;
 
+import 'dart:io';
 import 'dart:math';
+
+import 'package:path/path.dart' as p;
 
 import '../gedcom/date.dart';
 import '../i18n.dart';
@@ -130,6 +133,7 @@ final toolList = <Map<String, dynamic>>[
         'additionalProperties': false
       }
     },
+    'image_path': _str('Absolute path of the image file you read, on this computer (jpg, png, gif, webp or bmp). The user compares it with your reading, and it is kept as proof. Not needed after get_record_image. If you only have an image attached to the chat or a web page, leave it out and tell the user to choose the image in the review window.'),
     'source': _source, 'reason': _reason,
   }, required: ['type', 'people', 'source', 'reason'], reads: false),
   _tool('propose_research', 'Proposer une recherche', 'Propose an entry for the research journal: something worth looking for, or a search you did that found nothing. The user reviews it in Filiation.', {
@@ -164,7 +168,7 @@ class Tools {
       'propose_fact' => _proposeFact(args, client),
       'propose_person' => _proposePerson(args, client),
       'propose_link' => _proposeLink(args, client),
-      'get_record_image' => a.shared ?? (throw ToolError('No image is offered for reading. The user must open a record in Filiation (menu, Enter a record), choose its image and press "Have an assistant read it".')),
+      'get_record_image' => a.read(client) ?? (throw ToolError('No image is offered for reading. The user must open a record in Filiation (menu, Enter a record), choose its image and press "Have an assistant read it".')),
       'propose_record' => _proposeRecord(args, client),
       'propose_research' => _proposeResearch(args, client),
       'propose_research_progress' => _proposeProgress(args, client),
@@ -466,10 +470,10 @@ class Tools {
     if (stop != null) throw ToolError(stop);
   }
 
-  Map<String, dynamic> _queue(String kind, String owner, Map<String, dynamic> data, Map<String, dynamic> args, String client) {
+  Map<String, dynamic> _queue(String kind, String owner, Map<String, dynamic> data, Map<String, dynamic> args, String client, {String? image}) {
     data.removeWhere((_, v) => v == null || v == '');
     _checkFits(kind, owner, data);
-    final p = a.propose(kind, owner, data, args['reason'] as String, client);
+    final p = a.propose(kind, owner, data, args['reason'] as String, client, image: image);
     return {
       'proposal_id': p.id, 'state': 'pending', //
       'message': 'Waiting for the user, who will accept or refuse it in Filiation. The tree has not changed.${kind == 'person' ? ' Use ${p.id} as a person id to link others to this person.' : ''}'
@@ -520,7 +524,22 @@ class Tools {
     }
     // L'adresse web tient lieu de page, ou la complète.
     d.page = [d.page, s['url'] as String? ?? ''].where((x) => x.isNotEmpty).join(', ');
-    return _queue('record', '', d.toJson(), args, client);
+    final image = _picture(args['image_path'] as String?) ?? a.readBy(client);
+    return {
+      ..._queue('record', '', d.toJson(), args, client, image: image),
+      'image': image != null ? 'The user will see it next to your reading.' : 'None. The user has nothing to compare with: if the image is a file on this computer, repeat this call with image_path. Otherwise ask the user to choose it in the review window.'
+    };
+  }
+
+  /// Un fichier d'ici, jamais un partage réseau : l'ouvrir enverrait les
+  /// identifiants Windows de l'utilisateur à un serveur inconnu.
+  String? _picture(String? raw) {
+    if (raw == null || raw.trim().isEmpty) return null;
+    final f = p.normalize(raw.trim());
+    if (!p.isAbsolute(f) || f.startsWith(r'\\') || f.startsWith('//')) throw ToolError('"image_path" must be an absolute path on this computer.');
+    if (!Media('', -1, null, f, null).isImage) throw ToolError('"image_path" must be a jpg, png, gif, webp or bmp file.');
+    if (!File(f).existsSync()) throw ToolError('No file at "image_path". It must be on the computer where Filiation runs.');
+    return f;
   }
 
   String _inTree(String? raw, String field) {

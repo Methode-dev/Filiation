@@ -34,7 +34,7 @@ Future<void> showDeed(BuildContext context, AppState st, {Person? about, Proposa
       ..sex = about.isFemale || about.isMale ? about.sex : ''
       ..personId = about.id;
   }
-  return showDialog<void>(context: context, barrierDismissible: false, builder: (_) => DeedView(st, d, from: from, bar: ScaffoldMessenger.of(context)));
+  return showDialog<void>(context: context, barrierDismissible: false, builder: (_) => DeedView(st, d, from: from, picture: st.path == null || from?.image == null || !File(from!.image!).existsSync() ? null : from.image, bar: ScaffoldMessenger.of(context)));
 }
 
 class DeedView extends StatefulWidget {
@@ -110,7 +110,7 @@ class _DeedViewState extends State<DeedView> {
       return;
     }
     _before = {...st.assistant.waiting};
-    _shared = ImageAnswer(jpeg, 'Image of the record open in Filiation. Read it, then call propose_record.');
+    _shared = ImageAnswer(jpeg, 'Image of the record open in Filiation. Read it, then call propose_record.', file: image);
     st.assistant.share(_shared);
     setState(() {});
   }
@@ -300,6 +300,12 @@ class _DeedViewState extends State<DeedView> {
                     : Column(children: [SizedBox(height: image == null ? 120 : box.maxHeight * .34, child: _picture()), Expanded(child: form)]);
               }))));
 
+  /// L'adresse donnée comme page de la source.
+  Uri? get _web {
+    final u = RegExp(r'https?://[^\s,]+').firstMatch(d.page)?[0];
+    return u == null ? null : Uri.tryParse(u);
+  }
+
   Widget _picture() {
     final f = image, shown = f != null && Media('', -1, null, f, null).isImage;
     return ColoredBox(
@@ -315,9 +321,17 @@ class _DeedViewState extends State<DeedView> {
                       Text(
                           st.path == null
                               ? tr('Enregistrez d’abord l’arbre : les images se rangent à côté de lui.', 'Save the tree first: images are stored next to it.')
+                              : from != null
+                              ? from!.image != null
+                                  ? tr('L’image lue par l’assistant n’est plus à sa place. Choisissez-la de nouveau pour comparer.', 'The image the assistant read has moved. Choose it again to compare.')
+                                  : tr('L’assistant n’a pas transmis l’image. Choisissez-la pour comparer sa lecture et la garder comme preuve.', 'The assistant did not send the image. Choose it to compare its reading and keep it as proof.')
                               : tr('Elle reste affichée ici pendant la saisie. Vous pouvez aussi vous en passer.', 'It stays here while you type. You can also do without.'),
                           style: small,
                           textAlign: TextAlign.center),
+                      if (_web != null) ...[
+                        const SizedBox(height: 14),
+                        Btn(icon: Icons.open_in_new, label: tr('Ouvrir la page de l’acte', 'Open the record’s web page'), tip: '$_web', onTap: () => launchUrl(_web!)),
+                      ],
                     ]))))
             : Stack(children: [
                 Positioned.fill(
@@ -338,7 +352,7 @@ class _DeedViewState extends State<DeedView> {
                             padding: const EdgeInsets.all(5),
                             child: Row(mainAxisSize: MainAxisSize.min, spacing: 5, children: [
                               if (shown) Btn(icon: Icons.rotate_left, tip: tr('Tourner l’image', 'Rotate the image'), onTap: () => setState(() => _turn = (_turn + 3) % 4)),
-                              if (from == null) Btn(icon: Icons.photo_library_outlined, tip: tr('Changer d’image', 'Change image'), onTap: _browse),
+                              Btn(icon: Icons.photo_library_outlined, tip: tr('Changer d’image', 'Change image'), onTap: _browse),
                               Btn(
                                   icon: Icons.close,
                                   tip: tr('Retirer l’image', 'Remove the image'),

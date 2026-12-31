@@ -202,12 +202,18 @@ class Assistant extends ChangeNotifier {
     st.touch();
   }
 
-  Proposal propose(String kind, String owner, Map<String, dynamic> data, String reason, String client) {
+  Proposal propose(String kind, String owner, Map<String, dynamic> data, String reason, String client, {String? image}) {
     if (waiting.length >= 200) throw ToolError('200 proposals are already waiting. The user must review them first.');
     final same = waiting.where((x) => x.kind == kind && x.owner == owner && jsonEncode(x.data) == jsonEncode(data)).firstOrNull;
-    if (same != null) return same;
+    if (same != null) {
+      if (image != null && same.image != image) {
+        same.image = image;
+        _keep();
+      }
+      return same;
+    }
     final n = proposals.fold(0, (m, x) => max(m, int.tryParse(x.id.substring(1)) ?? 0)) + 1;
-    final x = Proposal(id: 'P$n', kind: kind, owner: owner, data: data, reason: reason, client: client, at: DateTime.now())..peers = _all;
+    final x = Proposal(id: 'P$n', kind: kind, owner: owner, data: data, reason: reason, client: client, at: DateTime.now(), image: image)..peers = _all;
     _all.add(x);
     _keep();
     return x;
@@ -227,6 +233,19 @@ class Assistant extends ChangeNotifier {
     if (shared == image) return;
     shared = image;
     notifyListeners();
+  }
+
+  /// La dernière image lue, et par qui : l'acte proposé ensuite en vient.
+  (String, String, DateTime)? _lastRead;
+  ImageAnswer? read(String client) {
+    final f = shared?.file;
+    if (f != null) _lastRead = (f, client, DateTime.now());
+    return shared;
+  }
+
+  String? readBy(String client) {
+    final l = _lastRead;
+    return l != null && l.$2 == client && DateTime.now().difference(l.$3).inMinutes < 15 ? l.$1 : null;
   }
 
   /// Un acte relu puis enregistré depuis sa fenêtre.

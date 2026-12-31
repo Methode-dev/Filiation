@@ -88,6 +88,21 @@ void main() {
     expect(await ask('propose_record', but({'people': 'x'})), startsWith('ERREUR'));
     expect(await ask('propose_record', but({'present': [{'name': 3}]})), startsWith('ERREUR'));
     expect((await ask('list_proposals'))['proposals'], hasLength(1));
+
+    // L'image suit la proposition, et l'assistant sait s'il n'y en a pas.
+    expect(ok['image'], startsWith('None'));
+    final pic = File('${dir.path}/page.jpg')..writeAsBytesSync([1]);
+    expect((await ask('propose_record', but({'image_path': pic.path})))['image'], startsWith('The user will see'));
+    expect(a().waiting.single.image, pic.path, reason: 'la même proposition, complétée');
+    expect(Proposal.fromJson(jsonDecode(jsonEncode(x.toJson())))!.image, pic.path);
+    for (final bad in ['page.jpg', '//serveur/part/page.jpg', '${dir.path}/absent.jpg', '${dir.path}/connexion-ia.json']) {
+      expect(await ask('propose_record', but({'image_path': bad})), startsWith('ERREUR'), reason: bad);
+    }
+    a().share(ImageAnswer(Uint8List.fromList([0xFF, 0xD8, 1]), 'texte', file: pic.path));
+    await post(msg('tools/call', {'name': 'get_record_image', 'arguments': <String, dynamic>{}}));
+    a().share(null);
+    expect((await ask('propose_record', but({'date': '13 February 1874'})))['image'], startsWith('The user will see'));
+    expect(a().waiting.last.image, pic.path, reason: 'la fenêtre fermée ne fait pas oublier l’image');
   });
 
   test('désactivée au départ, puis fermée à qui n’a pas la clé', () async {

@@ -201,6 +201,41 @@ void main() {
     });
   }
 
+  testWidgets('acte d’un assistant : son image, ou de quoi la choisir', (t) async {
+    final st = await screens.start(t, const Size(1440, 900));
+    final dir = Directory.systemTemp.createTempSync('filiation-acte');
+    addTearDown(() => dir.deleteSync(recursive: true));
+    await t.runAsync(() => st.saveAs('${dir.path}/arbre.ged'));
+    final pic = File('${dir.path}/page.png')..writeAsBytesSync(File('macos/Runner/Assets.xcassets/AppIcon.appiconset/app_icon_1024.png').readAsBytesSync());
+    Map<String, dynamic> deed(String name) => {'type': 'birth', 'date': '2 mai 1851', 'people': {'person': {'given': name, 'surname': 'Garnier'}}, 'source': {'title': 'Naissances', 'page': 'https://example.org/9'}};
+    final c = t.element(find.byType(Workspace));
+
+    showDeed(c, st, from: st.assistant.propose('record', '', deed('Anselme'), 'Lu.', 'Claude'));
+    await screens.settle(t);
+    expect(find.textContaining('n’a pas transmis l’image'), findsOneWidget);
+    expect(find.text('Ouvrir la page de l’acte'), findsOneWidget);
+    await screens.shoot(t, 'acte-sans-image');
+    Navigator.pop(t.element(find.byType(DeedView)));
+    await screens.settle(t);
+
+    final x = st.assistant.propose('record', '', deed('Lucie'), 'Lu.', 'Claude', image: pic.path);
+    showDeed(c, st, from: x);
+    await screens.settle(t);
+    await t.runAsync(() => precacheImage(FileImage(pic), c));
+    await screens.settle(t);
+    expect(find.bySemanticsLabel('Image de l’acte'), findsOneWidget);
+    await screens.shoot(t, 'acte-avec-image');
+    await t.tap(find.text('Enregistrer l’acte'));
+    await screens.settle(t);
+    await screens.settle(t);
+    expect(x.verdict, Verdict.accepted);
+    expect(st.selected!.allCitations.single.hasImage, isTrue);
+    for (var i = 0; i < 12 && st.status != SaveStatus.saved; i++) {
+      await screens.settle(t);
+    }
+    expect(st.status, SaveStatus.saved);
+  });
+
   testWidgets('image de l’acte : affichée, montrée à l’assistant, rangée une fois', (t) async {
     final st = await screens.start(t, const Size(1440, 900));
     final dir = Directory.systemTemp.createTempSync('filiation-acte');
