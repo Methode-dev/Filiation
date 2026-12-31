@@ -6,6 +6,14 @@ import 'i18n.dart';
 import 'update.dart';
 
 const news = <(String, List<(String, String)>)>[
+  ('0.8.0', [
+    ('La barre du haut est allégée : les sept dessins sont réunis sous « Arbre ».', 'The top bar is lighter: the seven drawings are now under “Tree”.'),
+    ('Dans la Liste, cochez des personnes pour les compléter ou les exporter ensemble.', 'In the List, tick people to complete or export them together.'),
+    ('« Corriger lieux, professions et noms » rectifie une écriture partout à la fois.', '“Correct places, jobs and surnames” fixes a spelling everywhere at once.'),
+    ('Les filtres acceptent « ou » et « sauf », et s’enregistrent sous un nom.', 'Filters accept “or” and “except”, and can be saved under a name.'),
+    ('Deux personnes se comparent côte à côte, depuis le menu d’une fiche ou la Liste.', 'Two people can be compared side by side, from a record’s menu or the List.'),
+    ('L’horloge de la recherche garde vos favoris, et le menu permet de revenir à une sauvegarde.', 'The clock in the search field keeps your favourites, and the menu lets you go back to a backup.'),
+  ]),
   ('0.7.0', [
     ('La vue « Journal » garde vos recherches, y compris celles qui n’ont rien donné.', 'The “Journal” view keeps your searches, including those that found nothing.'),
     ('Une recherche aboutie devient en un clic la source d’une date.', 'A successful search becomes the source of a date in one click.'),
