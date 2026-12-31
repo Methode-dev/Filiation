@@ -17,7 +17,6 @@ import 'frame.dart';
 import 'journal_view.dart';
 import 'list_view.dart';
 import 'panel.dart';
-import 'person_card.dart';
 import 'scenes/map_scene.dart';
 import 'scenes/round_scenes.dart';
 import 'scenes/scene.dart';
@@ -29,6 +28,7 @@ import 'state.dart';
 import 'print_dialog.dart';
 import 'theme.dart';
 import 'update_bar.dart';
+import 'view_bar.dart';
 
 const gedcomType = XTypeGroup(label: 'GEDCOM', extensions: ['ged', 'gedcom'], uniformTypeIdentifiers: ['public.data']);
 
@@ -93,6 +93,9 @@ class WorkspaceState extends State<Workspace> {
   bool _wide = false;
   AppState get st => widget.state;
 
+  /// La vue est un dessin à explorer, pas une liste ni le cadre.
+  bool get _drawn => !{ViewKind.list, ViewKind.frame, ViewKind.checks, ViewKind.journal}.contains(st.view);
+
   @override
   void initState() {
     super.initState();
@@ -131,7 +134,7 @@ class WorkspaceState extends State<Workspace> {
     ViewRenderer? render;
     if (v == ViewKind.frame) {
       render = (px, {bool framed = false}) => frame.currentState!.render(px, framed: framed);
-    } else if (v != ViewKind.list && v != ViewKind.checks) {
+    } else if (_drawn) {
       render = (px, {bool framed = false}) => scene.currentState!.render(px, (px / 1.41421).round());
     }
     openExport(context, st, render);
@@ -272,7 +275,7 @@ class WorkspaceState extends State<Workspace> {
 
   @override
   Widget build(BuildContext context) {
-    final canvas = !{ViewKind.list, ViewKind.frame, ViewKind.checks, ViewKind.journal}.contains(st.view);
+    final canvas = _drawn;
     return Focus(
         focusNode: canvasFocus,
         autofocus: true,
@@ -314,49 +317,24 @@ class WorkspaceState extends State<Workspace> {
         ]))])));
   }
 
-  Widget _bar() => LayoutBuilder(builder: (_, box) {
-        final compact = box.maxWidth < 1040;
-        final issues = st.openIssues;
-        Widget tab(ViewKind v) => Semantics(
-            selected: st.view == v,
-            button: true,
-            child: InkWell(
-                borderRadius: BorderRadius.circular(5),
-                onTap: () => st.show(v),
-                child: Container(
-                    padding: EdgeInsets.symmetric(horizontal: compact ? 5.5 : 10.5, vertical: 7),
-                    decoration: BoxDecoration(color: st.view == v ? C.wool : null, borderRadius: BorderRadius.circular(5)),
-                    child: Row(mainAxisSize: MainAxisSize.min, children: [
-                      Text(v.label, style: TextStyle(fontWeight: FontWeight.w600, fontSize: compact ? 13 : 14, color: st.view == v ? C.deep : C.dim)),
-                      if (v == ViewKind.checks && issues > 0)
-                        Container(
-                            margin: const EdgeInsets.only(left: 6),
-                            padding: const EdgeInsets.symmetric(horizontal: 5),
-                            decoration: BoxDecoration(color: C.red, borderRadius: BorderRadius.circular(8)),
-                            child: Text('$issues', style: TextStyle(color: C.deep, fontSize: 12, fontWeight: FontWeight.w800)))
-                    ]))));
-        // Trop étroit pour les onglets : une seule liste, qui nomme la vue ouverte.
-        final views = DecoratedBox(
-            decoration: BoxDecoration(color: C.deep, borderRadius: BorderRadius.circular(6)),
-            child: MenuBtn(icon: Icons.expand_more, label: tr('Vue : ${st.view.label}', 'View: ${st.view.label}'), items: [
-              for (final v in ViewKind.values) (v == ViewKind.checks && issues > 0 ? '${v.label} ($issues)' : v.label, () => st.show(v))
-            ]));
-        return Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
-          Btn(
-              icon: _wide ? Icons.keyboard_double_arrow_right : Icons.keyboard_double_arrow_left,
-              tip: _wide ? tr('Montrer le panneau', 'Show the panel') : tr('Cacher le panneau', 'Hide the panel'),
-              onTap: () => setState(() => _wide = !_wide)),
-          const SizedBox(width: 8),
-          if (box.maxWidth < 868) views else Flexible(
-              child: Container(
-                  padding: const EdgeInsets.all(3),
-                  decoration: BoxDecoration(color: C.deep, borderRadius: BorderRadius.circular(7)),
-                  child: SingleChildScrollView(
-                      scrollDirection: Axis.horizontal, child: Row(mainAxisSize: MainAxisSize.min, children: [for (final v in ViewKind.values) tab(v)])))),
-          const SizedBox(width: 8),
-          Btn(icon: Icons.ios_share, tip: tr('Exporter et imprimer', 'Export and print'), onTap: export),
-        ]);
-      });
+  Widget _bar() => LayoutBuilder(
+      builder: (_, box) => Row(children: [
+            Btn(
+                icon: _wide ? Icons.keyboard_double_arrow_right : Icons.keyboard_double_arrow_left,
+                tip: _wide ? tr('Montrer le panneau', 'Show the panel') : tr('Cacher le panneau', 'Hide the panel'),
+                onTap: () => setState(() => _wide = !_wide)),
+            const SizedBox(width: 8),
+            Flexible(child: ViewBar(st, width: box.maxWidth)),
+            const SizedBox(width: 8),
+            Btn(
+                icon: Icons.filter_frames_outlined,
+                label: box.maxWidth < 700 ? null : ViewKind.frame.label,
+                tip: tr('Un tableau de vos ancêtres, à encadrer', 'A picture of your ancestors, ready to frame'),
+                on: st.view == ViewKind.frame,
+                onTap: () => st.show(ViewKind.frame)),
+            const SizedBox(width: 8),
+            Btn(icon: Icons.ios_share, tip: tr('Exporter et imprimer', 'Export and print'), onTap: export),
+          ]));
 
   Widget _status() {
     final (text, color) = switch (st.status) {

@@ -48,9 +48,9 @@ If you are starting from nothing, choose “Start a tree” and enter the first 
 
 ## Explore · Explorer
 
-One click opens a person's card. A double click puts them at the centre of the tree. The buttons at the top change the drawing: ancestors, descendants, wheel, timeline, map or a simple list.
+One click opens a person's card. A double click puts them at the centre of the tree. The “Tree” button at the top changes the drawing: ancestors, descendants, wheel, timeline and more. Next to it are the map and a simple list.
 
-> Un clic ouvre la fiche d'une personne, un double clic la place au centre de l'arbre. Les boutons du haut changent le dessin : ascendance, descendance, roue, frise, carte ou simple liste.
+> Un clic ouvre la fiche d'une personne, un double clic la place au centre de l'arbre. Le bouton « Arbre » en haut change le dessin : ascendance, descendance, roue, frise et d'autres. À côté se trouvent la carte et une simple liste.
 
 ![Ancestors shown as cards with dates, one column per generation](docs/images/ancestors.jpg)
 

@@ -341,6 +341,36 @@ void main() {
     await t.pumpWidget(const SizedBox());
   });
 
+  testWidgets('barre : choisir un dessin et y revenir', (t) async {
+    final st = await screens.start(t, const Size(1280, 900));
+    await screens.settle(t);
+    await t.tap(find.byTooltip('Changer de dessin'));
+    await screens.settle(t);
+    await screens.shoot(t, 'barre-menu');
+    await t.tap(find.text('Roue'));
+    await screens.settle(t);
+    expect(st.view, ViewKind.wheel);
+    await t.tap(find.text('Carte'));
+    await screens.settle(t);
+    expect(st.view, ViewKind.map);
+    await screens.shoot(t, 'barre-carte');
+    await t.tap(find.text('Arbre'));
+    await screens.settle(t);
+    expect(st.view, ViewKind.wheel, reason: 'le dernier dessin revient');
+    await t.tap(find.text('Cadre'));
+    await screens.settle(t);
+    expect(st.view, ViewKind.frame);
+    await screens.shoot(t, 'barre-cadre');
+    // Le journal n'est pas un dessin : l'export ne propose que les rapports.
+    st.show(ViewKind.journal);
+    await screens.settle(t);
+    await t.tap(find.byTooltip('Exporter et imprimer'));
+    await screens.settle(t);
+    await screens.shoot(t, 'barre-export');
+    expect(t.takeException(), isNull);
+    await t.pumpWidget(const SizedBox());
+  });
+
   testWidgets('journal : noter, faire avancer, citer', (t) async {
     final st = await screens.start(t, const Size(1380, 900));
     Future<void> tap(Finder f) async {
