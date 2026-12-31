@@ -31,9 +31,11 @@ figure { margin: 0 }
 .tete { background: var(--encre); color: var(--lin) }
 .tete .large { display: flex; align-items: center; justify-content: space-between; gap: 0 2rem; flex-wrap: wrap; padding-block: .5rem }
 .marque { display: flex; align-items: center; gap: .6rem; font-weight: 800; font-size: 1.25rem; letter-spacing: -.02em; color: inherit; text-decoration: none }
-nav { display: flex; flex-wrap: wrap; gap: 0 1.6rem }
-nav a { color: inherit; text-decoration: none; padding: .5rem 0; font-size: 1.05rem }
-nav a:hover { text-decoration: underline }
+nav { display: flex; gap: 0 1.6rem; margin-left: auto }
+nav a, .langue { color: inherit; text-decoration: none; padding: .5rem 0; font-size: 1.05rem }
+nav a:hover, .langue:hover { text-decoration: underline }
+.langue { order: 1 }
+.menu { display: none; font: 600 1.05rem/1 Bricolage, sans-serif; color: inherit; background: none; border: 1px solid #6d7b76; border-radius: 8px; padding: .7rem 1rem; cursor: pointer }
 .tete :focus-visible, .donnees :focus-visible { outline-color: var(--lin) }
 
 /* L'affiche : le logo mène au nom, puis au téléchargement. */
@@ -50,7 +52,8 @@ h1 { font-weight: 800; font-size: clamp(3.6rem, 9.2vw, 8.5rem); line-height: 1; 
 .affiche .devise { font-weight: 600; font-size: clamp(1.35rem, 2.1vw, 1.9rem); line-height: 1.2; text-wrap: balance }
 .affiche .action { display: flex; flex-wrap: wrap; gap: .7rem; margin-top: 1.2rem }
 .affiche .systemes { margin-top: .9rem; font-size: 1rem; color: var(--encre2) }
-.bouton { background: var(--rouge); color: #fff; font-weight: 600; font-size: 1.15rem; text-decoration: none; padding: .8rem 1.3rem; border-radius: 8px }
+[hidden] { display: none !important }
+.bouton { border: 0; font-family: inherit; line-height: 1.6; cursor: pointer; background: var(--rouge); color: #fff; font-weight: 600; font-size: 1.15rem; text-decoration: none; padding: .8rem 1.3rem; border-radius: 8px }
 .bouton:hover { background: #932009 }
 .bouton.second { background: var(--encre) }
 .bouton.second:hover { background: #34433f }
@@ -122,14 +125,14 @@ section.large { padding-block: clamp(3.5rem, 8vw, 6.5rem) 0 }
 .panneau li::marker { font-weight: 800; color: var(--rouge) }
 .panneau li:first-child a { font-weight: 600 }
 
-.genealogistes dl { columns: 2; column-gap: clamp(2rem, 6vw, 5rem); margin: 1rem 0 0 }
-.genealogistes dl div { break-inside: avoid; padding-top: 1.3rem }
-.genealogistes dt { font-weight: 600; font-size: 1.2rem }
-.genealogistes dd { margin: .2rem 0 0 }
+.volets { columns: 2; column-gap: clamp(2rem, 6vw, 5rem); margin-top: 1rem }
+.volets details { break-inside: avoid; border: 0; padding-top: 1.3rem }
+.volets summary { display: block; padding: 0; pointer-events: none }
+.volets details p { margin-top: .2rem; padding: 0 }
 
 .questions { display: grid; grid-template-columns: 1fr 2.4fr; gap: 1.5rem 3rem }
-details { border-bottom: 1px solid var(--trait) }
-details:first-child { border-top: 1px solid var(--trait) }
+.questions details { border-bottom: 1px solid var(--trait) }
+.questions details:first-child { border-top: 1px solid var(--trait) }
 summary { cursor: pointer; font-weight: 600; font-size: 1.2rem; padding: .95rem 0 }
 summary::marker { color: var(--rouge) }
 details p { margin: 0; padding: 0 0 1.25rem 1.2rem }
@@ -157,6 +160,15 @@ details p { margin: 0; padding: 0 0 1.25rem 1.2rem }
 .cookies button:hover { background: #34433f }
 
 @media (max-width: 62rem) {
+  /* Barre du haut : une ligne, et le menu se déplie dessous. */
+  .js .menu { display: block; order: 2 }
+  .langue { margin-left: auto; padding: .7rem .3rem }
+  .tete .large { gap: 0 clamp(.3rem, 2vw, .8rem) }
+  .menu { padding-inline: .8rem }
+  nav { flex-wrap: wrap; order: 3; width: 100%; margin: 0; gap: 0 1.1rem }
+  .js nav { display: none }
+  .js .ouvert nav { display: block; padding: .4rem 0 .3rem }
+  .js nav a { display: block; padding: .8rem 0; border-top: 1px solid #3a4744; font-size: 1.1rem }
   .demo { grid-template-columns: 1fr }
   .affiche { grid-template-columns: auto 1fr }
   .rubans { width: 24vw }
@@ -168,14 +180,62 @@ details p { margin: 0; padding: 0 0 1.25rem 1.2rem }
   .presentation .large, .vue, .erreurs, .mur, .donnees .large, .questions, .ia, .methode .large { grid-template-columns: 1fr }
 }
 @media (max-width: 44rem) {
-  .deux { grid-template-columns: 1fr }
-  .genealogistes dl { columns: 1 }
-  .tete .large { position: relative }
-  nav [data-langue] { position: absolute; right: var(--bord); top: .6rem }
-  nav { gap: 0 1.1rem }
-  nav a { font-size: 1rem; padding: .35rem 0 }
-  .presentation dl div { grid-template-columns: 1fr }
+  body { font-size: 1.0625rem; line-height: 1.55 }
+  section.large { padding-top: 3rem }
+  .bande, .donnees, .presentation { padding-block: 2.5rem }
+  .donnees, .methode { margin-top: 3rem }
+  h2 { font-size: 1.65rem }
+  .presentation p, .donnees .texte p:first-child { font-size: 1.125rem }
+
+  .affiche { padding-block: 2rem 2.25rem }
+  .rubans { width: 25vw }
+  h1 { font-size: 16.5vw }
+  .affiche .signature { font-size: 1.15rem }
+  .affiche-texte { padding-top: 3.4rem }
+  .affiche .devise { font-size: 1.5rem }
+  .affiche .action { display: grid }
+  .bouton { text-align: center; padding-inline: .8rem }
+
+  .presentation dl div { grid-template-columns: 1fr; padding: .65rem 0 }
+  .presentation dt { font-size: 1.15rem }
+
+  /* La fiche passe au-dessus de l'arbre et reste visible pendant qu'on le parcourt. */
+  .demo-arbre { display: contents }
+  .demo h2 { order: 0; padding: 1.75rem var(--bord) 0; font-size: 1.25rem }
+  .fiche { order: 1; position: sticky; top: 0; z-index: 2; min-height: 11.6rem; margin-top: 1rem; padding: .85rem var(--bord); background: var(--papier); border: 0; border-block: 2px dashed #a49d8d }
+  .fiche h3 { display: inline; font-size: 1.35rem; margin: 0 }
+  .fiche .metier { display: inline; margin-left: .5rem }
+  .fiche .lien { font-size: 1rem }
+  .fiche dl { margin-top: .5rem }
+  .fiche dl div { margin-top: .3rem; padding-left: 1.4rem; font-size: .98rem; line-height: 1.35 }
+  .fiche dt { font-weight: 400 }
+  .fiche dt, .fiche dd { display: inline }
+  .fiche dd { margin-left: .4rem }
+  #arbre { order: 2; margin: 1rem var(--bord) 1.5rem 0 }
+  #arbre button { font-size: .95rem; padding-block: .36rem }
+  #arbre button::after { content: ""; position: absolute; inset: -.5rem -.3rem }
+
+  /* La capture entière serait illisible : on cadre sur la roue. */
+  .vue img { width: 100%; aspect-ratio: 1; object-fit: cover; object-position: 92% 50% }
+  .vue, .erreurs, .mur { gap: 1.5rem }
+  .deux { grid-template-columns: 1fr; gap: 1.75rem }
+  .onglets { margin-top: 1.5rem }
   .onglets button { flex: 1; padding-inline: .3rem }
-  .anomalies li { grid-template-columns: 1fr }
+  .anomalies li { grid-template-columns: 1fr; padding: .7rem 0 }
+
+  .volets { columns: 1; border-top: 1px solid var(--trait); margin-top: 1.5rem }
+  .volets details { border-bottom: 1px solid var(--trait); padding: 0 }
+  .volets summary { pointer-events: auto }
+  .volets details p { margin: 0; padding: 0 0 1.1rem }
+  .questions, .ia { gap: 1rem }
+  summary, .volets summary { display: flex; align-items: center; justify-content: space-between; gap: 1rem; padding: .85rem 0; font-size: 1.1rem; line-height: 1.3; list-style: none }
+  summary::-webkit-details-marker { display: none }
+  summary::after { content: ""; flex: none; width: .55rem; height: .55rem; margin-right: .25rem; border: solid var(--rouge); border-width: 0 2px 2px 0; transform: translateY(-25%) rotate(45deg) }
+  [open] > summary::after { transform: translateY(25%) rotate(225deg) }
+  details p { padding-left: 0 }
+
+  .methode .logo-methode { width: 7.5rem; height: auto }
+  .cookies { left: .6rem; right: .6rem; bottom: .6rem; flex-direction: column; align-items: stretch; gap: .7rem; padding: .8rem .9rem }
+  .cookies p { font-size: .95rem; line-height: 1.4 }
 }
 @media (prefers-reduced-motion: reduce) { html { scroll-behavior: auto } }

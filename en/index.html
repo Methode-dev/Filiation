@@ -18,20 +18,22 @@
 <link rel="icon" href="../images/logo.svg" type="image/svg+xml">
 <link rel="preload" href="../polices/Bricolage-800.ttf" as="font" type="font/ttf" crossorigin>
 <link rel="stylesheet" href="../style.css">
+<script>document.documentElement.classList.add('js');</script>
 </head>
 <body>
 <a class="saut" href="#contenu">Skip to content</a>
 
 <header class="tete"><div class="large">
   <a class="marque" href="#contenu"><img src="../images/logo.svg" alt="" width="32" height="32">Filiation</a>
-  <nav aria-label="Sections">
+  <button class="menu" type="button" aria-expanded="false" aria-controls="menu">Menu</button>
+  <a class="langue" href="../index.html" hreflang="fr" lang="fr" data-langue="fr">Français</a>
+  <nav id="menu" aria-label="Sections">
     <a href="#installer">Download</a>
     <a href="#avantages">Benefits</a>
     <a href="#fonctions">Features</a>
     <a href="#genealogistes">Genealogists</a>
     <a href="#questions">Questions</a>
     <a href="https://github.com/Methode-dev/Filiation">Source code</a>
-    <a href="../index.html" hreflang="fr" lang="fr" data-langue="fr">Français</a>
   </nav>
 </div></header>
 
@@ -45,7 +47,7 @@
   </div>
   <div class="affiche-texte">
     <p class="devise">Your genealogy software, free forever</p>
-    <p class="action"><a class="bouton" id="telecharger" href="#installer">Download Filiation</a><a class="bouton second" href="#installer">See how to install it</a></p>
+    <p class="action"><a class="bouton" id="telecharger" href="#installer">Download Filiation</a><button class="bouton" id="envoyer" type="button" hidden>Send the link to my computer</button><a class="bouton second" href="#installer">See how to install it</a></p>
     <p class="systemes">Free and open source, for <a href="#installer" data-systeme="windows">Windows</a>, <a href="#installer" data-systeme="mac">Mac</a> and <a href="#installer" data-systeme="linux">Linux</a></p>
   </div>
 </section>
@@ -183,16 +185,16 @@
 <section id="genealogistes" class="large genealogistes">
   <h2>For genealogists</h2>
   <p class="chapeau">If you already spend time in the archives, here is what Filiation offers for in-depth work.</p>
-  <dl>
-    <div><dt>Sources and proof</dt><dd>Every date can cite its source, with the image of the record, its transcription, the archive and the call number. You say whether it is the original or a copy. The filter “Source without page or image” lists what still needs checking.</dd></div>
-    <div><dt>Entering a record</dt><dd>A marriage or a birth goes in at once, with the image beside the form. Filiation recognises the people already in the tree and shows what it will add before saving.</dd></div>
-    <div><dt>Witnesses and godparents</dt><dd>They are attached to the baptism or the marriage, whether they are in the tree or simply named. Their card lists the records they appear in.</dd></div>
-    <div><dt>Other kinds of parentage</dt><dd>An adopted child keeps both sets of parents and you choose which line the tree follows. A child born out of wedlock, an unknown father or a foundling can be noted too. Links that are not by birth are drawn with dashes.</dd></div>
-    <div><dt>Research journal</dt><dd>Note where you have looked, including when the register gave nothing. The journal can be sorted by archive, which helps when preparing a visit.</dd></div>
-    <div><dt>Search and filters</dt><dd>The search box takes a name, a place, a year or a Sosa (Ahnentafel) number. Advanced conditions combine with “or” and “except”: born in Cluny before 1800, but outside one line. A filter can be saved.</dd></div>
-    <div><dt>Bulk corrections</dt><dd>When the same town is written in three ways, Filiation points out the similar spellings and you keep the right one. A source or an occupation can be given to several people at once. Everything can be undone in one step.</dd></div>
-    <div><dt>Comparing GEDCOM files</dt><dd>A cousin’s tree can be compared with yours. Filiation shows what is new and what disagrees, and you tick what you want to keep.</dd></div>
-  </dl>
+  <div class="volets">
+    <details open><summary>Sources and proof</summary><p>Every date can cite its source, with the image of the record, its transcription, the archive and the call number. You say whether it is the original or a copy. The filter “Source without page or image” lists what still needs checking.</p></details>
+    <details open><summary>Entering a record</summary><p>A marriage or a birth goes in at once, with the image beside the form. Filiation recognises the people already in the tree and shows what it will add before saving.</p></details>
+    <details open><summary>Witnesses and godparents</summary><p>They are attached to the baptism or the marriage, whether they are in the tree or simply named. Their card lists the records they appear in.</p></details>
+    <details open><summary>Other kinds of parentage</summary><p>An adopted child keeps both sets of parents and you choose which line the tree follows. A child born out of wedlock, an unknown father or a foundling can be noted too. Links that are not by birth are drawn with dashes.</p></details>
+    <details open><summary>Research journal</summary><p>Note where you have looked, including when the register gave nothing. The journal can be sorted by archive, which helps when preparing a visit.</p></details>
+    <details open><summary>Search and filters</summary><p>The search box takes a name, a place, a year or a Sosa (Ahnentafel) number. Advanced conditions combine with “or” and “except”: born in Cluny before 1800, but outside one line. A filter can be saved.</p></details>
+    <details open><summary>Bulk corrections</summary><p>When the same town is written in three ways, Filiation points out the similar spellings and you keep the right one. A source or an occupation can be given to several people at once. Everything can be undone in one step.</p></details>
+    <details open><summary>Comparing GEDCOM files</summary><p>A cousin’s tree can be compared with yours. Filiation shows what is new and what disagrees, and you tick what you want to keep.</p></details>
+  </div>
 </section>
 
 <section id="questions" class="large questions">

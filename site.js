@@ -86,7 +86,7 @@
   };
 
   function tracer(anime) {
-    const w = arbre.clientWidth, petit = w < 640, pas = petit ? 41 : 37, h = pas * 15;
+    const w = arbre.clientWidth, petit = w < 640, pas = petit ? 34 : 37, h = pas * 15;
     arbre.style.height = h + 'px';
     svg.setAttribute('viewBox', `0 0 ${w} ${h}`);
     for (const b of Object.values(boutons)) b.lastChild.hidden = petit;
@@ -138,6 +138,19 @@
   new ResizeObserver(() => { if (arbre.clientWidth !== largeur) { largeur = arbre.clientWidth; tracer(); } }).observe(arbre);
   if (document.fonts) document.fonts.ready.then(() => tracer());
 
+  // ---- Menu sur téléphone ----
+  const tete = document.querySelector('.tete'), menu = document.querySelector('.menu');
+  const deplier = (oui) => { tete.classList.toggle('ouvert', oui); menu.setAttribute('aria-expanded', String(oui)); };
+  menu.addEventListener('click', () => deplier(!tete.classList.contains('ouvert')));
+  document.getElementById('menu').addEventListener('click', (e) => { if (e.target.closest('a')) deplier(false); });
+  tete.addEventListener('keydown', (e) => { if (e.key === 'Escape' && tete.classList.contains('ouvert')) { deplier(false); menu.focus(); } });
+
+  // Les volets des généalogistes sont fermés sur téléphone, ouverts ailleurs.
+  const etroit = matchMedia('(max-width: 44rem)');
+  const volets = () => { for (const d of document.querySelectorAll('.volets details')) { d.open = !etroit.matches; d.firstElementChild.tabIndex = etroit.matches ? 0 : -1; } };
+  etroit.addEventListener('change', volets);
+  volets();
+
   // ---- Langue ----
   for (const a of document.querySelectorAll('[data-langue]')) {
     a.addEventListener('click', () => { try { localStorage.setItem('langue', a.dataset.langue); } catch (e) { /* stockage refusé */ } });
@@ -186,6 +199,16 @@
     b.textContent = tr('Télécharger pour ', 'Download for ') + { windows: 'Windows', mac: 'Mac', linux: 'Linux' }[systeme];
     // Le fichier se télécharge, et la page montre quoi en faire.
     b.addEventListener('click', () => document.getElementById('installer').scrollIntoView());
+  }
+  // Un téléphone ne peut pas ouvrir Filiation : il envoie le lien vers un ordinateur.
+  if (mobile) {
+    const envoyer = document.getElementById('envoyer'), lien = document.querySelector('link[rel=canonical]').href;
+    envoyer.hidden = false;
+    document.getElementById('telecharger').hidden = true;
+    envoyer.addEventListener('click', async () => {
+      if (!navigator.share) { location.href = `mailto:?subject=Filiation&body=${encodeURIComponent(lien)}`; return; }
+      try { await navigator.share({ title: 'Filiation', url: lien }); } catch (e) { /* partage annulé */ }
+    });
   }
   for (const a of document.querySelectorAll('[data-systeme]')) a.addEventListener('click', () => ouvrir(a.dataset.systeme));
 })();

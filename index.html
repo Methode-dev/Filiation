@@ -28,20 +28,22 @@
 <link rel="icon" href="images/logo.svg" type="image/svg+xml">
 <link rel="preload" href="polices/Bricolage-800.ttf" as="font" type="font/ttf" crossorigin>
 <link rel="stylesheet" href="style.css">
+<script>document.documentElement.classList.add('js');</script>
 </head>
 <body>
 <a class="saut" href="#contenu">Aller au contenu</a>
 
 <header class="tete"><div class="large">
   <a class="marque" href="#contenu"><img src="images/logo.svg" alt="" width="32" height="32">Filiation</a>
-  <nav aria-label="Sections">
+  <button class="menu" type="button" aria-expanded="false" aria-controls="menu">Menu</button>
+  <a class="langue" href="en/index.html" hreflang="en" lang="en" data-langue="en">English</a>
+  <nav id="menu" aria-label="Sections">
     <a href="#installer">Télécharger</a>
     <a href="#avantages">Avantages</a>
     <a href="#fonctions">Fonctions</a>
     <a href="#genealogistes">Généalogistes</a>
     <a href="#questions">Questions</a>
     <a href="https://github.com/Methode-dev/Filiation">Code source</a>
-    <a href="en/index.html" hreflang="en" lang="en" data-langue="en">English</a>
   </nav>
 </div></header>
 
@@ -55,7 +57,7 @@
   </div>
   <div class="affiche-texte">
     <p class="devise">Votre logiciel de généalogie, éternellement gratuit</p>
-    <p class="action"><a class="bouton" id="telecharger" href="#installer">Télécharger Filiation</a><a class="bouton second" href="#installer">Voir comment l’installer</a></p>
+    <p class="action"><a class="bouton" id="telecharger" href="#installer">Télécharger Filiation</a><button class="bouton" id="envoyer" type="button" hidden>Envoyer le lien à mon ordinateur</button><a class="bouton second" href="#installer">Voir comment l’installer</a></p>
     <p class="systemes">Gratuit et open source, pour <a href="#installer" data-systeme="windows">Windows</a>, <a href="#installer" data-systeme="mac">Mac</a> et <a href="#installer" data-systeme="linux">Linux</a></p>
   </div>
 </section>
@@ -193,16 +195,16 @@
 <section id="genealogistes" class="large genealogistes">
   <h2>Pour les généalogistes</h2>
   <p class="chapeau">Si vous fréquentez déjà les archives, voici ce que Filiation prévoit pour le travail de fond.</p>
-  <dl>
-    <div><dt>Sources et preuves</dt><dd>Chaque date peut citer sa source, avec l’image de l’acte, sa transcription, le dépôt et la cote. Vous indiquez s’il s’agit de l’original ou d’une copie. Le filtre « Source sans page ni image » donne ce qui reste à préciser.</dd></div>
-    <div><dt>Saisie d’un acte</dt><dd>Un mariage ou une naissance se saisit en une fois, l’image à côté du formulaire. Filiation reconnaît les personnes déjà présentes et montre ce qu’il va ajouter avant d’enregistrer.</dd></div>
-    <div><dt>Témoins et parrains</dt><dd>Ils se rattachent au baptême ou au mariage, qu’ils soient dans l’arbre ou simplement nommés. Leur fiche liste les actes où ils apparaissent.</dd></div>
-    <div><dt>Filiations particulières</dt><dd>Un enfant adopté garde ses deux couples de parents et vous choisissez la lignée que suit l’arbre. L’enfant naturel, le père inconnu et l’enfant trouvé se notent aussi. Les liens qui ne sont pas de naissance sont tracés en tirets.</dd></div>
-    <div><dt>Journal de recherches</dt><dd>Notez où vous avez cherché, y compris quand le registre n’a rien donné. Le journal se trie par dépôt, ce qui aide à préparer une visite.</dd></div>
-    <div><dt>Recherche et filtres</dt><dd>La recherche accepte un nom, un lieu, une année ou un numéro Sosa. Les conditions avancées se combinent avec « ou » et « sauf » : né à Cluny avant 1800, mais hors d’une lignée. Un filtre peut être enregistré.</dd></div>
-    <div><dt>Corrections en nombre</dt><dd>Quand une même commune est écrite de trois façons, Filiation signale les écritures proches et vous gardez la bonne. Une source ou une profession peut être donnée à plusieurs fiches à la fois. Tout s’annule en une étape.</dd></div>
-    <div><dt>Comparaison de GEDCOM</dt><dd>L’arbre d’un cousin se compare au vôtre. Filiation montre les nouveautés et les contradictions, et vous cochez ce que vous gardez.</dd></div>
-  </dl>
+  <div class="volets">
+    <details open><summary>Sources et preuves</summary><p>Chaque date peut citer sa source, avec l’image de l’acte, sa transcription, le dépôt et la cote. Vous indiquez s’il s’agit de l’original ou d’une copie. Le filtre « Source sans page ni image » donne ce qui reste à préciser.</p></details>
+    <details open><summary>Saisie d’un acte</summary><p>Un mariage ou une naissance se saisit en une fois, l’image à côté du formulaire. Filiation reconnaît les personnes déjà présentes et montre ce qu’il va ajouter avant d’enregistrer.</p></details>
+    <details open><summary>Témoins et parrains</summary><p>Ils se rattachent au baptême ou au mariage, qu’ils soient dans l’arbre ou simplement nommés. Leur fiche liste les actes où ils apparaissent.</p></details>
+    <details open><summary>Filiations particulières</summary><p>Un enfant adopté garde ses deux couples de parents et vous choisissez la lignée que suit l’arbre. L’enfant naturel, le père inconnu et l’enfant trouvé se notent aussi. Les liens qui ne sont pas de naissance sont tracés en tirets.</p></details>
+    <details open><summary>Journal de recherches</summary><p>Notez où vous avez cherché, y compris quand le registre n’a rien donné. Le journal se trie par dépôt, ce qui aide à préparer une visite.</p></details>
+    <details open><summary>Recherche et filtres</summary><p>La recherche accepte un nom, un lieu, une année ou un numéro Sosa. Les conditions avancées se combinent avec « ou » et « sauf » : né à Cluny avant 1800, mais hors d’une lignée. Un filtre peut être enregistré.</p></details>
+    <details open><summary>Corrections en nombre</summary><p>Quand une même commune est écrite de trois façons, Filiation signale les écritures proches et vous gardez la bonne. Une source ou une profession peut être donnée à plusieurs fiches à la fois. Tout s’annule en une étape.</p></details>
+    <details open><summary>Comparaison de GEDCOM</summary><p>L’arbre d’un cousin se compare au vôtre. Filiation montre les nouveautés et les contradictions, et vous cochez ce que vous gardez.</p></details>
+  </div>
 </section>
 
 <section id="questions" class="large questions">
