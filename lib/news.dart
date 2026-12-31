@@ -6,6 +6,10 @@ import 'i18n.dart';
 import 'update.dart';
 
 const news = <(String, List<(String, String)>)>[
+  ('0.9.2', [
+    ('Filiation a un nouveau logo : cinq branches de couleur réunies en un tronc.', 'Filiation has a new logo: five coloured branches joining into one trunk.'),
+    ('Un nouvel utilisateur choisit son thème au premier lancement ; le vôtre ne change pas.', 'New users pick their theme at first launch; yours stays the same.'),
+  ]),
   ('0.9.1', [
     ('Les modifications d’un autre ordinateur arrivent même si le service de stockage les livre en retard.', 'Changes from another computer now arrive even when the storage service delivers them late.'),
     ('« Plusieurs appareils » montre ce qui est envoyé et reçu, avec un bouton « Vérifier maintenant ».', '“Several devices” shows what was sent and received, with a “Check now” button.'),
