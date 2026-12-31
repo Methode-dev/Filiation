@@ -6,6 +6,11 @@ import 'i18n.dart';
 import 'update.dart';
 
 const news = <(String, List<(String, String)>)>[
+  ('0.9.1', [
+    ('Les modifications d’un autre ordinateur arrivent même si le service de stockage les livre en retard.', 'Changes from another computer now arrive even when the storage service delivers them late.'),
+    ('« Plusieurs appareils » montre ce qui est envoyé et reçu, avec un bouton « Vérifier maintenant ».', '“Several devices” shows what was sent and received, with a “Check now” button.'),
+    ('Un acte lu par un assistant IA s’affiche avec son image pendant la relecture.', 'A record read by an AI assistant is shown with its picture while you review it.'),
+  ]),
   ('0.9.0', [
     ('« Saisir un acte » enregistre un mariage ou une naissance en une fois, l’image à côté.', '“Enter a record” saves a whole marriage or birth at once, with its picture alongside.'),
     ('Un assistant IA peut lire l’image d’un acte et préremplir la fenêtre, que vous relisez.', 'An AI assistant can read the picture of a record and fill in the form for you to check.'),
