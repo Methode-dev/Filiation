@@ -17,7 +17,7 @@ import 'package:url_launcher/url_launcher.dart';
 import 'i18n.dart';
 import 'install.dart';
 
-const appVersion = '0.8.1'; // suit pubspec.yaml, un test le contrôle
+const appVersion = '0.8.2'; // suit pubspec.yaml, un test le contrôle
 
 /// Le numéro du dépôt ne change pas quand on le renomme, contrairement à son
 /// adresse. Les versions jusqu'à 0.5.1 exigeaient l'ancien nom, GEDFI.

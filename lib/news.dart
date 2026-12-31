@@ -6,6 +6,10 @@ import 'i18n.dart';
 import 'update.dart';
 
 const news = <(String, List<(String, String)>)>[
+  ('0.8.2', [
+    ('Sous Windows, les mises à jour s’installent enfin en deux clics.', 'On Windows, updates now install in two clicks.'),
+    ('Si une mise à jour échoue, le bandeau en donne la raison.', 'If an update fails, the banner says why.'),
+  ]),
   ('0.8.1', [
     ('La carte suit de nouveau la souris sans à-coups, en déplacement comme en zoom.', 'The map follows the mouse smoothly again, when moving and zooming.'),
   ]),
