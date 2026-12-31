@@ -143,6 +143,17 @@
     a.addEventListener('click', () => { try { localStorage.setItem('langue', a.dataset.langue); } catch (e) { /* stockage refusé */ } });
   }
 
+  // ---- Bandeau cookies ----
+  // Le site n'en dépose pas : le bandeau informe, il n'y a rien à accepter ou refuser.
+  const bandeau = document.getElementById('cookies');
+  let lu = false;
+  try { lu = localStorage.getItem('cookies-lu') === '1'; } catch (e) { /* stockage refusé */ }
+  bandeau.hidden = lu;
+  bandeau.querySelector('button').addEventListener('click', () => {
+    bandeau.hidden = true;
+    try { localStorage.setItem('cookies-lu', '1'); } catch (e) { /* stockage refusé */ }
+  });
+
   // ---- Installation ----
   const ua = navigator.userAgent;
   const mobile = /Android|iPhone|iPad|Mobile/.test(ua) || (/Macintosh/.test(ua) && navigator.maxTouchPoints > 1);

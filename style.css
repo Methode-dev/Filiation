@@ -150,6 +150,12 @@ details p { margin: 0; padding: 0 0 1.25rem 1.2rem }
 .pied p { max-width: 85ch; margin-top: .4rem }
 .pied .powered { margin-top: 1.2rem; color: var(--encre) }
 
+.cookies { position: fixed; z-index: 5; left: 1rem; right: 1rem; bottom: 1rem; max-width: 40rem; display: flex; align-items: center; gap: 1.25rem; padding: .9rem 1.1rem; background: var(--papier); border: 1px solid #a49d8d; border-radius: 10px }
+.cookies[hidden] { display: none }
+.cookies p { margin: 0; font-size: 1rem; line-height: 1.45 }
+.cookies button { flex: none; font: 600 1rem/1 Bricolage, sans-serif; color: var(--lin); background: var(--encre); border: 0; border-radius: 8px; padding: .8rem 1.1rem; cursor: pointer }
+.cookies button:hover { background: #34433f }
+
 @media (max-width: 62rem) {
   .demo { grid-template-columns: 1fr }
   .affiche { grid-template-columns: auto 1fr }
