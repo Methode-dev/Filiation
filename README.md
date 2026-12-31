@@ -1,8 +1,24 @@
-# Filiation
+<p align="center"><img src="docs/images/banner.png" alt="Filiation" width="100%"></p>
 
-Filiation draws your family tree on your own computer. It is free, it works on Windows, macOS and Linux, and it speaks English and French.
+<p align="center">
+  <strong>Your family tree, drawn on your own computer.</strong><br>
+  Votre arbre généalogique, dessiné sur votre ordinateur.
+</p>
 
-> Filiation dessine votre arbre généalogique sur votre ordinateur. Il est gratuit, fonctionne sous Windows, macOS et Linux, et parle français et anglais.
+<p align="center">
+  Download · Télécharger<br>
+  <a href="https://github.com/Methode-dev/Filiation/releases/latest/download/Filiation-windows.zip"><strong>Windows</strong></a>
+  &nbsp;·&nbsp;
+  <a href="https://github.com/Methode-dev/Filiation/releases/latest/download/Filiation-macos.zip"><strong>macOS</strong></a>
+  &nbsp;·&nbsp;
+  <a href="https://github.com/Methode-dev/Filiation/releases/latest/download/Filiation-linux.tar.gz"><strong>Linux</strong></a>
+  <br>
+  <a href="#installer">How to install · Comment installer</a>
+</p>
+
+Filiation is free and open source. It reads and writes GEDCOM, the file format genealogy programs share, and it speaks English and French.
+
+> Filiation est gratuit et libre. Il lit et écrit le GEDCOM, le format commun aux logiciels de généalogie, et parle français et anglais.
 
 ![A family tree drawn as coloured threads, with a red thread linking a great-grandfather to his great-granddaughter](docs/images/thread.jpg)
 

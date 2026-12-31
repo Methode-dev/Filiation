@@ -1,4 +1,4 @@
-/// Dessine le logo et toutes les icônes de l'application, macOS et Windows.
+/// Dessine le logo et toutes les icônes de l'application, et l'en-tête du README.
 ///   flutter test tool/icone.dart
 library;
 
@@ -7,6 +7,7 @@ import 'dart:typed_data';
 import 'dart:ui' as ui;
 
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 const linen = Color(0xFFF3EDE0), deep = Color(0xFF0D2F2D);
@@ -69,6 +70,29 @@ Future<Uint8List> png(ui.Image m, int size) async {
   return (await (await r.endRecording().toImage(size, size)).toByteData(format: ui.ImageByteFormat.png))!.buffer.asUint8List();
 }
 
+/// L'en-tête du README : les branches entrent par la gauche, le tronc mène au nom.
+Future<Uint8List> banner() async {
+  final font = FontLoader('Titre')..addFont(File('assets/fonts/Bricolage-800.ttf').readAsBytes().then((b) => ByteData.sublistView(b)));
+  await font.load();
+  const w = 1600.0, h = 420.0;
+  // Les rubans d'abord, en grand et sans lissage, comme pour l'icône.
+  final big = ui.PictureRecorder(), b = Canvas(big)..scale(4);
+  b.drawRRect(RRect.fromRectAndRadius(const Rect.fromLTWH(0, 0, w, h), const Radius.circular(36)), Paint()..isAntiAlias = false..color = deep);
+  b.clipRRect(RRect.fromRectAndRadius(const Rect.fromLTWH(0, 0, w, h), const Radius.circular(36)), doAntiAlias: false);
+  b.translate(0, h / 2 - 512 * .56);
+  b.scale(.56);
+  tree(b, ribbons(tip: -120, fork: 720, base: 1060, gap: 142), trunk: linen, fork: 720);
+  final image = await big.endRecording().toImage(w.toInt() * 4, h.toInt() * 4);
+  final r = ui.PictureRecorder(), c = Canvas(r);
+  c.drawImageRect(image, const Rect.fromLTWH(0, 0, w * 4, h * 4), const Rect.fromLTWH(0, 0, w, h), Paint()..filterQuality = FilterQuality.medium);
+  final t = TextPainter(
+      textDirection: TextDirection.ltr,
+      text: const TextSpan(text: 'Filiation', style: TextStyle(fontFamily: 'Titre', fontSize: 196, height: 1, letterSpacing: -6, color: linen, fontWeight: FontWeight.w800, fontVariations: [FontVariation('wght', 800)])))
+    ..layout();
+  t.paint(c, Offset(668, h / 2 - t.height / 2 + 12));
+  return (await (await r.endRecording().toImage(w.toInt(), h.toInt())).toByteData(format: ui.ImageByteFormat.png))!.buffer.asUint8List();
+}
+
 /// Un fichier .ico : un sommaire, puis les PNG à la suite.
 List<int> ico(Map<int, List<int>> images) {
   final head = BytesBuilder(), body = BytesBuilder();
@@ -81,7 +105,7 @@ List<int> ico(Map<int, List<int>> images) {
   return [...head.takeBytes(), ...body.takeBytes()];
 }
 
-void main() => test('icônes', () async {
+void main() => testWidgets('icônes', (t) => t.runAsync(() async {
       final all = ribbons();
       for (var i = 0; i < all.length; i++) {
         for (var j = i + 1; j < all.length; j++) {
@@ -94,4 +118,5 @@ void main() => test('icônes', () async {
         File('macos/Runner/Assets.xcassets/AppIcon.appiconset/app_icon_$s.png').writeAsBytesSync(await png(m, s));
       }
       File('windows/runner/resources/app_icon.ico').writeAsBytesSync(ico({for (final s in [16, 24, 32, 48, 64, 128, 256]) s: await png(m, s)}));
-    });
+      File('docs/images/banner.png').writeAsBytesSync(await banner());
+    }));
