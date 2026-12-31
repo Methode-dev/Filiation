@@ -147,7 +147,8 @@ details p { margin: 0; padding: 0 0 1.25rem 1.2rem }
 .methode a:hover { text-decoration: underline }
 
 .pied { margin-top: 0; padding-top: 1.75rem; padding-bottom: 2.5rem; font-size: 1rem; color: var(--encre2) }
-.pied p { max-width: none; margin-top: .4rem }
+.pied p { max-width: 85ch; margin-top: .4rem }
+.pied .powered { margin-top: 1.2rem; color: var(--encre) }
 
 @media (max-width: 62rem) {
   .demo { grid-template-columns: 1fr }
