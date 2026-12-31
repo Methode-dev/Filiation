@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:path/path.dart' as p;
 
 import '../i18n.dart';
+import 'import_view.dart';
 import 'scenes/scene.dart';
 import 'settings.dart';
 import 'share_view.dart';
@@ -44,6 +45,7 @@ class Home extends StatelessWidget {
                           Wrap(spacing: 10, runSpacing: 10, crossAxisAlignment: WrapCrossAlignment.center, children: [
                             FilledButton(onPressed: () => openTree(context, st), child: Text(tr('Ouvrir un fichier GEDCOM', 'Open a GEDCOM file'))),
                             Btn(label: tr('Commencer un arbre', 'Start a tree'), onTap: () => newTree(context, st)),
+                            Btn(label: tr('Venir d’un autre logiciel', 'Come from another program'), onTap: () => showImport(context, st)),
                             Btn(label: tr('Rejoindre un arbre partagé', 'Join a shared tree'), onTap: () => showShare(context, st)),
                             Btn(label: tr('Voir un exemple', 'See an example'), onTap: st.openExample),
                           ]),

@@ -6,6 +6,11 @@ import 'i18n.dart';
 import 'update.dart';
 
 const news = <(String, List<(String, String)>)>[
+  ('0.9.5', [
+    ('Un arbre Heredis s’ouvre directement, sans export : « Venir d’un autre logiciel ».', 'A Heredis tree opens directly, without exporting: “Come from another program”.'),
+    ('Avant d’enregistrer, un bilan compte ce qui est repris et signale ce qui ne l’est pas.', 'Before saving, a summary counts what was read and lists what was not.'),
+    ('Une nouvelle version s’annonce par un message au centre de la fenêtre.', 'A new version is announced by a message in the middle of the window.'),
+  ]),
   ('0.9.2', [
     ('Filiation a un nouveau logo : cinq branches de couleur réunies en un tronc.', 'Filiation has a new logo: five coloured branches joining into one trunk.'),
     ('Un nouvel utilisateur choisit son thème au premier lancement ; le vôtre ne change pas.', 'New users pick their theme at first launch; yours stays the same.'),

@@ -7,6 +7,7 @@ import 'package:path/path.dart' as p;
 
 import '../gedcom/node.dart';
 import '../i18n.dart';
+import '../import/foreign.dart';
 import '../news.dart';
 import '../model/tree.dart';
 import 'assistant_view.dart';
@@ -28,6 +29,7 @@ import 'settings.dart';
 import 'deed_view.dart';
 import '../share/sync.dart';
 import 'share_view.dart';
+import 'import_view.dart';
 import 'state.dart';
 import 'backups_view.dart';
 import 'print_dialog.dart';
@@ -37,6 +39,7 @@ import 'values_view.dart';
 import 'view_bar.dart';
 
 const gedcomType = XTypeGroup(label: 'GEDCOM', extensions: ['ged', 'gedcom'], uniformTypeIdentifiers: ['public.data']);
+const _openType = XTypeGroup(label: 'GEDCOM, Heredis', extensions: ['ged', 'gedcom', 'heredis'], uniformTypeIdentifiers: ['public.data']);
 
 void say(BuildContext context, String text) => ScaffoldMessenger.of(context)
   ..clearSnackBars()
@@ -59,8 +62,10 @@ Future<bool> canLeave(BuildContext context, AppState st) async {
 }
 
 Future<void> openTree(BuildContext context, AppState st, [String? path]) async {
-  path ??= (await openFile(acceptedTypeGroups: [gedcomType]))?.path;
-  if (path == null || !context.mounted || !await canLeave(context, st)) return;
+  path ??= (await openFile(acceptedTypeGroups: [_openType]))?.path;
+  if (path == null || !context.mounted) return;
+  if (originOf(treeFolder(path)) != null && !path.toLowerCase().endsWith('.ged')) return showImport(context, st, from: path);
+  if (!await canLeave(context, st)) return;
   // Dans le dossier commun, le GEDCOM est la version de départ : elle ne bouge plus.
   final shared = await SharedPlace.read(Directory(p.dirname(path)));
   if (shared != null) {
@@ -194,6 +199,7 @@ class WorkspaceState extends State<Workspace> {
         ]),
         (tr('Arbre', 'Tree'), [
           MenuLine(Icons.folder_open, tr('Ouvrir un GEDCOM', 'Open a GEDCOM'), () => openTree(context, st), keys: _cmd('O')),
+          MenuLine(Icons.move_to_inbox_outlined, tr('Venir d’un autre logiciel', 'Come from another program'), () => showImport(context, st)),
           MenuLine(Icons.history_edu, tr('Saisir un acte', 'Enter a record'), () => showDeed(context, st), keys: _cmd('N')),
           MenuLine(Icons.merge, tr('Comparer et fusionner un GEDCOM', 'Compare and merge a GEDCOM'), () => compareWith(context, st)),
           MenuLine(Icons.spellcheck, tr('Corriger lieux, professions et noms', 'Correct places, jobs and surnames'), () => showValues(context, st)),

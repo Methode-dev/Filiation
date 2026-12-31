@@ -54,9 +54,13 @@ On a Mac, first drag Filiation into the Applications folder and try to open it. 
 
 ## Start your tree · Commencer votre arbre
 
-If you already use Geneanet, Heredis, Gramps or another genealogy program, export your tree from it as a GEDCOM file. This is the format they all share, and its name ends in `.ged`. In Filiation, choose “Open a GEDCOM file”.
+If you use Heredis, click “Come from another program” and choose your tree’s folder, whose name ends in “.hmw”. Filiation makes its own copy and leaves the Heredis tree untouched.
 
-> Si vous utilisez déjà Geneanet, Heredis, Gramps ou un autre logiciel de généalogie, exportez-y votre arbre au format GEDCOM. C'est le format qu'ils ont en commun, et le nom du fichier finit par `.ged`. Dans Filiation, choisissez « Ouvrir un fichier GEDCOM ».
+> Si vous utilisez Heredis, cliquez sur « Venir d'un autre logiciel » et choisissez le dossier de votre arbre, dont le nom finit par « .hmw ». Filiation en fait sa propre copie et ne touche pas à l'arbre d'Heredis.
+
+If you already use Geneanet, Généatique, Gramps or another genealogy program, export your tree from it as a GEDCOM file. This is the format they all share, and its name ends in `.ged`. In Filiation, choose “Open a GEDCOM file”.
+
+> Si vous utilisez déjà Geneanet, Généatique, Gramps ou un autre logiciel de généalogie, exportez-y votre arbre au format GEDCOM. C'est le format qu'ils ont en commun, et le nom du fichier finit par `.ged`. Dans Filiation, choisissez « Ouvrir un fichier GEDCOM ».
 
 If you are starting from nothing, choose “Start a tree” and enter the first person. You then add parents, partners and children from each person's card, with “Add a relative”.
 

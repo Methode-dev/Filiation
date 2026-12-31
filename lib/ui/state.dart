@@ -8,6 +8,7 @@ import 'package:path/path.dart' as p;
 
 import '../gedcom/node.dart';
 import '../i18n.dart';
+import '../import/foreign.dart';
 import '../model/checks.dart';
 import '../model/compare.dart';
 import '../model/conditions.dart';
@@ -375,6 +376,16 @@ class AppState extends ChangeNotifier {
     await share.attach();
     notifyListeners();
     unawaited(share.sync());
+  }
+
+  /// Enregistre dans [file] un arbre repris d'un autre logiciel, puis l'ouvre.
+  Future<void> adopt(String file, Imported from) async {
+    await flush();
+    await File(file).writeAsString(writeGedcom(from.roots), flush: true);
+    if (from.rootId != null) prefs.setRoot(file, from.rootId!);
+    if (from.mediaFolder != null) prefs.set('medias', {...?(prefs.data['medias'] as Map?)?.cast<String, dynamic>(), file: [from.mediaFolder]});
+    await open(file);
+    _found.clear();
   }
 
   static List<GedNode> _parse(Uint8List b) => parseGedcom(decodeGedcom(b));

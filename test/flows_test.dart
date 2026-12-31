@@ -1,6 +1,10 @@
+import 'dart:async';
 import 'dart:io';
 import 'dart:math';
 
+import 'package:filiation/import/heredis.dart';
+import 'package:filiation/ui/home.dart';
+import 'package:filiation/ui/import_view.dart';
 import 'package:filiation/main.dart';
 import 'package:filiation/news.dart';
 import 'package:filiation/ui/scenes/scene.dart';
@@ -41,6 +45,7 @@ import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 import 'screens_test.dart' as screens;
+import 'heredis_sample.dart';
 
 /// Saisie et enregistrement, avec de vrais fichiers dans un dossier temporaire.
 void main() {
@@ -1107,6 +1112,48 @@ void main() {
     expect(find.byType(AlertDialog), findsNothing);
     expect(find.textContaining('9.9.9'), findsNothing);
   });
+
+  testWidgets('venir d’Heredis : choisir, contrôler, enregistrer', (t) async {
+    final dir = Directory.systemTemp.createTempSync('filiation-reprise');
+    addTearDown(() => dir.deleteSync(recursive: true));
+    final st = await screens.start(t, const Size(1280, 860), open: false);
+    st.setLook(defaultLook);
+    await screens.settle(t);
+    await t.tap(find.text('Venir d’un autre logiciel'));
+    await screens.settle(t);
+    await screens.shoot(t, 'reprise-choix');
+    await t.tap(find.text('Fermer'));
+    await screens.settle(t);
+
+    final c = t.element(find.byType(Home));
+    showImport(c, st, from: '${dir.path}/Famille.gwa');
+    await screens.settle(t);
+    expect(find.textContaining('Exportez votre généalogie en GEDCOM'), findsOneWidget);
+    await t.tap(find.text('Fermer'));
+    await screens.settle(t);
+
+    final path = await t.runAsync(() async => writeSample(dir));
+    showImport(c, st, from: path);
+    for (var i = 0; i < 60 && find.text('Votre arbre Heredis est lu').evaluate().isEmpty; i++) {
+      await t.runAsync(() => Future<void>.delayed(const Duration(milliseconds: 100)));
+      await t.pump();
+    }
+    expect(find.text('Votre arbre Heredis est lu'), findsOneWidget);
+    await screens.settle(t);
+    await screens.shoot(t, 'reprise-bilan');
+    Navigator.of(c, rootNavigator: true).pop();
+    await screens.settle(t);
+
+    final got = readHeredis(path!), file = '${dir.path}/Morel.ged';
+    unawaited(st.adopt(file, got));
+    for (var i = 0; i < 60 && !st.isOpen; i++) {
+      await screens.settle(t);
+    }
+    expect((st.path, st.root.name), (file, 'Cadet MOREL'));
+    expect(st.mediaPath(st.tree.persons['I10']!.media.first), endsWith('portrait.jpg'));
+    await screens.settle(t);
+    await screens.shoot(t, 'reprise-ouvert');
+  }, skip: !hasSqlite);
 
   testWidgets('premier lancement : le thème se choisit avant d’entrer', (t) async {
     final dir = Directory.systemTemp.createTempSync('filiation-theme');
