@@ -150,6 +150,9 @@ class Look {
   }
 }
 
+/// Celui des nouveaux utilisateurs.
+Look get defaultLook => builtInLooks.firstWhere((l) => l.id == 'lin');
+
 /// Les thèmes fournis. Le premier est celui d'origine.
 List<Look> get builtInLooks => _builtIn ??= [
       Look('fil', 'Laine', const Color(0xFF0D2F2D), const Color(0xFF092422), const Color(0xFFF3EFE4), const Color(0xFFFF4B33),

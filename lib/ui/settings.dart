@@ -11,6 +11,7 @@ import '../i18n.dart';
 import '../news.dart';
 import '../update.dart';
 import 'look.dart';
+import 'scenes/scene.dart' show drawWool;
 import 'state.dart';
 import 'theme.dart';
 
@@ -102,6 +103,83 @@ class _ThemesState extends State<_Themes> {
 }
 
 /// Un aperçu : le fond, le panneau, un mot et les six laines.
+/// Le premier écran du premier lancement : on choisit ses couleurs, puis on entre.
+class FirstLook extends StatelessWidget {
+  final AppState st;
+  const FirstLook(this.st, {super.key});
+
+  @override
+  Widget build(BuildContext context) => Scaffold(
+      body: Center(
+          child: SingleChildScrollView(
+              padding: const EdgeInsets.all(32),
+              child: ConstrainedBox(
+                  constraints: const BoxConstraints(maxWidth: 780),
+                  child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                    Row(children: [
+                      Expanded(child: Text(tr('Bienvenue dans Filiation', 'Welcome to Filiation'), style: h2.copyWith(fontSize: 34))),
+                      Btn(label: isFrench ? 'English' : 'Français', onTap: () => st.setLanguage(!isFrench)),
+                    ]),
+                    const SizedBox(height: 10),
+                    Text(tr('Choisissez vos couleurs. Vous pourrez en changer à tout moment, dans le menu.', 'Choose your colours. You can change them at any time, in the menu.'), style: const TextStyle(fontSize: 17, height: 1.4)),
+                    const SizedBox(height: 22),
+                    Wrap(spacing: 14, runSpacing: 14, children: [for (final l in st.looks) _LookCard(l, on: l.id == C.look.id, onTap: () => st.tryLook(l))]),
+                    const SizedBox(height: 26),
+                    FilledButton(onPressed: () => st.setLook(C.look), child: Text(tr('Continuer avec « ${lookName(C.look)} »', 'Continue with “${lookName(C.look)}”'))),
+                  ])))));
+}
+
+class _LookCard extends StatelessWidget {
+  final Look l;
+  final bool on;
+  final VoidCallback onTap;
+  const _LookCard(this.l, {required this.on, required this.onTap});
+
+  @override
+  Widget build(BuildContext context) => Semantics(
+      button: true,
+      selected: on,
+      label: lookName(l),
+      excludeSemantics: true,
+      child: Material(
+          color: l.ground,
+          clipBehavior: Clip.antiAlias,
+          shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(8), side: BorderSide(color: on ? C.red : C.dim, width: on ? 4 : 1)),
+          child: InkWell(
+              onTap: onTap,
+              child: SizedBox(
+                  width: 240,
+                  child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+                    SizedBox(height: 96, child: CustomPaint(painter: _LookSketch(l))),
+                    Container(
+                        color: l.panel,
+                        padding: const EdgeInsets.fromLTRB(14, 10, 12, 11),
+                        child: Row(children: [
+                          Expanded(child: Text(lookName(l), style: strong.copyWith(color: l.text))),
+                          Icon(on ? Icons.radio_button_checked : Icons.radio_button_off, size: 20, color: on ? l.accent : l.text2),
+                        ])),
+                  ])))));
+}
+
+/// Un bout d'arbre aux couleurs du thème.
+class _LookSketch extends CustomPainter {
+  final Look l;
+  const _LookSketch(this.l);
+  @override
+  void paint(Canvas c, Size s) {
+    final mid = Offset(s.width * .66, s.height / 2);
+    for (var i = 0; i < 4; i++) {
+      final y = s.height * (.17 + i * .22);
+      drawWool(c, Path()..moveTo(18, y)..cubicTo(s.width * .36, y, s.width * .36, mid.dy, mid.dx, mid.dy), l.lines[i], 6, shadow: false);
+    }
+    drawWool(c, Path()..moveTo(mid.dx, mid.dy)..lineTo(s.width - 30, mid.dy), l.trunk, 9, shadow: false);
+    c.drawCircle(Offset(s.width - 28, mid.dy), 8, Paint()..color = l.accent);
+  }
+
+  @override
+  bool shouldRepaint(_LookSketch old) => old.l != l;
+}
+
 class _Swatch extends StatelessWidget {
   final Look l;
   const _Swatch(this.l);

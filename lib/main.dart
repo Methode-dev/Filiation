@@ -41,7 +41,7 @@ Future<void> main(List<String> args) async {
     }
   }
   final seen = state.prefs.data['version'] as String?;
-  final fresh = newsSince(seen, known: state.prefs.data.isNotEmpty);
+  final fresh = newsSince(seen, known: !state.mustChooseLook);
   if (seen != appVersion) state.prefs.set('version', appVersion);
   runApp(FiliationApp(state, news: fresh));
   unawaited(state.updater.place?.cleanUp());
@@ -134,7 +134,7 @@ class _FiliationAppState extends State<FiliationApp> {
           supportedLocales: const [Locale('fr'), Locale('en')],
           localizationsDelegates: GlobalMaterialLocalizations.delegates,
           home: Column(children: [
-            Expanded(child: widget.state.isOpen ? Workspace(widget.state) : Home(widget.state)),
+            Expanded(child: widget.state.mustChooseLook ? FirstLook(widget.state) : widget.state.isOpen ? Workspace(widget.state) : Home(widget.state)),
             UpdateBar(widget.state),
           ])));
 }

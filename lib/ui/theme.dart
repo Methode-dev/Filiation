@@ -4,7 +4,7 @@ import 'look.dart';
 
 /// Les couleurs du thème en cours, par rôle.
 abstract class C {
-  static Look look = builtInLooks.first;
+  static Look look = defaultLook;
   static Color get cloth => look.ground;
   static Color get deep => look.panel;
   static Color get wool => look.text;

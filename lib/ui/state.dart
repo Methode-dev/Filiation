@@ -107,10 +107,18 @@ class AppState extends ChangeNotifier {
   // ------------------------------------------------------------------ thèmes
 
   final List<Look> _own = [];
-  List<Look> get looks => [...builtInLooks, ..._own];
+  /// Celui par défaut d'abord.
+  List<Look> get looks => [defaultLook, ...builtInLooks.where((l) => l != defaultLook), ..._own];
+
+  /// Au tout premier lancement, le thème se choisit avant le reste. Fermer
+  /// Filiation sans choisir repose la question la fois suivante.
+  bool get mustChooseLook => prefs.data['theme'] == _toChoose;
+  static const _toChoose = 'a-choisir';
   Directory? get _lookFolder => prefs.file == null ? null : Directory(p.join(prefs.file!.parent.path, 'themes'));
 
   void _loadLooks() {
+    // Avant la 0.9.2, « Laine » s'appliquait sans être noté : ceux qui l'ont le gardent.
+    if (prefs.file != null && prefs.data['theme'] == null) prefs.set('theme', prefs.data.isEmpty ? _toChoose : 'fil');
     try {
       for (final f in _lookFolder?.listSync().whereType<File>() ?? const <File>[]) {
         if (!f.path.endsWith('.json')) continue;
@@ -124,7 +132,15 @@ class AppState extends ChangeNotifier {
       // Pas encore de thème personnel.
     }
     _own.sort((a, b) => fold(a.name).compareTo(fold(b.name)));
-    C.look = looks.where((l) => l.id == prefs.data['theme']).firstOrNull ?? builtInLooks.first;
+    C.look = looks.where((l) => l.id == prefs.data['theme']).firstOrNull ?? defaultLook;
+  }
+
+  /// Montre un thème sans le retenir.
+  void tryLook(Look l) {
+    C.look = l;
+    revision++;
+    notifyListeners();
+    repaintEverything();
   }
 
   void setLook(Look l) {
@@ -157,7 +173,7 @@ class AppState extends ChangeNotifier {
     final f = _lookFolder == null ? null : File(p.join(_lookFolder!.path, '${l.id.substring(6)}.json'));
     if (f != null && f.existsSync()) f.deleteSync();
     _own.remove(l);
-    C.look.id == l.id ? setLook(builtInLooks.first) : notifyListeners();
+    C.look.id == l.id ? setLook(defaultLook) : notifyListeners();
   }
 
   FamilyTree? _tree;

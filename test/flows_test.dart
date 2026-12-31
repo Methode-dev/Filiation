@@ -1,6 +1,7 @@
 import 'dart:io';
 import 'dart:math';
 
+import 'package:filiation/main.dart';
 import 'package:filiation/news.dart';
 import 'package:filiation/ui/scenes/scene.dart';
 import 'package:filiation/ui/scenes/map_scene.dart';
@@ -1064,12 +1065,58 @@ void main() {
     expect(find.text('Redémarrer maintenant'), findsNothing);
   });
 
+  testWidgets('premier lancement : le thème se choisit avant d’entrer', (t) async {
+    final dir = Directory.systemTemp.createTempSync('filiation-theme');
+    addTearDown(() => dir.deleteSync(recursive: true));
+    final file = File('${dir.path}/reglages.json');
+    await screens.start(t, const Size(1000, 760), open: false);
+    // Quitter sans choisir repose la question.
+    expect(AppState(Prefs(file)).mustChooseLook, isTrue);
+    final st = AppState(Prefs(file));
+    isFrench = true;
+    expect(st.mustChooseLook, isTrue);
+    expect(C.look.id, 'lin');
+    await t.pumpWidget(RepaintBoundary(key: const Key('shot'), child: FiliationApp(st, key: UniqueKey())));
+    await screens.settle(t);
+    expect(find.text('Ouvrir un fichier GEDCOM'), findsNothing);
+    await screens.shoot(t, 'premier-lin');
+    await t.tap(find.text('Nuit'));
+    await screens.settle(t);
+    await screens.shoot(t, 'premier-nuit');
+    expect(st.mustChooseLook, isTrue, reason: 'essayer n’est pas choisir');
+    await t.tap(find.text('Continuer avec « Nuit »'));
+    await screens.settle(t);
+    expect(find.text('Ouvrir un fichier GEDCOM'), findsOneWidget);
+    final again = AppState(Prefs(file));
+    expect(again.mustChooseLook, isFalse);
+    expect(C.look.id, 'nuit');
+
+    // Déjà installé avant ce choix : rien ne change.
+    file.writeAsStringSync('{"recents":[]}');
+    expect(AppState(Prefs(file)).mustChooseLook, isFalse);
+    expect(C.look.id, 'fil');
+    st.setLook(defaultLook);
+  });
+
+  testWidgets('premier lancement, petite fenêtre', (t) async {
+    final dir = Directory.systemTemp.createTempSync('filiation-theme');
+    addTearDown(() => dir.deleteSync(recursive: true));
+    await screens.start(t, const Size(560, 480), open: false);
+    final st = AppState(Prefs(File('${dir.path}/reglages.json')));
+    isFrench = false;
+    await t.pumpWidget(RepaintBoundary(key: const Key('shot'), child: FiliationApp(st, key: UniqueKey())));
+    await screens.settle(t);
+    await screens.shoot(t, 'premier-petit');
+    st.setLook(defaultLook);
+    await screens.settle(t);
+  });
+
   testWidgets('thèmes : choix, application immédiate', (t) async {
     final st = await screens.start(t, const Size(1280, 860));
     final c = t.element(find.byType(Workspace));
     showThemes(c, st);
     await screens.settle(t);
-    for (final l in builtInLooks.skip(1)) {
+    for (final l in builtInLooks) {
       await t.tap(find.text(lookName(l)));
       await screens.settle(t);
       expect(C.look, l);
@@ -1085,7 +1132,7 @@ void main() {
         await screens.shoot(t, 'theme-${l.id}-${v.name}');
       }
     }
-    st.setLook(builtInLooks.first);
+    st.setLook(defaultLook);
   });
 
   testWidgets('cadre : le bouton ouvre l’export de l’image encadrée', (t) async {
@@ -1200,14 +1247,14 @@ void main() {
 
     final had = st.root.events.length;
     st.edit('Essai avec un nom de modification vraiment très long pour le menu', (e) => e.rec(st.root.id).children.removeWhere((n) => n.tag == 'BIRT'));
-    st.setLook(builtInLooks[1]);
+    st.setLook(defaultLook);
     await screens.settle(t);
     await open();
     await screens.shoot(t, 'menu-lin');
     await t.tap(find.textContaining('Annuler : Essai'));
     await screens.settle(t);
     expect(st.root.events.length, had);
-    st.setLook(builtInLooks.first);
+    st.setLook(defaultLook);
 
     // Petite fenêtre : le menu défile jusqu'à la dernière ligne.
     t.view.physicalSize = const Size(1000, 480);
