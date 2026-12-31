@@ -1,0 +1,223 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Filiation, your family tree on your own computer</title>
+<meta name="description" content="Filiation is a free and open source genealogy program for Windows, Mac and Linux. It draws your family tree and keeps it on your computer.">
+<meta name="theme-color" content="#F1ECE0">
+<meta property="og:title" content="Filiation">
+<meta property="og:description" content="Your genealogy software, free forever.">
+<meta property="og:type" content="website">
+<meta property="og:locale" content="en_GB">
+<meta property="og:url" content="https://methode-dev.github.io/Filiation/en/">
+<meta property="og:image" content="https://methode-dev.github.io/Filiation/images/partage.png">
+<link rel="canonical" href="https://methode-dev.github.io/Filiation/en/">
+<link rel="alternate" hreflang="fr" href="https://methode-dev.github.io/Filiation/">
+<link rel="alternate" hreflang="en" href="https://methode-dev.github.io/Filiation/en/">
+<link rel="icon" href="../images/logo.svg" type="image/svg+xml">
+<link rel="preload" href="../polices/Bricolage-800.ttf" as="font" type="font/ttf" crossorigin>
+<link rel="stylesheet" href="../style.css">
+</head>
+<body>
+<a class="saut" href="#contenu">Skip to content</a>
+
+<header class="tete"><div class="large">
+  <a class="marque" href="#contenu"><img src="../images/logo.svg" alt="" width="32" height="32">Filiation</a>
+  <nav aria-label="Sections">
+    <a href="#installer">Download</a>
+    <a href="#avantages">Benefits</a>
+    <a href="#fonctions">Features</a>
+    <a href="#genealogistes">Genealogists</a>
+    <a href="#questions">Questions</a>
+    <a href="https://github.com/Methode-dev/Filiation">Source code</a>
+    <a href="../index.html" hreflang="fr" lang="fr" data-langue="fr">Français</a>
+  </nav>
+</div></header>
+
+<main id="contenu">
+
+<section class="affiche">
+  <svg class="rubans" viewBox="0 180 1010 664" aria-hidden="true"><defs><linearGradient id="r0" gradientUnits="userSpaceOnUse" x1="380" y1="0" x2="770" y2="0"><stop stop-color="#946200"/><stop offset="1" stop-color="#1F2B29"/></linearGradient><linearGradient id="r1" gradientUnits="userSpaceOnUse" x1="380" y1="0" x2="770" y2="0"><stop stop-color="#437A1F"/><stop offset="1" stop-color="#1F2B29"/></linearGradient><linearGradient id="r2" gradientUnits="userSpaceOnUse" x1="380" y1="0" x2="770" y2="0"><stop stop-color="#B3280F"/><stop offset="1" stop-color="#1F2B29"/></linearGradient><linearGradient id="r3" gradientUnits="userSpaceOnUse" x1="380" y1="0" x2="770" y2="0"><stop stop-color="#1F6FAE"/><stop offset="1" stop-color="#1F2B29"/></linearGradient><linearGradient id="r4" gradientUnits="userSpaceOnUse" x1="380" y1="0" x2="770" y2="0"><stop stop-color="#6A4FC4"/><stop offset="1" stop-color="#1F2B29"/></linearGradient></defs><rect x="776" y="433" width="234" height="158" rx="31" fill="#1F2B29"/><path fill="url(#r0)" d="M990 432L785 432C367.8 432 457.2 185 40 185H-4000V271H40C442.6 271 356.4 464 759 464H990Z"/><path fill="url(#r1)" d="M990 464L759 464C356.4 464 442.6 327 40 327H-4000V413H40C428.1 413 344.9 496 733 496H990Z"/><path fill="url(#r2)" d="M990 496L733 496C344.9 496 428.1 469 40 469H-4000V555H40C428.1 555 344.9 528 733 528H990Z"/><path fill="url(#r3)" d="M990 528L733 528C344.9 528 428.1 611 40 611H-4000V697H40C442.6 697 356.4 560 759 560H990Z"/><path fill="url(#r4)" d="M990 560L759 560C356.4 560 442.6 753 40 753H-4000V839H40C457.2 839 367.8 592 785 592H990Z"/></svg>
+  <h1>Filiation</h1>
+  <div class="affiche-texte">
+    <p class="devise">Your genealogy software, free forever</p>
+    <p class="action"><a class="bouton" id="telecharger" href="#installer">Download Filiation</a><a class="bouton second" href="#installer">See how to install it</a></p>
+    <p class="systemes">Free and open source, for <a href="#installer" data-systeme="windows">Windows</a>, <a href="#installer" data-systeme="mac">Mac</a> and <a href="#installer" data-systeme="linux">Linux</a></p>
+  </div>
+</section>
+
+<section id="avantages" class="presentation">
+  <div class="large">
+    <div>
+      <h2>The free and open genealogy program</h2>
+      <p>Filiation is a free program for Windows, Mac and Linux. You enter your family, it draws the links and keeps everything on your computer, with no account to create.</p>
+    </div>
+    <dl>
+      <div><dt>Free</dt><dd>No subscription, no paid version.</dd></div>
+      <div><dt>Open source</dt><dd>The code is public, under the MIT licence. Anyone can read it and change it.</dd></div>
+      <div><dt>Standalone</dt><dd>Everything fits in one folder to unzip. There is no account and no server behind it.</dd></div>
+      <div><dt>Offline</dt><dd>It works without the internet.</dd></div>
+      <div><dt>Compatible</dt><dd>It reads and writes GEDCOM, the format genealogy programs share. Your tree isn’t locked in.</dd></div>
+    </dl>
+  </div>
+</section>
+
+<section id="fonctions" class="demo" aria-labelledby="demo-titre">
+  <div class="demo-arbre">
+    <h2 id="demo-titre">Click on someone, the red thread links them to Camille</h2>
+    <div id="arbre"></div>
+    <noscript><img src="../images/roue.jpg" width="1100" height="687" alt="A wheel-shaped tree in Filiation"></noscript>
+  </div>
+  <div class="fiche" id="fiche" aria-live="polite">
+    <p class="lien">Great-grandfather of Camille</p>
+    <h3>Mathieu Lavergne</h3>
+    <p class="metier">Cooper</p>
+    <dl>
+      <div><dt><i>°</i>Birth</dt><dd>26 January 1896, in Cluny</dd></div>
+      <div><dt><i>x</i>Marriage with Berthe Tessier</dt><dd>26 November 1922, in Cluny</dd></div>
+      <div><dt><i>+</i>Death</dt><dd>14 March 1965, in Solutré-Pouilly</dd></div>
+    </dl>
+  </div>
+</section>
+
+<section class="bande"><div class="large vue">
+  <figure>
+    <img src="../images/roue.jpg" width="1100" height="687" loading="lazy" alt="Filiation in the Linen theme: Camille’s ancestors in rings around her, one colour per branch">
+  </figure>
+  <div>
+    <h2>There are several ways to look at a family</h2>
+    <p>One click opens a person’s card, a double click puts them at the centre. The “Tree” button changes the drawing: you can go up to the ancestors, down to today’s cousins, or lay everyone out on a timeline.</p>
+    <p>The map shows where each person lived. Type a job in the search box, “pêcheur” (fisherman) for example, and you will see which ports your family worked in.</p>
+  </div>
+</div></section>
+
+<section class="bande papier"><div class="large erreurs">
+  <div>
+    <h2>Typing mistakes show up on their own</h2>
+    <p>Nobody copies out hundreds of dates without slipping up. The “Anomalies” view gathers what looks wrong, and you decide what to correct. If something odd turns out to be true, mark it as checked and it won’t come back.</p>
+  </div>
+  <ul class="anomalies" aria-label="Examples of anomalies in the invented family">
+    <li><strong>Baptism before birth</strong><span>Suzanne Thibault</span><small>° 27 September 1823, ~ 5 July 1822</small></li>
+    <li><strong>Married before 15</strong><span>Louise Vasseur</span><small>x at 13</small></li>
+    <li><strong>Possible duplicates</strong><span>Adèle Augustine Roussel</span><small>two cards, born 1 year apart</small></li>
+    <li><strong>Still alive past 110</strong><span>Claudine Thibault</span><small>° 1862, no death recorded</small></li>
+  </ul>
+</div></section>
+
+<section class="bande"><div class="large mur">
+  <figure><img src="../images/cadre.jpg" width="1249" height="933" loading="lazy" alt="A tree painted in India ink in a black frame, with the ancestors’ names along the branches"></figure>
+  <div>
+    <h2>Something for the wall, or for a family lunch</h2>
+    <p>The “Frame” view paints your ancestors in ink and saves the picture, ready to print.</p>
+    <p>For a tree that is easier to read, “Print a tree” makes a large chart. If it is too big for your printer, Filiation cuts it into sheets to glue together. Print them at 100%, without “fit to page”.</p>
+    <p>There are also fifteen reports in PDF or Word, including a whole family book. Living people can be left out of them.</p>
+  </div>
+</div></section>
+
+<section id="installer" class="bande papier"><div class="large installer">
+  <h2>Download and install Filiation</h2>
+  <p class="chapeau">You need a computer, as there is no version for phones or tablets. On Windows and Mac, a warning appears the first time you open it. Microsoft and Apple sell a certificate to software makers and Filiation hasn’t bought one, so your computer tells you it doesn’t know the program.</p>
+  <div class="onglets" role="tablist" aria-label="Your computer" hidden>
+    <button role="tab" id="o-windows" aria-controls="p-windows">Windows</button>
+    <button role="tab" id="o-mac" aria-controls="p-mac">Mac</button>
+    <button role="tab" id="o-linux" aria-controls="p-linux">Linux</button>
+  </div>
+  <div class="panneau" id="p-windows">
+    <h3>On Windows</h3>
+    <ol>
+      <li><a href="https://github.com/Methode-dev/Filiation/releases/latest/download/Filiation-windows.zip">Download Filiation for Windows</a>.</li>
+      <li>In your downloads, right-click the file and choose “Extract All”. Keep all the extracted files together.</li>
+      <li>Open <code>filiation.exe</code>.</li>
+      <li>When the warning appears, click “More info”, then “Run anyway”.</li>
+    </ol>
+  </div>
+  <div class="panneau" id="p-mac">
+    <h3>On a Mac</h3>
+    <ol>
+      <li><a href="https://github.com/Methode-dev/Filiation/releases/latest/download/Filiation-macos.zip">Download Filiation for Mac</a>, then double-click the file to unzip it.</li>
+      <li>Drag Filiation into the Applications folder and try to open it. The Mac will refuse, which is expected.</li>
+      <li>Go to System Settings, “Privacy &amp; Security”, and click “Open Anyway”.</li>
+    </ol>
+  </div>
+  <div class="panneau" id="p-linux">
+    <h3>On Linux</h3>
+    <ol>
+      <li><a href="https://github.com/Methode-dev/Filiation/releases/latest/download/Filiation-linux.tar.gz">Download Filiation for Linux</a> and unpack the archive.</li>
+      <li>Run <code>filiation</code> from the folder you get.</li>
+    </ol>
+  </div>
+  <p class="chapeau">After that, it opens normally. A banner tells you when a new version is out, and it installs from within the program.</p>
+</div></section>
+
+<section id="debuter" class="large debuter">
+  <h2>Where to start</h2>
+  <div class="deux">
+    <div>
+      <h3>You are starting from nothing</h3>
+      <p>Choose “Start a tree” and enter a first person, yourself for example. The “Add a relative” button on their card is then used for parents, partners and children.</p>
+      <p>A rough date is enough to begin with, and you can correct it once you find the record. There is nothing to save: Filiation does it as you type.</p>
+    </div>
+    <div>
+      <h3>You already have a tree elsewhere</h3>
+      <p>Geneanet, Heredis, Gramps and other genealogy programs can export a tree as a GEDCOM file, whose name ends in <code>.ged</code>. It is the format they share. In Filiation, choose “Open a GEDCOM file”.</p>
+      <p>Your tree stays in this format, so you can open it again in your old program.</p>
+    </div>
+  </div>
+</section>
+
+<section class="donnees">
+  <div class="large">
+    <h2>Your family stays at home</h2>
+    <div class="texte">
+      <p>The tree is a file on your computer. Filiation has no website to send it to, and even the map works offline. When it starts, it only asks GitHub, the site that hosts the program, if there is a new version. You can turn this check off.</p>
+      <p>Two options do send data out, and you have to turn them on yourself. The first shares the tree between your computers through a service such as OneDrive or Google Drive, which then holds a copy. The second connects an AI assistant such as Claude: what it reads goes to the company that runs it. People who may still be living are hidden from it by default, but a note on someone else’s card can mention them. It suggests additions and never changes the tree without your approval.</p>
+      <p>The search links on a card, to Geneanet or Gallica for example, open your browser with the person’s name when you click them.</p>
+    </div>
+  </div>
+</section>
+
+<section id="genealogistes" class="large genealogistes">
+  <h2>For genealogists</h2>
+  <p class="chapeau">If you already spend time in the archives, here is what Filiation offers for in-depth work.</p>
+  <dl>
+    <div><dt>Sources and proof</dt><dd>Every date can cite its source, with the image of the record, its transcription, the archive and the call number. You say whether it is the original or a copy. The filter “Source without page or image” lists what still needs checking.</dd></div>
+    <div><dt>Entering a record</dt><dd>A marriage or a birth goes in at once, with the image beside the form. Filiation recognises the people already in the tree and shows what it will add before saving.</dd></div>
+    <div><dt>Witnesses and godparents</dt><dd>They are attached to the baptism or the marriage, whether they are in the tree or simply named. Their card lists the records they appear in.</dd></div>
+    <div><dt>Other kinds of parentage</dt><dd>An adopted child keeps both sets of parents and you choose which line the tree follows. A child born out of wedlock, an unknown father or a foundling can be noted too. Links that are not by birth are drawn with dashes.</dd></div>
+    <div><dt>Research journal</dt><dd>Note where you have looked, including when the register gave nothing. The journal can be sorted by archive, which helps when preparing a visit.</dd></div>
+    <div><dt>Search and filters</dt><dd>The search box takes a name, a place, a year or a Sosa (Ahnentafel) number. Advanced conditions combine with “or” and “except”: born in Cluny before 1800, but outside one line. A filter can be saved.</dd></div>
+    <div><dt>Bulk corrections</dt><dd>When the same town is written in three ways, Filiation points out the similar spellings and you keep the right one. A source or an occupation can be given to several people at once. Everything can be undone in one step.</dd></div>
+    <div><dt>Comparing GEDCOM files</dt><dd>A cousin’s tree can be compared with yours. Filiation shows what is new and what disagrees, and you tick what you want to keep.</dd></div>
+  </dl>
+</section>
+
+<section id="questions" class="large questions">
+  <h2>Questions</h2>
+  <div>
+    <details><summary>Is it really free?</summary><p>Yes. Filiation is free software under the MIT licence: anyone can use it, read its code and change it.</p></details>
+    <details><summary>What if I make a mess of it?</summary><p>“Undo” takes back your latest changes. Filiation also keeps a copy of the tree at the first change of each session, in a folder next to it whose name ends in “sauvegardes”. “Go back to a backup” in the menu shows what each copy would change.</p></details>
+    <details><summary>Where do my photos go?</summary><p>They are copied into a folder next to your tree, whose name ends in “médias”. If you change computer, take the tree and that folder together.</p></details>
+    <details><summary>Can I work on two computers?</summary><p>Yes, with “Several devices” in the menu. You need a storage service such as OneDrive, iCloud Drive, Google Drive or Dropbox, and Filiation shows the steps for yours. If the two computers disagree on a date, it keeps both and asks you to choose.</p></details>
+    <details><summary>The colours tire my eyes, can I change them?</summary><p>Six themes are in the menu, under “Theme”. Linen is the one used on this page. There is a dark one for the evening and another with high contrast.</p></details>
+    <details><summary>Something isn’t working, who do I tell?</summary><p>You can <a href="https://github.com/Methode-dev/Filiation/issues">describe the problem on GitHub</a>, in English or French, with a free account. The page is public, so please don’t attach your tree.</p></details>
+  </div>
+</section>
+
+<section id="ia" class="large ia">
+  <h2>Filiation and AI</h2>
+  <div>
+    <p>Filiation is developed with the help of an AI, Claude. It is used to write the code and is not part of the program you install. Filiation works without an internet connection and doesn’t send your tree to any AI. Its only automatic connection asks GitHub if there is a new version, and you can turn it off. The code is public, so anyone can check.</p>
+    <p>If you want to, you can connect an AI assistant to your tree yourself. This option is off to begin with. With an online assistant, what it reads is sent to the company that runs it.</p>
+  </div>
+</section>
+
+</main>
+
+<footer class="large pied">
+  <p>Filiation is published under the <a href="https://github.com/Methode-dev/Filiation/blob/main/LICENSE">MIT licence</a>. The <a href="https://github.com/Methode-dev/Filiation">source code</a> and the <a href="https://github.com/Methode-dev/Filiation/blob/main/docs/DEVELOPMENT.md">technical documentation</a> are on GitHub.</p>
+  <p>Typeface: Bricolage Grotesque, under the <a href="../polices/OFL-Bricolage.txt">OFL licence</a>. This site sets no cookies.</p>
+</footer>
+<script src="../site.js"></script>
+</body>
+</html>

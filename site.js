@@ -1,5 +1,7 @@
 (() => {
   'use strict';
+  const en = document.documentElement.lang === 'en';
+  const tr = (fr, anglais) => en ? anglais : fr;
 
   // ---- L'arbre à cliquer ----
   // Numérotation Sosa : le père de n porte le numéro 2n, la mère 2n + 1.
@@ -28,11 +30,16 @@
   };
   const couleurs = { 8: '#946200', 9: '#1F6FAE', 10: '#B03A6A', 11: '#437A1F', 6: '#6A4FC4', 7: '#94501C' };
   const couleur = (n) => { while (n > 1) { if (couleurs[n]) return couleurs[n]; n >>= 1; } return '#8B8778'; };
+  const MOIS = { janvier: 'January', 'février': 'February', mars: 'March', avril: 'April', mai: 'May', juin: 'June', juillet: 'July', 'août': 'August', septembre: 'September', octobre: 'October', novembre: 'November', 'décembre': 'December' };
+  const METIERS = { Vigneron: 'Winegrower', 'Négociant': 'Merchant', 'Porcelainière': 'Porcelain maker', Tonnelier: 'Cooper', Aubergiste: 'Innkeeper', Cultivatrice: 'Farmer' };
+  // « 1er mai 1926, à Tourcoing » devient « 1 May 1926, in Tourcoing ».
+  const quand = (t) => en ? t.replace(/^(\d+)(?:er)? (\S+) (\d+), à /, (_, j, m, a) => `${j} ${MOIS[m]} ${a}, in `) : t;
   const niveau = (n) => 31 - Math.clz32(n);
 
   const lien = (n) => {
-    if (n === 1) return 'L’arbre part de Camille';
+    if (n === 1) return tr('L’arbre part de Camille', 'The tree starts from Camille');
     const pere = n % 2 === 0, g = niveau(n), cote = (n >> (g - 1)) === 2;
+    if (en) return ['', '', cote ? 'Paternal grand' : 'Maternal grand', 'Great-grand'][g].concat(pere ? 'father' : 'mother').replace(/^./, (l) => l.toUpperCase()) + ' of Camille';
     if (g === 1) return (pere ? 'Le père' : 'La mère') + ' de Camille';
     if (g === 2) return (pere ? 'Le grand-père ' + (cote ? 'paternel' : 'maternel') : 'La grand-mère ' + (cote ? 'paternelle' : 'maternelle')) + ' de Camille';
     return 'L’arrière-grand-' + (pere ? 'père' : 'mère') + ' de Camille';
@@ -116,13 +123,13 @@
       d.append(t, el('dd', texte));
       dl.append(d);
     };
-    ligne('°', 'Naissance', naissance);
+    ligne('°', tr('Naissance', 'Birth'), quand(naissance));
     if (choisi > 1) {
       const c = gens[choisi ^ 1];
-      ligne('x', `Mariage avec ${c[0]} ${c[1]}`, mariages[choisi >> 1]);
+      ligne('x', `${tr('Mariage avec', 'Marriage with')} ${c[0]} ${c[1]}`, quand(mariages[choisi >> 1]));
     }
-    if (deces) ligne('+', 'Décès', deces);
-    fiche.replaceChildren(el('p', lien(choisi), 'lien'), el('h3', `${prenom} ${nom}`), ...(metier ? [el('p', metier, 'metier')] : []), dl);
+    if (deces) ligne('+', tr('Décès', 'Death'), quand(deces));
+    fiche.replaceChildren(el('p', lien(choisi), 'lien'), el('h3', `${prenom} ${nom}`), ...(metier ? [el('p', tr(metier, METIERS[metier]), 'metier')] : []), dl);
   }
 
   montrer();
@@ -130,6 +137,11 @@
   let largeur = arbre.clientWidth;
   new ResizeObserver(() => { if (arbre.clientWidth !== largeur) { largeur = arbre.clientWidth; tracer(); } }).observe(arbre);
   if (document.fonts) document.fonts.ready.then(() => tracer());
+
+  // ---- Langue ----
+  for (const a of document.querySelectorAll('[data-langue]')) {
+    a.addEventListener('click', () => { try { localStorage.setItem('langue', a.dataset.langue); } catch (e) { /* stockage refusé */ } });
+  }
 
   // ---- Installation ----
   const ua = navigator.userAgent;
@@ -160,7 +172,7 @@
   if (systeme) {
     const b = document.getElementById('telecharger');
     b.href = panneau(systeme).querySelector('a').href;
-    b.textContent = 'Télécharger pour ' + { windows: 'Windows', mac: 'Mac', linux: 'Linux' }[systeme];
+    b.textContent = tr('Télécharger pour ', 'Download for ') + { windows: 'Windows', mac: 'Mac', linux: 'Linux' }[systeme];
     // Le fichier se télécharge, et la page montre quoi en faire.
     b.addEventListener('click', () => document.getElementById('installer').scrollIntoView());
   }

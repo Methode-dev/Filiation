@@ -25,8 +25,6 @@ a:hover { text-decoration-thickness: 2px }
 img { display: block; max-width: 100%; height: auto }
 code { font: 600 .95em Bricolage, sans-serif }
 figure { margin: 0 }
-figcaption, .demo-note { color: var(--encre2); font-size: 1rem }
-figcaption { margin-top: .75rem }
 .saut { position: absolute; left: -99rem }
 .saut:focus { left: 1rem; top: 1rem; z-index: 9; background: var(--papier); padding: .6rem 1rem }
 
@@ -87,8 +85,6 @@ h1 { font-weight: 800; font-size: clamp(3.6rem, 9.2vw, 8.5rem); line-height: 1; 
 .fiche dt { font-weight: 600; line-height: 1.35 }
 .fiche dd { margin: 0; color: var(--encre2) }
 .fiche i { position: absolute; left: 0; font-style: normal; font-weight: 800; color: var(--rouge) }
-.demo-note { grid-column: 1 / -1; margin: 0; max-width: none; padding: 1rem var(--bord); border-top: 1px solid var(--trait) }
-.demo-note { text-wrap: pretty }
 
 section.large { padding-block: clamp(3.5rem, 8vw, 6.5rem) 0 }
 .bande { padding-block: clamp(3rem, 6vw, 5rem) }
@@ -154,6 +150,8 @@ details p { margin: 0; padding: 0 0 1.25rem 1.2rem }
 @media (max-width: 44rem) {
   .deux { grid-template-columns: 1fr }
   .genealogistes dl { columns: 1 }
+  .tete .large { position: relative }
+  nav [data-langue] { position: absolute; right: var(--bord); top: .6rem }
   nav { gap: 0 1.1rem }
   nav a { font-size: 1rem; padding: .35rem 0 }
   .presentation dl div { grid-template-columns: 1fr }
