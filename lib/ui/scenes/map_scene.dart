@@ -1,13 +1,9 @@
 /// La carte des lieux, dessinée sur place : aucune tuile n'est téléchargée.
 library;
 
-import 'dart:convert';
-import 'dart:io';
-import 'dart:isolate';
 import 'dart:math';
 
 import 'package:flutter/material.dart';
-import 'package:flutter/services.dart';
 
 import '../../i18n.dart';
 import '../../model/gazetteer.dart';
@@ -15,35 +11,9 @@ import '../../model/tree.dart';
 import '../state.dart';
 import '../theme.dart';
 import 'scene.dart';
+import 'world_map.dart';
 
-double _mercY(double lat) => -log(tan(pi / 4 + lat.clamp(-84, 84) * pi / 360)) * 180 / pi;
-Offset project(double lat, double lon) => Offset(lon, _mercY(lat));
-
-class WorldMap {
-  final Path land = Path(), areas = Path(), rivers = Path();
-  static WorldMap? instance;
-  static Future<WorldMap> load() async {
-    if (instance != null) return instance!;
-    final gz = (await rootBundle.load('assets/geo/monde.json.gz')).buffer.asUint8List();
-    final data = await Isolate.run(() => jsonDecode(utf8.decode(gzip.decode(gz))) as Map<String, dynamic>);
-    final w = WorldMap();
-    void fill(Path p, List lines, bool close) {
-      for (final l in lines) {
-        final v = l as List;
-        for (var i = 0; i + 1 < v.length; i += 2) {
-          final o = project((v[i + 1] as num) / 1000, (v[i] as num) / 1000);
-          i == 0 ? p.moveTo(o.dx, o.dy) : p.lineTo(o.dx, o.dy);
-        }
-        if (close) p.close();
-      }
-    }
-
-    fill(w.land, data['pays'] as List, true);
-    fill(w.areas, data['deps'] as List, true);
-    fill(w.rivers, data['fleuves'] as List, false);
-    return instance = w;
-  }
-}
+export 'world_map.dart' show WorldMap, project;
 
 class Site {
   final String name;
@@ -100,6 +70,9 @@ class MapScene extends Scene {
   MapScene(this.state);
 
   @override
+  Listenable? get redraw => WorldMap.instance?.backdrop;
+
+  @override
   double get maxSx => 900;
   @override
   double get maxSy => 900;
@@ -140,11 +113,30 @@ class MapScene extends Scene {
     final who = picked ? state.matching : state.highlightLabel == null ? null : state.highlight;
     if (_counted == null || !identical(who, _for)) {
       _for = who;
+      _tones.clear();
       _counted = [for (final x in sites.all) (x, [for (final p in x.people.keys) if (who == null || who.contains(p)) p])]..sort((a, b) => b.$2.length.compareTo(a.$2.length));
     }
     return _counted!;
   }
 
+  /// La couleur la plus présente en un lieu, gardée tant que rien ne change.
+  Color _tone(Site x, List<Person> who, Moment m) {
+    if (!identical(_look, C.look)) {
+      _look = C.look;
+      _tones.clear();
+    }
+    return _tones.putIfAbsent(x, () {
+      final tone = <Color, int>{};
+      for (final p in who) {
+        final k = m.colorOf(p);
+        tone[k] = (tone[k] ?? 0) + (k == C.other ? 1 : 3);
+      }
+      return tone.isEmpty ? C.other : tone.entries.reduce((a, b) => b.value > a.value ? b : a).key;
+    });
+  }
+
+  final Map<Site, Color> _tones = {};
+  Object? _look;
   Set<Person>? _for;
   List<(Site, List<Person>)>? _counted;
 
@@ -177,23 +169,8 @@ class MapScene extends Scene {
 
   @override
   void paint(Canvas c, Size s, Camera cam, Moment m) {
-    final w = WorldMap.instance;
-    if (w != null) {
-      c.save();
-      c.translate(s.width / 2, s.height / 2);
-      c.scale(cam.sx);
-      c.translate(-cam.center.dx, -cam.center.dy);
-      Paint line(Color k, double px) => Paint()
-        ..style = PaintingStyle.stroke
-        ..strokeJoin = StrokeJoin.round
-        ..strokeWidth = px / cam.sx
-        ..color = k;
-      c.drawPath(w.land, Paint()..color = C.land);
-      if (cam.sx > 24) c.drawPath(w.areas, line(C.veil(0.19), .8));
-      if (cam.sx > 18) c.drawPath(w.rivers, line(C.cloth.withValues(alpha: 0.67), cam.sx > 120 ? 2.4 : 1.5));
-      c.drawPath(w.land, line(C.veil(0.55), 1.3));
-      c.restore();
-    }
+    final back = WorldMap.instance?.backdrop;
+    m.export ? back?.vector(c, s, cam) : back?.paint(c, s, cam);
     final sel = m.state.selected;
     final mine = sel == null ? const <Site>[] : sites.of[sel] ?? const <Site>[];
 
@@ -226,12 +203,7 @@ class MapScene extends Scene {
       if (!(Offset.zero & s).inflate(40).contains(o)) continue;
       final lit = isLit(entry);
       final hot = mine.contains(x);
-      final tone = <Color, int>{};
-      for (final p in who) {
-        final k = m.colorOf(p);
-        tone[k] = (tone[k] ?? 0) + (k == C.other ? 1 : 3);
-      }
-      final color = tone.isEmpty ? C.other : tone.entries.reduce((a, b) => b.value > a.value ? b : a).key;
+      final color = _tone(x, who, m);
       final r = _radius(who.length) * (.4 + .6 * m.morph);
       if (who.isEmpty && !hot) {
         c.drawCircle(o, r, Paint()..color = C.other.withValues(alpha: .35));

@@ -55,6 +55,9 @@ abstract class Scene {
   Person? hit(Offset p, Size s, Camera cam);
   Offset? whereIs(Person p);
 
+  /// Prévient quand le dessin doit être refait sans que la vue ait bougé.
+  Listenable? get redraw => null;
+
   /// Reprend les positions de la vue précédente pour animer le passage.
   void continueFrom(Scene? old) {}
 
@@ -519,7 +522,7 @@ class SceneViewState extends State<SceneView> with TickerProviderStateMixin {
               child: ClipRect(
                 child: RepaintBoundary(
                   child: AnimatedBuilder(
-                    animation: Listenable.merge([_morph, _pull, _move]),
+                    animation: Listenable.merge([_morph, _pull, _move, scene.redraw]),
                     builder: (_, __) => CustomPaint(
                       size: Size.infinite,
                       painter: _ScenePainter(
