@@ -6,6 +6,12 @@ import 'i18n.dart';
 import 'update.dart';
 
 const news = <(String, List<(String, String)>)>[
+  ('0.9.0', [
+    ('« Saisir un acte » enregistre un mariage ou une naissance en une fois, l’image à côté.', '“Enter a record” saves a whole marriage or birth at once, with its picture alongside.'),
+    ('Un assistant IA peut lire l’image d’un acte et préremplir la fenêtre, que vous relisez.', 'An AI assistant can read the picture of a record and fill in the form for you to check.'),
+    ('« Plusieurs appareils » partage un arbre entre vos ordinateurs, par OneDrive, iCloud ou un autre service.', '“Several devices” shares a tree between your computers, through OneDrive, iCloud or another service.'),
+    ('Deux ordinateurs peuvent modifier l’arbre en même temps ; en cas de désaccord, vous choisissez.', 'Two computers can edit the tree at the same time; if they disagree, you choose.'),
+  ]),
   ('0.8.3', [
     ('Un assistant IA peut proposer de nouvelles personnes et leurs liens de famille.', 'An AI assistant can propose new people and their family links.'),
     ('Une famille proposée s’accepte fiche par fiche ou ensemble, et s’annule avec Ctrl+Z.', 'A proposed family can be accepted one by one or together, and undone with Ctrl+Z.'),
