@@ -25,6 +25,7 @@ import 'scenes/tree_scene.dart';
 import 'main_menu.dart';
 import 'settings.dart';
 import 'state.dart';
+import 'backups_view.dart';
 import 'print_dialog.dart';
 import 'theme.dart';
 import 'update_bar.dart';
@@ -154,6 +155,7 @@ class WorkspaceState extends State<Workspace> {
                     Expanded(
                         child: _table([
                       (_cmd('F'), tr('chercher', 'search')), (_cmd('⇧F'), tr('filtrer', 'filter')), ('C', tr('changer la personne centrale', 'change the central person')), //
+                      ('H', tr('favoris et fiches vues', 'favourites and recently viewed')),
                       (tr('Entrée', 'Enter'), tr('centrer sur la personne choisie', 'centre on the selected person')),
                       ('← ↑', tr('vers le père', 'to the father')), (tr('Maj ←', 'Shift ←'), tr('vers la mère', 'to the mother')), ('→', tr('vers l’enfant', 'to the child')),
                       ('↓', tr('frère ou sœur suivant', 'next sibling')), ('1 – 9, 0', tr('changer de vue', 'switch view')),
@@ -183,6 +185,7 @@ class WorkspaceState extends State<Workspace> {
           MenuLine(Icons.merge, tr('Comparer et fusionner un GEDCOM', 'Compare and merge a GEDCOM'), () => compareWith(context, st)),
           MenuLine(Icons.spellcheck, tr('Corriger lieux, professions et noms', 'Correct places, jobs and surnames'), () => showValues(context, st)),
           MenuLine(Icons.copy, tr('Enregistrer une copie', 'Save a copy'), saveCopy),
+          MenuLine(Icons.settings_backup_restore, tr('Revenir à une sauvegarde', 'Go back to a backup'), st.path == null ? null : () => showBackups(context, st)),
           MenuLine(Icons.home_outlined, tr('Retour à l’accueil', 'Back to start'), () async => await canLeave(context, st) ? st.close() : null),
         ]),
         (tr('Imprimer et partager', 'Print and share'), [
@@ -255,6 +258,10 @@ class WorkspaceState extends State<Workspace> {
     }
     if (k == LogicalKeyboardKey.keyC) {
       CenterPicker(st).choose(context);
+      return KeyEventResult.handled;
+    }
+    if (k == LogicalKeyboardKey.keyH) {
+      panel.currentState?.openSeen();
       return KeyEventResult.handled;
     }
     // Rangée des chiffres, par sa place : un clavier français y écrit « & é " ».

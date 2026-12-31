@@ -10,6 +10,7 @@ import '../gedcom/node.dart';
 import '../i18n.dart';
 import '../model/checks.dart';
 import '../model/compare.dart';
+import '../model/conditions.dart';
 import '../model/gazetteer.dart';
 import '../model/kinship.dart';
 import '../model/search.dart';
@@ -185,8 +186,51 @@ class AppState extends ChangeNotifier {
   /// Barre des statistiques choisie, à l'intérieur du filtre.
   String? bar;
 
+  Set<Person> _match(PeopleFilter f) => index.filter(f, lineOf: lineOf, direct: kinship.rootAncestors.containsKey, lineHead: (p) => lineOf[p] == null ? null : lines[lineOf[p]!].head.id);
+
+  /// Combien de personnes resteraient avec ces conditions, sans les appliquer.
+  int countWith(Conditions c) {
+    final now = filter.more;
+    filter.more = c;
+    final n = filter.isEmpty ? tree.persons.length : _match(filter).length;
+    filter.more = now;
+    return n;
+  }
+
+  void setConditions(Conditions c) {
+    filter.more = c;
+    applyFilter();
+  }
+
+  // Filtres enregistrés, propres à chaque arbre.
+
+  String get _treeKey => path ?? 'exemple';
+  List<(String, Map<String, dynamic>)> get savedFilters => [
+        for (final f in (prefs.data['filters'] as Map?)?[_treeKey] as List? ?? const [])
+          if (f is Map && f['name'] is String && f['filter'] is Map) (f['name'] as String, (f['filter'] as Map).cast<String, dynamic>())
+      ];
+  void keepFilters(List<(String, Map<String, dynamic>)> l) {
+    prefs.set('filters', {...?(prefs.data['filters'] as Map?)?.cast<String, dynamic>(), _treeKey: [for (final (n, f) in l) {'name': n, 'filter': f}]});
+    notifyListeners();
+  }
+
+  void saveFilter(String name) => keepFilters([for (final f in savedFilters) if (f.$1 != name) f, (name, filter.toJson(filter.line == null ? null : lines[filter.line!].head.id))]);
+
+  /// Faux si le filtre porte sur une lignée absente autour du centre actuel.
+  bool applySaved(Map<String, dynamic> json) {
+    final id = json['line'], line = lines.where((l) => l.head.id == id).firstOrNull?.index;
+    final f = PeopleFilter.fromJson(json, line);
+    final heads = {for (final l in lines) l.head.id};
+    if ((id != null && line == null) || [...f.more.all, ...f.more.any, ...f.more.none].any((c) => c.field == Field.line && !heads.contains(c.value))) return false;
+    filter = f;
+    applyFilter();
+    return true;
+  }
+
+  String get filterText => _filterLabel;
+
   void _runFilter() {
-    matching = filter.isEmpty ? null : index.filter(filter, lineOf: lineOf, direct: kinship.rootAncestors.containsKey);
+    matching = filter.isEmpty ? null : _match(filter);
     bar = null;
     highlight = matching ?? {};
     highlightLabel = matching == null ? null : _filterLabel;
@@ -274,6 +318,7 @@ class AppState extends ChangeNotifier {
     _undo.clear();
     _redo.clear();
     _centers.clear();
+    _seen.clear();
     selected = null;
     highlight = {};
     highlightLabel = null;
@@ -416,6 +461,12 @@ class AppState extends ChangeNotifier {
   void select(Person? p) {
     if (selected == p) return;
     selected = p;
+    if (p != null) {
+      _seen
+        ..remove(p.id)
+        ..insert(0, p.id);
+      if (_seen.length > 40) _seen.removeLast();
+    }
     _thread();
     notifyListeners();
   }
@@ -428,7 +479,22 @@ class AppState extends ChangeNotifier {
     _refresh();
   }
 
-  bool get canGoBack => _centers.any(tree.persons.containsKey);
+  bool get canGoBack => lastCenter != null;
+  Person? get lastCenter => _centers.map((id) => tree.persons[id]).nonNulls.lastOrNull;
+
+  // Fiches vues pendant la séance, la dernière d'abord ; favoris gardés par arbre.
+
+  final List<String> _seen = [];
+  List<Person> get seen => _seen.map((id) => tree.persons[id]).nonNulls.toList();
+  List<String> get _stars => [...?((prefs.data['favorites'] as Map?)?[_treeKey] as List?)?.whereType<String>()];
+  List<Person> get favorites => _stars.map((id) => tree.persons[id]).nonNulls.toList();
+  bool isFavorite(Person p) => _stars.contains(p.id);
+  void toggleFavorite(Person p) {
+    final l = _stars;
+    if (!l.remove(p.id)) l.add(p.id);
+    prefs.set('favorites', {...?(prefs.data['favorites'] as Map?)?.cast<String, dynamic>(), _treeKey: l});
+    notifyListeners();
+  }
   void centerBack() {
     while (_centers.isNotEmpty) {
       final p = tree.persons[_centers.removeLast()];
@@ -568,6 +634,40 @@ class AppState extends ChangeNotifier {
     notifyListeners();
   }
 
+  Directory? get _backupFolder => path == null ? null : Directory(p.join(p.dirname(path!), '${p.basenameWithoutExtension(path!)} - sauvegardes'));
+
+  /// Les copies de l'arbre ouvert, la plus récente d'abord. La date est celle
+  /// du nom : une copie peut garder la date du fichier d'origine.
+  List<(DateTime, File)> get backups {
+    final dir = _backupFolder;
+    if (dir == null || !dir.existsSync()) return const [];
+    final out = <(DateTime, File)>[];
+    for (final f in dir.listSync().whereType<File>()) {
+      if (p.extension(f.path).toLowerCase() != '.ged') continue;
+      final m = RegExp(r'(\d{4}-\d\d-\d\d) (\d\d)h(\d\d)(?: \(\d+\))?\.ged$').firstMatch(f.path);
+      out.add((m == null ? f.lastModifiedSync() : DateTime.parse('${m[1]} ${m[2]}:${m[3]}'), f));
+    }
+    return out..sort((a, b) => a.$1 == b.$1 ? b.$2.path.compareTo(a.$2.path) : b.$1.compareTo(a.$1));
+  }
+
+  Future<FamilyTree> readBackup(File f) async {
+    final t = FamilyTree(await compute(_parse, await f.readAsBytes()));
+    if (t.persons.isEmpty) throw GedcomFormatException(tr('Cette copie ne contient personne.', 'This copy contains nobody.'));
+    return t;
+  }
+
+  /// Reprend une copie. L'état actuel est lui-même copié avant d'être remplacé,
+  /// et le retour s'annule comme toute modification.
+  Future<void> restore(FamilyTree old) async {
+    await flush();
+    _backedUp = false;
+    _undo.add((tr('Retour à une sauvegarde', 'Back to a backup'), tree));
+    if (_undo.length > undoSteps) _undo.removeAt(0);
+    _redo.clear();
+    _swap(old);
+    await flush();
+  }
+
   Future<void> flush() async {
     if ((_timer?.isActive ?? false) || (isOpen && status == SaveStatus.failed)) {
       _timer?.cancel();
@@ -595,9 +695,13 @@ class AppState extends ChangeNotifier {
       if (!_backedUp && File(target).existsSync()) {
         // Première modification de la séance : l'original est mis de côté.
         final d = DateTime.now().toIso8601String().substring(0, 16).replaceAll('T', ' ').replaceAll(':', 'h');
-        final dir = Directory(p.join(p.dirname(target), '${p.basenameWithoutExtension(target)} - sauvegardes'));
+        final dir = _backupFolder!, name = p.join(dir.path, '${p.basenameWithoutExtension(target)} $d');
         await dir.create();
-        await File(target).copy(p.join(dir.path, '${p.basenameWithoutExtension(target)} $d.ged'));
+        var copy = '$name.ged';
+        for (var i = 2; File(copy).existsSync(); i++) {
+          copy = '$name ($i).ged'; // deux copies dans la même minute
+        }
+        await File(target).copy(copy);
         _backedUp = true;
       }
       final written = tree;

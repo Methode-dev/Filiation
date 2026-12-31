@@ -112,6 +112,20 @@ If the same town is written in several ways, open “Correct places, jobs and su
 
 > Si une même commune est écrite de plusieurs façons, ouvrez « Corriger lieux, professions et noms » dans le menu. Filiation signale les écritures proches, et vous choisissez celle à garder partout. Chaque correction s'annule en une fois.
 
+## Go further · Aller plus loin
+
+Under the usual filters, “Advanced conditions” lets you combine criteria with “or” and “except”: born in Cluny before 1800, but outside one line. Save a filter under a name and it is there next time you open the tree.
+
+> Sous les filtres habituels, « Conditions avancées » permet de combiner des critères avec « ou » et « sauf » : né à Cluny avant 1800, mais hors d'une lignée. Un filtre enregistré sous un nom vous attend à la prochaine ouverture de l'arbre.
+
+The clock in the search field lists your favourites and the records you opened recently. To put two people side by side and see how they are related, choose “Compare with…” in the menu of a record, or tick both in the List.
+
+> L'horloge du champ de recherche liste vos favoris et les fiches ouvertes récemment. Pour mettre deux personnes côte à côte et lire leur parenté, choisissez « Comparer avec… » dans le menu d'une fiche, ou cochez-les toutes les deux dans la Liste.
+
+If something went wrong, “Go back to a backup” in the main menu shows the copies Filiation has kept and what each one would change.
+
+> En cas d'erreur, « Revenir à une sauvegarde », dans le menu principal, montre les copies gardées par Filiation et ce que chacune changerait.
+
 ## Print and share · Imprimer et partager
 
 The “Frame” view paints your ancestors in ink. “Export the picture” saves it, ready to print.

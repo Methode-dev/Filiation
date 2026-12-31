@@ -52,6 +52,15 @@ class Kinship {
   /// Chemin de [p] jusqu'à la racine. Le sang d'abord, l'alliance sinon.
   List<Person> path(Person p) => _blood(p)?.$1 ?? _any(p);
 
+  /// Ancêtres communs les plus proches, avec leur distance à [p] et à la racine.
+  (List<Person>, int, int)? common(Person p) {
+    final b = _blood(p);
+    if (b == null) return null;
+    final mine = ancestors(p);
+    final (_, toRoot, toP, c) = b;
+    return ([c, for (final q in c.partners) if (mine[q] == toP && rootAncestors[q] == toRoot) q], toP, toRoot);
+  }
+
   (List<Person>, int, int, Person)? _blood(Person p) {
     final mine = ancestors(p);
     Person? common;

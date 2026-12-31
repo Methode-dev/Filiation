@@ -13,6 +13,7 @@ import '../model/witness.dart';
 import 'event_picker.dart';
 import 'forms.dart';
 import 'journal_view.dart';
+import 'pair_view.dart';
 import 'settings.dart';
 import 'state.dart';
 import 'theme.dart';
@@ -112,8 +113,15 @@ class PersonCard extends StatelessWidget {
     final life = _life(p);
     return Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
       Row(children: [
-        Btn(icon: Icons.arrow_back, label: tr('Retour', 'Back'), onTap: () => st.select(null)),
+        Btn(icon: Icons.close, label: tr('Fermer la fiche', 'Close record'), onTap: () => st.select(null)),
         const Spacer(),
+        Semantics(
+            toggled: st.isFavorite(p),
+            child: Btn(
+                icon: st.isFavorite(p) ? Icons.star : Icons.star_border,
+                tip: st.isFavorite(p) ? tr('Retirer des favoris', 'Remove from favourites') : tr('Ajouter aux favoris', 'Add to favourites'),
+                onTap: () => st.toggleFavorite(p))),
+        const SizedBox(width: 6),
         _MoreMenu(st, p),
       ]),
       const SizedBox(height: 16),
@@ -422,6 +430,7 @@ class _MoreMenu extends StatelessWidget {
   @override
   Widget build(BuildContext context) => MenuBtn(icon: Icons.more_horiz, tip: tr('Autres actions', 'More actions'), items: [
         if (!p.isDead) (tr('Marquer comme décédé${p.isFemale ? 'e' : ''}', 'Mark as deceased'), () => markDead(context, st, [p])),
+        (tr('Comparer avec…', 'Compare with…'), () => showPair(context, st, p)),
         (tr('Citer une source', 'Cite a source'), () => citeSource(context, st, p)),
         (tr('Nature de la filiation', 'Parentage'), () => editBonds(context, st, p)),
         for (final f in p.parentFamilies)

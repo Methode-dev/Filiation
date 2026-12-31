@@ -16,7 +16,9 @@ import 'package:filiation/model/tree.dart';
 import 'package:filiation/model/checks.dart';
 import 'package:filiation/update.dart';
 import 'package:filiation/ui/assistant_view.dart';
+import 'package:filiation/ui/backups_view.dart';
 import 'package:filiation/ui/batch.dart';
+import 'package:filiation/ui/pair_view.dart';
 import 'package:filiation/ui/checks_view.dart';
 import 'package:filiation/ui/list_view.dart';
 import 'package:filiation/ui/values_view.dart';
@@ -342,6 +344,123 @@ void main() {
     }
     expect(writeGedcom(st.tree.roots), before);
     await t.pumpWidget(const SizedBox());
+  });
+
+  testWidgets('filtres : conditions avancées, enregistrer, reprendre', (t) async {
+    final st = await screens.start(t, const Size(1280, 900));
+    Future<void> tap(Finder f) async {
+      await t.ensureVisible(f);
+      await screens.settle(t);
+      await t.tap(f);
+      await screens.settle(t);
+    }
+
+    await tap(find.text('Filtrer'));
+    await screens.shoot(t, 'filtre-simple');
+    expect(find.text('Filtres enregistrés'), findsNothing);
+    await tap(find.text('Conditions avancées (ou, sauf…)'));
+    await t.enterText(find.widgetWithText(TextFormField, 'Contient…'), 'Cluny');
+    await screens.settle(t);
+    await tap(find.text('Condition').at(2));
+    await tap(find.text('Lieu de naissance').last);
+    await tap(find.text('Sexe'));
+    await tap(find.text('Choisir'));
+    await tap(find.text('homme'));
+    await screens.shoot(t, 'filtre-avance');
+    await tap(find.text('Appliquer'));
+    final got = st.matching!;
+    expect(got, isNotEmpty);
+    expect(got.every((p) => p.sex != 'M' && p.birthPlace!.contains('Cluny')), isTrue);
+    await tap(find.text('Enregistrer'));
+    await t.enterText(find.widgetWithText(TextField, 'Nom du filtre'), 'Femmes de Cluny');
+    await screens.settle(t);
+    await tap(find.text('Enregistrer').last);
+    await screens.shoot(t, 'filtre-garde');
+    await tap(find.text('Effacer les critères'));
+    expect(st.matching, isNull);
+    await tap(find.text('Femmes de Cluny'));
+    expect(st.matching, got);
+  });
+
+  testWidgets('fiche : favoris, historique et comparaison', (t) async {
+    final st = await screens.start(t, const Size(1280, 900));
+    Future<void> tap(Finder f) async {
+      await t.tap(f);
+      await screens.settle(t);
+    }
+
+    final a = st.root.father!, b = st.root.mother!.father!;
+    st.select(a);
+    await screens.settle(t);
+    await tap(find.byIcon(Icons.star_border));
+    st.select(b);
+    await screens.settle(t);
+    await tap(find.text('Fermer la fiche'));
+    expect(st.selected, isNull);
+    await t.sendKeyEvent(LogicalKeyboardKey.keyH);
+    await screens.settle(t);
+    expect(find.text('Favoris'), findsOneWidget);
+    expect(find.text('Fiches vues récemment'), findsOneWidget);
+    await screens.shoot(t, 'historique');
+    await tap(find.text(b.name).last);
+    expect(st.selected, b);
+    final root = st.root;
+    await tap(find.byIcon(Icons.more_horiz));
+    await tap(find.text('Comparer avec…'));
+    await screens.shoot(t, 'comparer-qui');
+    await tap(find.descendant(of: find.byType(AlertDialog), matching: find.text(root.name)));
+    expect(find.textContaining('Grand-père'), findsWidgets);
+    await screens.shoot(t, 'comparer');
+    await tap(find.text('Fermer'));
+    st.center(a);
+    await screens.settle(t);
+    expect(find.byTooltip('Remettre ${root.name} au centre'), findsOneWidget);
+    await screens.shoot(t, 'retours');
+  });
+
+  testWidgets('comparer deux cousins depuis la Liste', (t) async {
+    final st = await screens.start(t, const Size(1280, 900));
+    final x = st.root, y = st.root.father!.siblings.isNotEmpty ? st.root.father!.siblings.first : st.root.mother!;
+    st.show(ViewKind.list);
+    await screens.settle(t);
+    final ctx = t.element(find.byType(PeopleList));
+    showPair(ctx, st, x, y);
+    await screens.settle(t);
+    await screens.shoot(t, 'comparer-oncle');
+    expect(find.text('Comparer deux personnes'), findsOneWidget);
+  });
+
+  testWidgets('revenir à une sauvegarde depuis le menu', (t) async {
+    final dir = Directory.systemTemp.createTempSync('filiation');
+    addTearDown(() => dir.deleteSync(recursive: true));
+    final st = await screens.start(t, const Size(1280, 900));
+    final f = File('${dir.path}/arbre.ged')..writeAsBytesSync(File('assets/exemple.ged').readAsBytesSync());
+    await t.runAsync(() async {
+      await st.open(f.path);
+      st.edit('ajout', (e) => e.person(given: 'Zoé', surname: 'Neuve'));
+      await st.flush();
+    });
+    final n = st.tree.persons.length;
+    await screens.settle(t);
+    await t.runAsync(() async {
+      showBackups(t.element(find.byType(SidePanel)), st);
+      await Future<void>.delayed(const Duration(milliseconds: 50));
+    });
+    await screens.settle(t);
+    await t.tap(find.textContaining('Aujourd’hui'));
+    await t.runAsync(() => Future<void>.delayed(const Duration(milliseconds: 900)));
+    await screens.settle(t);
+    expect(find.textContaining('1 personne ajoutée depuis disparaîtrait'), findsOneWidget);
+    await screens.shoot(t, 'sauvegardes');
+    await t.runAsync(() async {
+      await t.tap(find.text('Revenir à cette version'));
+      await Future<void>.delayed(const Duration(milliseconds: 600));
+    });
+    await screens.settle(t);
+    expect(st.tree.persons.length, n - 1);
+    st.undo();
+    expect(st.tree.persons.length, n);
+    await t.runAsync(st.flush);
   });
 
   testWidgets('liste : cocher et ajouter en masse', (t) async {

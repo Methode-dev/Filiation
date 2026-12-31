@@ -10,6 +10,7 @@ import '../i18n.dart';
 import '../model/tree.dart';
 import '../report/writers.dart';
 import 'forms.dart';
+import 'pair_view.dart';
 import 'person_card.dart' show MenuBtn, markDead;
 import 'state.dart';
 import 'theme.dart';
@@ -44,6 +45,7 @@ class BatchBar extends StatelessWidget {
           (tr('Une profession', 'An occupation'), () => addJob(context, st, chosen)),
         ]),
         if (alive.isNotEmpty) Btn(label: tr('+  Décédés sans date (${alive.length})', '+  Deceased, undated (${alive.length})'), onTap: () => _dead(context, alive)),
+        if (chosen.length == 2) Btn(icon: Icons.compare_arrows, label: tr('Comparer', 'Compare'), tip: tr('Les deux fiches côte à côte, avec leur parenté', 'Both records side by side, with their relationship'), onTap: () => showPair(context, st, chosen[0], chosen[1])),
         Btn(icon: Icons.ios_share, label: tr('Exporter', 'Export'), onTap: () => showDialog<void>(context: context, builder: (_) => _Export(st, chosen))),
         Btn(icon: Icons.close, tip: tr('Tout désélectionner', 'Clear selection'), onTap: onNone),
         if (away > 0) Text(tr('dont $away hors de la liste affichée', 'including $away not shown in the list'), style: small.copyWith(color: C.redSoft)),

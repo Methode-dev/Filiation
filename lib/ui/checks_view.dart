@@ -5,7 +5,7 @@ import 'package:flutter/services.dart';
 
 import '../i18n.dart';
 import '../model/checks.dart';
-import '../model/tree.dart';
+import 'pair_view.dart';
 import 'person_card.dart';
 import 'state.dart';
 import 'theme.dart';
@@ -41,33 +41,7 @@ class _ChecksViewState extends State<ChecksView> {
 
   Future<void> _merge(Issue i) async {
     final st = widget.state, a = i.persons[0], b = i.persons[1];
-    Widget side(Person p) => Expanded(
-        child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-          Text(p.name, style: h3),
-          Text(p.vitals, style: small),
-          const SizedBox(height: 8),
-          for (final e in p.events) Text('${e.symbol ?? e.label} ${[e.detail, e.date?.label, e.place].nonNulls.join(', ')}', style: const TextStyle(fontSize: 14)),
-          if (p.parents.isNotEmpty) Text(tr('Parents : ${p.parents.map((q) => q.name).join(', ')}', 'Parents: ${p.parents.map((q) => q.name).join(', ')}'), style: small),
-          if (p.partners.isNotEmpty) Text('x ${p.partners.map((q) => q.name).join(', ')}', style: small),
-        ]));
-    final ok = await showDialog<bool>(
-        context: context,
-        builder: (ctx) => AlertDialog(
-                title: Text(tr('Est-ce la même personne ?', 'Is this the same person?')),
-                content: SizedBox(
-                    width: 620,
-                    child: SingleChildScrollView(
-                        child: Column(mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.start, children: [
-                      Row(crossAxisAlignment: CrossAxisAlignment.start, children: [side(a), const SizedBox(width: 24), side(b)]),
-                      const SizedBox(height: 18),
-                      Text(tr('La fusion garde la fiche de gauche et y ajoute les faits, sources, médias et liens de celle de droite. Vous pourrez l’annuler.',
-                          'Merging keeps the left record and adds the facts, sources, media and links of the right one. You can undo it.'), style: small),
-                    ]))),
-                actions: [
-                  TextButton(onPressed: () => Navigator.pop(ctx), child: Text(tr('Annuler', 'Cancel'))),
-                  FilledButton(onPressed: () => Navigator.pop(ctx, true), child: Text(tr('Fusionner', 'Merge'))),
-                ]));
-    if (ok != true) return;
+    if (!await showPair(context, st, a, b, true)) return;
     st.edit(tr('Fusion de ${a.name}', 'Merged ${a.name}'), (e) => e.merge(a.id, b.id));
     st.select(st.tree.persons[a.id]);
   }

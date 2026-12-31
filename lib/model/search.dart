@@ -3,6 +3,7 @@ library;
 
 import '../i18n.dart';
 import 'bond.dart';
+import 'conditions.dart';
 import 'tree.dart';
 
 /// Forme sonore approximative d'un nom français (Maurel et Morelle se valent).
@@ -56,10 +57,36 @@ class PeopleFilter {
   int? line;
   bool direct = false, withMedia = false, living = false;
   final Set<Gap> gaps = {};
+  Conditions more = Conditions();
+
+  /// [lineId] : la personne en tête de la lignée choisie, car les rangs
+  /// changent avec le centre.
+  Map<String, dynamic> toJson(String? lineId) => {
+        'surname': surname, 'given': given, 'place': place, 'job': job, 'from': from, 'to': to, 'sex': sex, 'line': lineId, //
+        'direct': direct, 'media': withMedia, 'living': living, 'gaps': [for (final g in gaps) g.name], 'more': more.toJson()
+      };
+  static PeopleFilter fromJson(Map<String, dynamic> j, int? line) {
+    T? get<T>(String k) => j[k] is T ? j[k] as T : null;
+    final f = PeopleFilter()
+      ..surname = get('surname') ?? ''
+      ..given = get('given') ?? ''
+      ..place = get('place') ?? ''
+      ..job = get('job') ?? ''
+      ..from = get('from')
+      ..to = get('to')
+      ..sex = get('sex')
+      ..line = line
+      ..direct = j['direct'] == true
+      ..withMedia = j['media'] == true
+      ..living = j['living'] == true
+      ..more = Conditions.fromJson(j['more']);
+    f.gaps.addAll(Gap.values.where((g) => get<List<dynamic>>('gaps')?.contains(g.name) ?? false));
+    return f;
+  }
 
   bool get isEmpty =>
       surname.trim().isEmpty && given.trim().isEmpty && place.trim().isEmpty && job.trim().isEmpty && from == null && to == null && //
-      sex == null && line == null && !direct && !withMedia && !living && gaps.isEmpty;
+      sex == null && line == null && !direct && !withMedia && !living && gaps.isEmpty && more.isEmpty;
 
   static String gapLabel(Gap g) => switch (g) {
         Gap.source => tr('Sans source', 'No source'),
@@ -82,6 +109,7 @@ class PeopleFilter {
         if (withMedia) tr('avec média', 'with media'),
         if (living) tr('en vie', 'living'),
         ...gaps.map(gapLabel),
+        if (!more.isEmpty) more.text,
       ].join(', ');
 }
 
@@ -163,9 +191,11 @@ class SearchIndex {
     return a != null && a <= to && b! >= from;
   }
 
-  Set<Person> filter(PeopleFilter f, {required Map<Person, int> lineOf, required bool Function(Person) direct}) {
+  Set<Person> filter(PeopleFilter f, {required Map<Person, int> lineOf, required bool Function(Person) direct, String? Function(Person)? lineHead}) {
     final surname = fold(f.surname.trim()), given = fold(f.given.trim()), place = fold(f.place.trim()), job = fold(f.job.trim());
     final sound = surname.length > 3 ? phonetic(surname) : '';
+    final entries = f.more.isEmpty ? const <Person, _Entry>{} : {for (final e in _all) e.p: e};
+    final around = (lineHead: lineHead ?? (Person _) => null, direct: direct, lacks: (Person p, Gap g) => _missing(entries[p]!, g));
     return {
       for (final e in _all)
         if ((surname.isEmpty || e.surname.contains(surname) || (sound.isNotEmpty && sound == e.sound)) &&
@@ -178,7 +208,8 @@ class SearchIndex {
             (!f.direct || direct(e.p)) &&
             (!f.withMedia || e.p.media.isNotEmpty || e.p.allCitations.any((c) => c.hasImage)) &&
             (!f.living || e.p.maybeLiving) &&
-            f.gaps.every((g) => _missing(e, g)))
+            f.gaps.every((g) => _missing(e, g)) &&
+            (f.more.isEmpty || f.more.fits(e.p, around)))
           e.p
     };
   }

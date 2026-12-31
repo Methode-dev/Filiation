@@ -7,7 +7,9 @@ import '../model/kinship.dart';
 import '../model/search.dart';
 import '../model/tree.dart';
 import 'assistant_view.dart';
+import 'conditions_view.dart';
 import 'forms.dart';
+import 'seen_menu.dart';
 import 'frame.dart';
 import 'person_card.dart';
 import 'scenes/map_scene.dart';
@@ -35,6 +37,9 @@ class SidePanelState extends State<SidePanel> {
   final scroll = ScrollController();
   AppState get st => widget.state;
   Object? _shown;
+
+  final _clock = GlobalKey();
+  void openSeen() => showSeen(context, st, _clock.currentContext!);
 
   void openFilter() {
     st.select(null);
@@ -165,13 +170,23 @@ class SidePanelState extends State<SidePanel> {
                     hintText: tr('Nom, lieu, année ou Sosa', 'Name, place, year or Sosa'),
                     hintStyle: TextStyle(color: C.inkDim),
                     prefixIcon: Icon(Icons.search, size: 20, color: C.inkDim),
-                    suffixIcon: IconButton(
+                    suffixIcon: Row(mainAxisSize: MainAxisSize.min, children: [
+                      Builder(
+                          key: _clock,
+                          builder: (at) => IconButton(
+                              visualDensity: VisualDensity.compact,
+                              tooltip: tr('Favoris et fiches vues récemment (H)', 'Favourites and recently viewed (H)'),
+                              icon: Icon(Icons.schedule, size: 19, color: C.inkDim),
+                              onPressed: () => showSeen(context, st, at))),
+                      IconButton(
+                        visualDensity: VisualDensity.compact,
                         tooltip: tr('Quelqu’un au hasard', 'Someone at random'),
                         icon: Icon(Icons.shuffle, size: 19, color: C.inkDim),
                         onPressed: () {
                           final all = st.tree.persons.values.toList();
                           st.select(all[Random().nextInt(all.length)]);
-                        }))),
+                        }),
+                    ]))),
             optionsViewBuilder: (_, pick, options) {
               final l = options.toList();
               return Align(
@@ -384,7 +399,7 @@ class CenterPicker extends StatelessWidget {
                       Flexible(child: Text(st.root.name, style: strong, overflow: TextOverflow.ellipsis)),
                       Icon(Icons.arrow_drop_down, color: C.dim),
                     ])))),
-        if (st.canGoBack) Btn(icon: Icons.undo, tip: tr('Revenir au centre précédent', 'Back to the previous centre'), onTap: st.centerBack),
+        if (st.canGoBack) Btn(icon: Icons.arrow_back, tip: tr('Remettre ${st.lastCenter!.name} au centre', 'Make ${st.lastCenter!.name} central again'), onTap: st.centerBack),
         const SizedBox(width: 8),
       ]);
 }
@@ -403,9 +418,9 @@ class FilterPanel extends StatelessWidget {
           style: f.isEmpty ? null : strong),
       const SizedBox(height: 14),
       FilterFields(st),
+      const SizedBox(height: 12),
+      SavedFilters(st),
       if (!f.isEmpty) ...[
-        const SizedBox(height: 18),
-        Btn(icon: Icons.close, label: tr('Effacer les critères', 'Clear criteria'), onTap: st.clearFilter),
         const SizedBox(height: 10),
         for (final p in ([...st.highlight]..sort((a, b) => a.sortKey.compareTo(b.sortKey))).take(40)) PersonRow(st, p),
         if (st.highlight.length > 40) Btn(icon: Icons.list, label: tr('Voir toute la liste', 'See the full list'), onTap: () => st.show(ViewKind.list)),
@@ -473,6 +488,7 @@ class _FilterFieldsState extends State<FilterFields> {
     Widget box(String k, String label) => TextField(controller: c[k], onChanged: (_) => _apply(), decoration: InputDecoration(labelText: label));
     Widget chip(String l, bool on, void Function(PeopleFilter) change) => Semantics(selected: on, child: Btn(label: l, on: on, onTap: () => _set(change)));
     return Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+      ConditionsLine(st),
       box('surname', tr('Nom, orthographes voisines comprises', 'Surname, similar spellings included')),
       const SizedBox(height: 9),
       box('given', tr('Prénom', 'Given name')),
