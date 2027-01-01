@@ -2,8 +2,10 @@ import 'dart:io';
 
 import 'package:filiation/news.dart';
 import 'package:filiation/ui/look.dart';
+import 'package:filiation/ui/theme.dart';
 import 'package:filiation/update.dart';
-import 'package:flutter/painting.dart';
+import 'package:flutter/material.dart';
+import 'package:flutter/rendering.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 /// Les couples réellement affichés, avec le seuil WCAG AA de chacun.
@@ -82,5 +84,23 @@ void main() {
     expect(newsSince(null, known: true).map((n) => n.$1), ['0.10.0', '0.9.8', '0.9.7', '0.9.6', '0.9.5', '0.9.2', '0.9.1', '0.9.0', '0.8.3', '0.8.2', '0.8.1', '0.8.0', '0.7.0', '0.6.0', '0.5.1', '0.5.0']);
     expect(newsSince('0.4.0', known: true).map((n) => n.$1), ['0.10.0', '0.9.8', '0.9.7', '0.9.6', '0.9.5', '0.9.2', '0.9.1', '0.9.0', '0.8.3', '0.8.2', '0.8.1', '0.8.0', '0.7.0', '0.6.0', '0.5.1', '0.5.0', '0.4.2']);
     expect(newsSince(appVersion, known: true), isEmpty);
+  });
+
+  testWidgets('les menus déroulants se lisent dans tous les thèmes', (t) async {
+    final before = C.look;
+    for (final l in builtInLooks) {
+      C.look = l;
+      await t.pumpWidget(MaterialApp(
+          key: ValueKey(l.id),
+          theme: appTheme(),
+          home: Scaffold(body: PopupMenuButton<int>(initialValue: 1, itemBuilder: (_) => const [PopupMenuItem(value: 1, child: Text('10 ans'))], child: const Text('ouvrir')))));
+      await t.tap(find.text('ouvrir'));
+      await t.pumpAndSettle();
+      final ink = t.renderObject<RenderParagraph>(find.descendant(of: find.text('10 ans'), matching: find.byType(RichText))).text.style!.color!;
+      final paper = t.widget<Material>(find.ancestor(of: find.text('10 ans'), matching: find.byType(Material)).first).color ?? C.wool;
+      expect(contrast(ink, paper), greaterThan(4.5), reason: l.name);
+      expect(contrast(ink, Color.alphaBlend(appTheme().highlightColor, paper)), greaterThan(4.5), reason: '${l.name}, ligne choisie');
+    }
+    C.look = before;
   });
 }

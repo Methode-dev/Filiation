@@ -56,6 +56,7 @@ ThemeData appTheme() {
     visualDensity: VisualDensity.compact,
     splashFactory: NoSplash.splashFactory,
     hoverColor: C.lift,
+    highlightColor: C.dim.withValues(alpha: .18), // aussi la ligne choisie d'un menu
     textTheme: TextTheme(
         bodyMedium: TextStyle(fontSize: 15, height: 1.42, color: C.wool),
         bodyLarge: TextStyle(fontSize: 15, height: 1.3, color: C.wool)),
@@ -91,7 +92,10 @@ ThemeData appTheme() {
         color: C.wool,
         surfaceTintColor: Colors.transparent,
         shape: shape,
-        textStyle: strong.copyWith(color: C.deep)),
+        iconColor: C.deep,
+        textStyle: strong.copyWith(color: C.deep),
+        // Flutter lit ce style-ci pour chaque ligne, et non le précédent.
+        labelTextStyle: WidgetStateProperty.resolveWith((s) => strong.copyWith(color: s.contains(WidgetState.disabled) ? C.deep.withValues(alpha: .6) : C.deep))),
     tooltipTheme: TooltipThemeData(
         waitDuration: const Duration(milliseconds: 400),
         decoration: BoxDecoration(color: C.wool, borderRadius: BorderRadius.circular(4)),
