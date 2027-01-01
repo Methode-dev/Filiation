@@ -773,6 +773,34 @@ void main() {
     await t.pumpWidget(const SizedBox());
   });
 
+  testWidgets('journal : « En vie après » garde une recherche sur un décès incertain', (t) async {
+    final dir = Directory.systemTemp.createTempSync('filiation-journal');
+    addTearDown(() => dir.deleteSync(recursive: true));
+    const people = [('1905', 'Mort en 1905'), ('BET 1895 AND 1905', 'Mort dans l’intervalle'), ('', 'Décès à trouver'), ('1890', 'Mort trop tôt')];
+    final file = File('${dir.path}/a.ged')
+      ..writeAsStringSync(['0 HEAD', '1 CHAR UTF-8', for (final (i, (d, q)) in people.indexed) ...['0 @I$i@ INDI', '1 NAME A$i /B/', '1 BIRT', '2 DATE 1850', if (d.isNotEmpty) ...['1 DEAT', '2 DATE $d'], '1 _TODO $q', '2 STAT OPEN'], '0 TRLR'].join('\n'));
+    final st = await screens.start(t, const Size(1280, 860), open: false);
+    await t.runAsync(() => st.open(file.path));
+    st.show(ViewKind.journal);
+    await screens.settle(t);
+    await t.tap(find.text('Filtrer'));
+    await screens.settle(t);
+    await t.enterText(find.widgetWithText(TextField, 'En vie après'), '1900');
+    await screens.settle(t);
+    for (final (i, (_, q)) in people.indexed) {
+      expect(find.text(q), i < 3 ? findsOneWidget : findsNothing, reason: q);
+    }
+    await screens.shoot(t, 'journal-filtre');
+    await t.enterText(find.widgetWithText(TextField, 'En vie après'), '');
+    await t.enterText(find.widgetWithText(TextField, 'Nom ou référence'), 'ID_BXX_004');
+    await screens.settle(t);
+    for (final (i, (_, q)) in people.indexed) {
+      expect(find.text(q), i == 3 ? findsOneWidget : findsNothing, reason: q);
+    }
+    await screens.shoot(t, 'journal-reference');
+    await t.pumpWidget(const SizedBox());
+  });
+
   testWidgets('assistant : réglage et relecture', (t) async {
     final st = await screens.start(t, const Size(1280, 900));
     final p = st.tree.persons.values.firstWhere((p) => p.isDead && p.birthDate?.exact == false && p.birthPlace != null);

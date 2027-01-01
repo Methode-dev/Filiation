@@ -503,7 +503,7 @@ class _FilterFieldsState extends State<FilterFields> {
     Widget chip(String l, bool on, void Function(PeopleFilter) change) => Semantics(selected: on, child: Btn(label: l, on: on, onTap: () => _set(change)));
     return Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
       ConditionsLine(st),
-      box('surname', tr('Nom, orthographes voisines comprises', 'Surname, similar spellings included')),
+      box('surname', tr('Nom ou référence', 'Surname or reference')),
       const SizedBox(height: 9),
       box('given', tr('Prénom', 'Given name')),
       const SizedBox(height: 9),
@@ -521,7 +521,7 @@ class _FilterFieldsState extends State<FilterFields> {
         chip(tr('Ancêtres directs (Sosa)', 'Direct ancestors (Sosa)'), f.direct, (f) => f.direct = !f.direct),
         chip(tr('Femmes', 'Women'), f.sex == 'F', (f) => f.sex = f.sex == 'F' ? null : 'F'),
         chip(tr('Hommes', 'Men'), f.sex == 'M', (f) => f.sex = f.sex == 'M' ? null : 'M'),
-        chip(tr('En vie', 'Living'), f.living, (f) => f.living = !f.living),
+        chip(tr('En vie aujourd’hui', 'Living today'), f.living, (f) => f.living = !f.living),
         chip(tr('Avec média', 'With media'), f.withMedia, (f) => f.withMedia = !f.withMedia),
       ]),
       Section(tr('Fiches à compléter', 'Records to complete')),

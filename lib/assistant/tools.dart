@@ -94,7 +94,7 @@ final toolList = <Map<String, dynamic>>[
   _tool('tree_overview', 'Aperçu de l’arbre', 'Size of the open tree, central person, main surnames and places, anomalies, research journal and pending proposals. Start here.', {}),
   _tool('search_people', 'Chercher des personnes', 'Find people by words (name, place, year, job; spelling variants are tolerated) and by criteria. All given criteria must match.', {
     'query': _str('Words to find, for example "maurel tourcoing 1780-1820".'), 'surname': _str('Birth surname.'), 'given': _str('Given name.'), 'place': _str('A place in their life.'), 'occupation': _str('Occupation.'), //
-    'from_year': _int('Alive in or after this year.', 0, 3000), 'to_year': _int('Alive in or before this year.', 0, 3000),
+    'from_year': _int('May have been alive in or after this year. Without a death date, a life of up to 90 years is assumed.', 0, 3000), 'to_year': _int('May have been alive in or before this year.', 0, 3000),
     'missing': {'type': 'array', 'description': 'Keep people for whom these are missing. "proof" means a source is cited without page, image or transcript.', 'items': {'type': 'string', 'enum': [for (final g in Gap.values) g.name]}},
     'direct_ancestors': {'type': 'boolean', 'description': 'Only direct ancestors of the central person.'}, 'limit': _limit, 'offset': _offset,
   }),

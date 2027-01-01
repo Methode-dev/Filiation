@@ -1,6 +1,8 @@
 /// Recherche tolérante : accents, ordre des mots, orthographes voisines, années.
 library;
 
+import 'dart:math';
+
 import '../i18n.dart';
 import 'bond.dart';
 import 'conditions.dart';
@@ -45,7 +47,37 @@ class _Entry {
   final String surname, given, sound, places, jobs;
   final String rest;
   final int? born, died;
+
+  /// Première et dernière année où la personne a pu vivre.
+  late final (int, int)? alive = aliveYears(p);
   _Entry(this.p, this.names, this.surname, this.given, this.sound, this.places, this.jobs, this.rest, this.born, this.died);
+}
+
+/// Sans décès daté, on suppose une vie de cette durée au plus.
+const _longLife = 90;
+
+/// La période où la personne a pu vivre, ou nul sans aucune date.
+///
+/// « Entre 1895 et 1905 » va jusqu'à 1905. Sans décès daté, la vie continue
+/// au moins jusqu'au dernier acte connu : union, enfant, recensement, parrainage.
+(int, int)? aliveYears(Person p) {
+  const after = {'DEAT', 'BURI', 'CREM', 'PROB'};
+  final seen = [
+    for (final e in p.events) if (!after.contains(e.tag)) e.date?.year,
+    for (final f in p.families) for (final e in f.events) e.date?.year,
+    for (final (_, e, _) in p.appearances) if (e != null && !after.contains(e.tag)) e.date?.year,
+    // Un père a pu mourir avant la naissance.
+    for (final c in p.children) if (c.birthYear != null) c.birthYear! - (p.isFemale ? 0 : 1),
+  ].nonNulls.toList()..sort();
+  final ends = [
+    for (final tags in [{'DEAT'}, {'BURI', 'CREM'}]) [for (final e in p.events) if (tags.contains(e.tag) && e.date?.year != null) e.date!]
+  ].where((l) => l.isNotEmpty).firstOrNull ?? const [];
+  final born = p.birthYear, start = born ?? seen.firstOrNull ?? ends.map((d) => d.year!).fold<int?>(null, (a, b) => a == null || b < a ? b : a);
+  if (start == null) return null;
+  // Jusqu'où va une vie dont la fin n'est pas connue.
+  int open() => p.maybeLiving ? 9999 : max(seen.lastOrNull ?? start, born == null ? start : born + _longLife);
+  if (ends.isEmpty) return (start, open());
+  return (start, ends.map((d) => d.qualifier == 'AFT' || d.qualifier == 'FROM' ? max(d.year!, open()) : d.second?.gregorian.year ?? d.year!).reduce(max));
 }
 
 enum Gap { source, proof, birth, parents, death, marriage }
@@ -171,7 +203,11 @@ class SearchIndex {
   }
 
   static double _score(_Word w, _Entry e) {
-    if (w.from != null) return _overlaps(e, w.from!, w.to!) ? 2 : 0;
+    if (w.from != null) {
+      // Ici, les dates de la personne seulement : elle est cherchée par elles.
+      final a = e.born ?? e.died, b = e.died ?? e.born;
+      return a != null && a <= w.to! && b! >= w.from! ? 2 : 0;
+    }
     if (w.year != null) {
       if (e.born == w.year || e.died == w.year) return 3;
       return e.p.families.any((f) => f.marriage?.date?.year == w.year) ? 2 : (e.rest.contains(w.text) ? 1 : 0);
@@ -190,20 +226,23 @@ class SearchIndex {
     return w.text.length > 2 && e.rest.contains(w.text) ? 1 : 0;
   }
 
-  /// Vrai si la personne a pu vivre pendant la période, dates connues seulement.
+  /// Vrai si la personne a pu vivre pendant la période.
   static bool _overlaps(_Entry e, int from, int to) {
-    final a = e.born ?? e.died, b = e.died ?? e.born;
-    return a != null && a <= to && b! >= from;
+    final a = e.alive;
+    return a != null && a.$1 <= to && a.$2 >= from;
   }
 
   Set<Person> filter(PeopleFilter f, {required Map<Person, int> lineOf, required bool Function(Person) direct, String? Function(Person)? lineHead}) {
     final surname = fold(f.surname.trim()), given = fold(f.given.trim()), place = fold(f.place.trim()), job = fold(f.job.trim());
     final sound = surname.length > 3 ? phonetic(surname) : '';
+    // Le champ du nom accepte aussi des références.
+    final named = refs.among(f.surname), asked = <String, Set<String>>{};
     final entries = f.more.isEmpty ? const <Person, _Entry>{} : {for (final e in _all) e.p: e};
-    final around = (lineHead: lineHead ?? (Person _) => null, direct: direct, lacks: (Person p, Gap g) => _missing(entries[p]!, g));
+    final around = (lineHead: lineHead ?? (Person _) => null, direct: direct, lacks: (Person p, Gap g) => _missing(entries[p]!, g), //
+        named: (Person p, String q) => (asked[q] ??= refs.among(q, bare: true) ?? const {}).contains(p.id));
     return {
       for (final e in _all)
-        if ((surname.isEmpty || e.surname.contains(surname) || (sound.isNotEmpty && sound == e.sound)) &&
+        if ((named != null ? named.contains(e.p.id) : surname.isEmpty || e.surname.contains(surname) || (sound.isNotEmpty && sound == e.sound)) &&
             (given.isEmpty || e.given.contains(given)) &&
             (place.isEmpty || e.places.contains(place)) &&
             (job.isEmpty || e.jobs.contains(job)) &&

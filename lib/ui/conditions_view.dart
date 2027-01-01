@@ -119,7 +119,7 @@ class _EditorState extends State<_Editor> {
   Widget _value(Condition x) {
     switch (x.field.entry) {
       case Entry.text:
-        return TextFormField(key: ValueKey((x, x.field)), initialValue: x.value, onChanged: (v) => setState(() => x.value = v), decoration: InputDecoration(hintText: tr('Contient…', 'Contains…')));
+        return TextFormField(key: ValueKey((x, x.field)), initialValue: x.value, onChanged: (v) => setState(() => x.value = v), decoration: InputDecoration(hintText: x.field == Field.ref ? tr('ID_LAV_005, ou LAV', 'ID_LAV_005, or LAV') : tr('Contient…', 'Contains…')));
       case Entry.years:
         final (a, b) = x.years;
         Widget year(String hint, int? now, String Function(String) write) => Expanded(

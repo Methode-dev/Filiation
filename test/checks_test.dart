@@ -89,7 +89,7 @@ void main() {
 
     expect(f((x) => x.surname = 'maurel'), {'A', 'B'});
     expect(f((x) => x..surname = 'maurel'..sex = 'F'), {'B'});
-    expect(f((x) => x..from = 1899..to = 1905), {'A', 'B'});
+    expect(f((x) => x..from = 1899..to = 1905), {'A', 'B', 'C'}, reason: 'C est décédé sans date, il a pu vivre jusque-là');
     expect(f((x) => x.gaps.add(Gap.death)), {'C'});
     expect(i.find('morel 1850').map((p) => p.id), ['A']);
   });

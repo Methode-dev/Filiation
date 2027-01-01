@@ -2,6 +2,7 @@ import 'dart:io';
 
 import 'package:filiation/assistant/proposal.dart';
 import 'package:filiation/gedcom/node.dart';
+import 'package:filiation/model/conditions.dart';
 import 'package:filiation/model/refs.dart';
 import 'package:filiation/model/search.dart';
 import 'package:filiation/model/tree.dart';
@@ -121,5 +122,25 @@ void main() {
     expect(again.assistant.propose('fact', 'I2', {'tag': 'BIRT', 'date': '1801'}, 'r', 'c').id, 'P_N_002');
     expect(again.assistant.propose('fact', 'I2', {'tag': 'OCCU', 'detail': 'Roi'}, 'r', 'c').id, 'P_F_001');
     await again.flush();
+  });
+
+  test('les références servent dans les filtres', () {
+    final t = FamilyTree(parseGedcom(File('assets/exemple.ged').readAsStringSync())), x = SearchIndex(t);
+    final lav = t.persons.values.where((p) => p.ref.startsWith('ID_LAV_')).toList(), a = lav[0], b = lav[1];
+    Set<Person> by(PeopleFilter f) => x.filter(f, lineOf: const {}, direct: (_) => false);
+    Set<Person> name(String s) => by(PeopleFilter()..surname = s);
+    Set<Person> cond(String s) => by(PeopleFilter()..more = Conditions(all: [Condition(Field.ref, s)]));
+    for (final f in [name, cond]) {
+      expect(f(a.ref), {a});
+      expect(f(a.ref.toLowerCase().replaceAll('_', ' ')), {a});
+      expect(f('${a.ref}, ${b.ref}'), {a, b});
+      expect(f('ID_LAV'), lav.toSet());
+      expect(f('ID_ZZZ_999'), isEmpty);
+    }
+    expect(cond('lav'), lav.toSet());
+    expect(name('lavergne'), isNot(isEmpty), reason: 'un nom reste un nom');
+    expect(by(PeopleFilter()..more = Conditions(none: [Condition(Field.ref, a.ref)])), t.persons.values.toSet()..remove(a));
+    final kept = PeopleFilter()..more = Conditions(all: [Condition(Field.ref, b.ref)]);
+    expect(by(PeopleFilter.fromJson(kept.toJson(null), null)), {b});
   });
 }

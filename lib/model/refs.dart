@@ -71,4 +71,18 @@ class Refs {
     if (!RegExp(r'^ID_[A-Z]').hasMatch(s)) return const [];
     return {for (final v in owner.keys.where((v) => v.startsWith(s)).toList()..sort()) owner[v]!}.toList();
   }
+
+  /// Une ou plusieurs références, séparées par des virgules : les fiches
+  /// désignées. Nul si le texte n'en est pas. Avec [bare], « LAV » suffit pour
+  /// toutes les références qui commencent ainsi.
+  Set<String>? among(String text, {bool bare = false}) {
+    final parts = text.split(RegExp('[,;]')).map((x) => x.trim()).where((x) => x.isNotEmpty).toList();
+    final out = <String>{};
+    for (final x in parts) {
+      final short = bare && RegExp(r'^[a-z]{1,3}$').hasMatch(fold(x));
+      if (!short && readPersonRef(x) == null && !RegExp(r'^id[\s_-]+[a-z]').hasMatch(fold(x))) return null;
+      out.addAll(find(short ? 'ID_$x' : x));
+    }
+    return parts.isEmpty ? null : out;
+  }
 }

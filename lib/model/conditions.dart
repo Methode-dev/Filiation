@@ -6,7 +6,7 @@ import 'research.dart';
 import 'search.dart';
 import 'tree.dart';
 
-enum Field { surname, given, place, bornAt, marriedAt, diedAt, job, born, married, died, sex, line, source, words, lacks, being }
+enum Field { surname, given, ref, place, bornAt, marriedAt, diedAt, job, born, married, died, sex, line, source, words, lacks, being }
 
 /// Façon de saisir la valeur.
 enum Entry { text, years, choice }
@@ -15,6 +15,7 @@ extension FieldInfo on Field {
   String get label => switch (this) {
         Field.surname => tr('Nom', 'Surname'),
         Field.given => tr('Prénom', 'Given name'),
+        Field.ref => tr('Référence', 'Reference'),
         Field.place => tr('Lieu, tous faits', 'Place, any event'),
         Field.bornAt => tr('Lieu de naissance', 'Birthplace'),
         Field.marriedAt => tr('Lieu de mariage', 'Place of marriage'),
@@ -49,7 +50,7 @@ extension FieldInfo on Field {
 }
 
 /// Ce que le filtre doit savoir de l'arbre affiché.
-typedef Around = ({String? Function(Person) lineHead, bool Function(Person) direct, bool Function(Person, Gap) lacks});
+typedef Around = ({String? Function(Person) lineHead, bool Function(Person) direct, bool Function(Person, Gap) lacks, bool Function(Person, String) named});
 
 class Condition {
   Field field;
@@ -82,6 +83,7 @@ class Condition {
     final when = a != null && b != null ? tr('entre $a et $b', 'between $a and $b') : a != null ? tr('après $a', 'after $a') : tr('avant $b', 'before $b');
     return switch (field) {
       Field.surname || Field.given => v,
+      Field.ref => tr('référence $v', 'reference $v'),
       Field.place => tr('à $v', 'in $v'),
       Field.bornAt => tr('naissance à $v', 'born in $v'),
       Field.marriedAt => tr('mariage à $v', 'married in $v'),
@@ -106,6 +108,7 @@ class Condition {
     return switch (field) {
       Field.surname => has(p.surname) || (q.length > 3 && phonetic(q) == phonetic(p.surname)),
       Field.given => has(p.given),
+      Field.ref => at.named(p, value),
       Field.place => own.any((e) => has(e.place)),
       Field.bornAt => has(p.birthPlace),
       Field.marriedAt => p.families.any((f) => has(f.marriage?.place)),
