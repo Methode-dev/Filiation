@@ -10,9 +10,9 @@ You do not need to write code to help. A clear description of something that wen
 
 > [Ouvrez un signalement](https://github.com/Methode-dev/Filiation/issues), en français ou en anglais. Ne joignez jamais un vrai arbre : la page est publique. [Cette page](docs/guide/fr/problemes.md#signaler-un-défaut-sans-envoyer-son-arbre) dit quoi indiquer.
 
-Until 1.0 is out, only corrections, tests and documentation are accepted. Ideas for new functions are kept for 1.1.
+Versions numbered 1.0.x hold corrections only. New functions go into 1.1 and later: describe your idea in an issue before writing any code.
 
-> Jusqu'à la sortie de la 1.0, seuls les corrections, les tests et la documentation sont acceptés. Les idées de nouvelles fonctions sont gardées pour la 1.1.
+> Les versions 1.0.x ne contiennent que des corrections. Les nouvelles fonctions vont dans la 1.1 et les suivantes : décrivez votre idée dans un signalement avant d'écrire du code.
 
 ## Propose a correction · Proposer une correction
 

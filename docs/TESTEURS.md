@@ -1,8 +1,8 @@
 # Try the candidate · Essayer la version candidate
 
-Thank you for trying Filiation before version 1.0. Two weeks of ordinary use are worth more than an hour of looking for faults.
+Thank you for trying Filiation before a new version. Two weeks of ordinary use are worth more than an hour of looking for faults.
 
-> Merci d'essayer Filiation avant la version 1.0. Deux semaines d'usage ordinaire valent mieux qu'une heure à chercher des défauts.
+> Merci d'essayer Filiation avant une nouvelle version. Deux semaines d'usage ordinaire valent mieux qu'une heure à chercher des défauts.
 
 ## Before you start · Avant de commencer
 

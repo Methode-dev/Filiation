@@ -110,11 +110,13 @@ Les consignes aux testeurs sont dans [TESTEURS](TESTEURS.md), avec un formulaire
 | Version | Publiée | Retours | Bloquants trouvés |
 | --- | --- | --- | --- |
 | 1.0.0-rc.1 | 1er janvier 2027 | Premier lancement sans explication, menu trop haut (30 et 31) | aucun |
-| 1.0.0-rc.2 | 1er janvier 2027 | | |
+| 1.0.0-rc.2 | 1er janvier 2027 | Validée par le responsable du projet | aucun |
+
+La 1.0.0 reprend la rc.2 au numéro près, avec ses notes et ses documents. Le responsable du projet a décidé de la sortir sans attendre les 14 jours d'essai prévus.
 
 ## Ce qui dépend de personnes ou de matériel
 
-- Trois personnes utilisent déjà Filiation. Les 14 jours d'essai se comptent à partir de la dernière version candidate, une fois installée chez elles.
+- Trois personnes utilisent déjà Filiation. Leurs retours iront dans les versions 1.0.x.
 - L'import d'un vrai arbre Heredis et l'essai de « Premiers pas » par une personne qui découvre Filiation : le responsable du projet s'en charge.
 - Un ordinateur sans outils de développement pour chaque système.
 - Gramps, Heredis et un compte Geneanet pour relire les exports.

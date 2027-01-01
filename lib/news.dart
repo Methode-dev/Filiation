@@ -6,18 +6,12 @@ import 'i18n.dart';
 import 'update.dart';
 
 const news = <(String, List<(String, String)>)>[
-  ('1.0.0-rc.2', [
+  ('1.0.0', [
     ('« Premiers pas » montre les gestes de base. La fenêtre se retrouve à l’accueil et dans le menu, sous « Aide ».', '“First steps” shows the basics. The window is on the start screen and in the menu, under “Help”.'),
-    ('Le menu tient sur deux colonnes et ne dépasse plus de l’écran.', 'The menu fits in two columns and no longer runs off the screen.'),
-    ('C’est encore une version d’essai : travaillez sur une copie de votre arbre.', 'This is still a trial version: work on a copy of your tree.'),
-  ]),
-  ('1.0.0-rc.1', [
-    ('Version d’essai : travaillez sur une copie de votre arbre et gardez l’original.', 'Trial version: work on a copy of your tree and keep the original.'),
-    ('Rien de nouveau à apprendre : cette version corrige et consolide ce qui existe.', 'Nothing new to learn: this version corrects and strengthens what is there.'),
+    ('Un guide illustré explique chaque fonction. Il est en ligne, et l’accueil y mène.', 'An illustrated guide explains each function. It is online, and the start screen leads to it.'),
     ('Dans le doute, une personne sans date est tenue pour en vie et masquée dans les exports qui le demandent.', 'When in doubt, a person without dates counts as living and is hidden in exports that ask for it.'),
     ('Les anciens fichiers, comme ceux codés en ANSEL, gardent tous leurs accents.', 'Older files, such as those encoded in ANSEL, keep all their accents.'),
-    ('Filiation s’utilise avec un texte agrandi et au clavier.', 'Filiation works with enlarged text and from the keyboard.'),
-    ('Un guide illustré explique chaque fonction. Il est en ligne, sur la page du projet.', 'An illustrated guide explains each function. It is online, on the project page.'),
+    ('Le menu tient sur deux colonnes. Filiation s’utilise au clavier et avec un texte agrandi.', 'The menu fits in two columns. Filiation works from the keyboard and with enlarged text.'),
   ]),
   ('0.11.0', [
     ('La fiche dit si un acte prouve chaque lien de parenté. C’est vous qui en décidez.', 'A card tells whether a record proves each parent link. You are the one who decides.'),
