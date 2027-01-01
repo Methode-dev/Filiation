@@ -84,7 +84,7 @@ class Proofs {
   static final Expando<Proofs> _known = Expando();
   static Proofs of(FamilyTree t) => _known[t] ??= Proofs(t);
 
-  static const _acts = {'BIRT', 'CHR', 'BAPM', 'MARR', 'DEAT'};
+  static const _acts = {'BIRT', 'CHR', 'BAPM', 'MARR', 'DEAT', 'BURI'};
   final Map<Person, List<Act>> _cited = {};
   final Map<Person, List<Proof>> _proofs = {};
   final Map<Link, LinkState> _states = {};
@@ -289,7 +289,7 @@ List<ActWanted> wanted(Proofs all, Person root) {
   }
   final out = <ActWanted>[], couples = <Family>{};
   void add(String tag, Rec owner, List<Link> links) {
-    final cited = [for (final l in links) for (final a in all.unread(l)) if (a.owner == owner && (tag == 'MARR' ? a.event.tag == 'MARR' : a.event.tag != 'DEAT' && a.event.tag != 'MARR')) a];
+    final cited = [for (final l in links) for (final a in all.unread(l)) if (a.owner == owner && (tag == 'MARR' ? a.event.tag == 'MARR' : !const {'DEAT', 'BURI', 'MARR'}.contains(a.event.tag))) a];
     out.add(ActWanted(tag, owner, links, impact.of(links), {for (final a in cited) a.cite.node: a}.values.toList(), links.any((l) => cited.any((a) => Proofs.passage(a.cite.quote, l.$2) != null))));
   }
 

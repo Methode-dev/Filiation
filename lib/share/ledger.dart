@@ -163,7 +163,7 @@ class Replay {
 }
 
 const _links = {'HUSB', 'WIFE', 'CHIL', 'FAMC', 'FAMS'};
-const _single = {'DATE', 'PLAC', 'TYPE', 'PAGE', 'QUAY', 'AGE', 'CAUS', 'PEDI', 'FILE', 'FORM', 'TITL', 'CALN', 'RELA', 'ROLE', 'MAP', 'LATI', 'LONG', 'DATA', '_ROLE', '_PARE', '_ASIDE', '_KNOWN'};
+const _single = {'DATE', 'PLAC', 'TYPE', 'PAGE', 'QUAY', 'AGE', 'CAUS', 'PEDI', 'FILE', 'FORM', 'TITL', 'CALN', 'RELA', 'ROLE', 'MAP', 'LATI', 'LONG', 'DATA', '_ROLE', '_PARE', '_ASIDE', '_KNOWN', '_ACTS', '_IMGS', 'WWW', '_ID', '_EVEN', 'STAT'};
 
 /// Réunit deux corrections de la même ligne, ou null si elles se contredisent.
 GedNode? reconcile(GedNode was, GedNode a, GedNode b) {

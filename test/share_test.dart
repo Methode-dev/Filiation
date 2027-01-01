@@ -4,6 +4,7 @@ import 'dart:math';
 import 'package:filiation/gedcom/node.dart';
 import 'package:filiation/i18n.dart';
 import 'package:filiation/model/proof.dart';
+import 'package:filiation/model/register.dart';
 import 'package:filiation/model/tree.dart';
 import 'package:filiation/share/ledger.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -205,5 +206,42 @@ void main() {
     b.hear(a);
     expect(state(a.tree), state(b.tree));
     expect(a.last!.disputes, hasLength(1));
+  });
+
+  test('deux lectures du même registre, notées en même temps, sont gardées', () {
+    final o = example(), a = Device('aa', o), b = Device('bb', o), s = a.tree.sources.keys.first;
+    a.edit((e) => writeRegister(e, s, places: ['Tournus, 71'], from: 1770, to: 1780, images: 100));
+    b.hear(a);
+    a.edit((e) {
+      addReading(e, s, 10, 20, by: 'Anne');
+      setMark(e, s, 10, 'JAN 1771');
+    });
+    b.edit((e) {
+      addReading(e, s, 21, 40, by: 'Paul');
+      setFlaw(e, s, 30, true);
+    });
+    a.hear(b);
+    b.hear(a);
+    expect(state(a.tree), state(b.tree));
+    final r = Registers.of(a.tree)[s]!;
+    expect({for (final x in r.readings) x.by}, {'Anne', 'Paul'});
+    expect(r.flaws, {30: true});
+    expect((r.marks.length, a.last!.disputes.length), (1, 0));
+  });
+
+  test('un registre créé des deux côtés n’en fait qu’un', () {
+    final o = example(), a = Device('aa', o), b = Device('bb', o), s = a.tree.sources.keys.first;
+    for (final (d, n) in [(a, 10), (b, 30)]) {
+      d.edit((e) {
+        writeRegister(e, s, places: ['Tournus, 71'], images: 100);
+        addReading(e, s, n, n + 5, by: d.id);
+      });
+    }
+    a.hear(b);
+    b.hear(a);
+    expect(Registers.of(b.tree)[s]!.readings, hasLength(2));
+    b.edit((e) => setMark(e, s, 12, '1771'));
+    expect(Registers.of(b.tree)[s]!.readings, hasLength(2));
+    expect(b.tree.sources[s]!.node.all(registerTag), hasLength(1));
   });
 }
