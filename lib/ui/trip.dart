@@ -11,6 +11,7 @@ import 'package:flutter/foundation.dart';
 import 'package:flutter/scheduler.dart';
 
 import '../i18n.dart';
+import '../model/context.dart';
 import '../model/travels.dart';
 import '../model/tree.dart';
 import 'state.dart';
@@ -22,6 +23,7 @@ class Trip extends ChangeNotifier {
   final bool hideLiving;
   Trip(this.st, {this.hideLiving = false}) {
     st.addListener(_follow);
+    st.book.addListener(_retell);
     span = switch (st.prefs.data['tripSpan']) { final int n when spans.contains(n) => n, _ => 10 };
   }
 
@@ -107,6 +109,7 @@ class Trip extends ChangeNotifier {
     final key = (st.tree, st.revision, st.gazetteer, only, st.selected);
     if (_seen == key) return;
     _seen = key;
+    unawaited(st.book.load(st.gazetteer!.zones));
     final p = st.selected;
     _year = (_year ?? busiest).clamp(first, last);
     // Une fiche ouverte hors de sa vie mène à sa première trace.
@@ -137,6 +140,28 @@ class Trip extends ChangeNotifier {
   }
 
   void refresh() => _show();
+
+  // ---------------------------------------------------------------- histoire
+
+  History? _history;
+  History get history => _history ??= History(st.book.eras, (z) => st.gazetteer?.departments.contains(z) ?? false);
+  List<(Era, int)>? _events;
+  int _eventsOf = -1;
+
+  /// Événements de l'année montrée, les plus présents d'abord.
+  List<(Era, int)> get events {
+    if (_events == null || _eventsOf != stamp) {
+      _eventsOf = stamp;
+      _events = history.of(year, [for (final (_, w) in now) w.spot]);
+    }
+    return _events!;
+  }
+
+  void _retell() {
+    _history = null;
+    _events = null;
+    notifyListeners();
+  }
 
   // ----------------------------------------------------------------- lecture
 
@@ -205,6 +230,7 @@ class Trip extends ChangeNotifier {
     _timer?.cancel();
     _ease?.dispose();
     st.removeListener(_follow);
+    st.book.removeListener(_retell);
     for (final i in _faces.values) {
       i?.dispose();
     }

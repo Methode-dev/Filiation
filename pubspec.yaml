@@ -68,6 +68,7 @@ flutter:
   uses-material-design: true
   assets:
     - assets/exemple.ged
+    - assets/contexte-historique.json
     - assets/fonts/
     - assets/geo/
   fonts:

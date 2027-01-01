@@ -64,6 +64,10 @@ class Gazetteer {
     return Gazetteer._(m, areas);
   }
 
+  /// Codes des départements français, puis ceux des pays connus.
+  late final Set<String> departments = _areas.values.toSet();
+  late final Set<String> zones = {...departments, ..._countries.values};
+
   Town? locate(String place) => _memo.putIfAbsent(place, () => _find(place));
 
   Town? _find(String place) {

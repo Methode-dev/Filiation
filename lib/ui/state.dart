@@ -20,6 +20,7 @@ import '../share/ledger.dart' show RecordChange, patched;
 import '../share/sync.dart';
 import '../assistant/assistant.dart';
 import '../update.dart';
+import 'context_book.dart';
 import 'look.dart';
 import 'theme.dart';
 
@@ -93,6 +94,7 @@ class AppState extends ChangeNotifier {
   final updater = Updater();
   late final assistant = Assistant(this);
   late final share = Share(this);
+  late final book = ContextBook(prefs.file);
   bool get checksUpdates => prefs.data['updates'] != false;
   /// Change la liste de l'accueil. Les fichiers eux-mêmes ne sont pas touchés.
   void setRecents(List<String> l) {
@@ -1047,6 +1049,7 @@ class AppState extends ChangeNotifier {
     updater.dispose();
     assistant.dispose();
     share.dispose();
+    book.dispose();
     super.dispose();
   }
 }

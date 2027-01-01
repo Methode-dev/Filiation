@@ -8,6 +8,7 @@ import 'package:flutter/material.dart';
 import '../i18n.dart';
 import '../model/travels.dart';
 import '../model/tree.dart';
+import 'context_view.dart';
 import 'panel.dart';
 import 'person_card.dart';
 import 'scenes/trip_scene.dart';
@@ -39,6 +40,8 @@ class TripYear extends StatelessWidget {
                       : tr('${count(n, 'personne', 'personnes')} : ${count(sure, 'prouvée', 'prouvées')}, ${count(maybe, 'probable', 'probables')}, $lost au lieu inconnu',
                           '${count(n, 'person', 'people')}: $sure proven, $maybe probable, $lost at an unknown place'),
                   style: TextStyle(fontWeight: FontWeight.w600, shadows: halo))),
+              for (final (e, _) in trip.events.where((x) => x.$2 > 0).take(3))
+                Padding(padding: const EdgeInsets.only(top: 3), child: Text(e.title, style: TextStyle(shadows: halo))),
             ]);
           }));
 }
@@ -269,6 +272,7 @@ class _TripPanelState extends State<TripPanel> {
             if (!_all && places.length > 12)
               Padding(padding: const EdgeInsets.only(top: 6), child: Btn(label: tr('Les ${places.length} lieux', 'All ${places.length} places'), onTap: () => setState(() => _all = true))),
           ],
+          YearContext(trip),
           if (st.lines.isNotEmpty) ...[
             Section(tr('Les lignées', 'The lines')),
             for (final l in st.lines) LineRow(st, l),
@@ -303,6 +307,9 @@ class TripInfo extends StatelessWidget {
             if (w != null) Padding(padding: const EdgeInsets.only(top: 4, right: 9), child: SureMark(w.sure, color: C.redSoft)),
             Expanded(child: Text([whereText(p, w, year), if (age.isNotEmpty) '${age[0].toUpperCase()}${age.substring(1)}.'].join(' '))),
           ]),
+          if (w != null)
+            if (trip.history.countryAt(w.spot, year) case final c?)
+              Padding(padding: const EdgeInsets.only(top: 6), child: Text(tr('Pays dont dépendait ${w.spot.name} : ${c.title}', 'Country ruling ${w.spot.name}: ${c.title}'), style: small)),
           const SizedBox(height: 10),
           Wrap(spacing: 7, runSpacing: 7, children: [
             Btn(icon: Icons.account_tree_outlined, label: tr('Voir sa branche', 'Show their branch'), onTap: () => st.emphasize(tr('Branche de ${p.name}', 'Branch of ${p.name}'), branchOf(p))),
@@ -328,6 +335,7 @@ class TripInfo extends StatelessWidget {
                     ])),
                   ])),
           ],
+          LivedContext(trip, p),
         ]);
       });
 }
