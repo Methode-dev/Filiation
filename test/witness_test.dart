@@ -141,7 +141,7 @@ void main() {
     expect(text(ReportOptions(hideLiving: true)), allOf(contains('Paul Costes'), isNot(contains('Nina')), isNot(contains('Zoé'))));
     expect(text(ReportOptions(witnesses: false)), isNot(contains('Costes')));
 
-    final part = writeGedcom(partialTree(x, {a, x.persons['B']!}, {x.persons['V']!}).roots);
+    final part = writeGedcom(partialTree(x, {a, x.persons['B']!}, hideLiving: true).roots);
     expect(part, allOf(contains('_ASSO Luc Morel'), contains('Paul Costes'), isNot(contains('Nina')), isNot(contains('Zoé'))));
   });
 }

@@ -152,7 +152,9 @@ void main() {
     final u = t.edit((e) => followLine(e, 'Z', 'G'));
     expect(text(of(u, 'Z'), ReportKind.ahnentafel), contains('Filiation : Alain Morel'));
     expect(PrintKind.values, isNotEmpty);
-    final hidden = writeGedcom(partialTree(tree(g: '1 CHIL @Z@\n2 _FREL Adopted'), t.persons.keys.map((k) => of(t, k)).toSet(), {z}).roots);
+    final now = tree(g: '1 CHIL @Z@\n2 _FREL Adopted').edit((e) => e.rec('Z').children.removeWhere((c) => c.tag == 'DEAT'));
+    expect(now.persons['Z']!.maybeLiving, isTrue);
+    final hidden = writeGedcom(partialTree(now, now.persons.values.toSet(), hideLiving: true).roots);
     expect(hidden, allOf(isNot(contains('PEDI')), isNot(contains('_FREL'))));
   });
 

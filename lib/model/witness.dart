@@ -139,6 +139,7 @@ String recordTitle(Rec owner, Event? e, [String Function(Person)? name]) {
 bool witnessMaybeLiving(FamilyTree t, Witness w, Rec owner, Event? e) {
   if (w.person != null) return w.person!.maybeLiving;
   final near = switch (owner) { Person p => p, Family f => f.partners.firstOrNull ?? f.children.firstOrNull, _ => null };
-  final year = e?.date?.year ?? (near == null ? null : near.birthYear ?? t.estimatedYear(near.id));
+  // Sans acte daté, la personne liée peut avoir soixante ans de moins.
+  final year = e?.date?.year ?? switch (near == null ? null : t.latestBirth(near.id)) { final y? => y + 60, _ => null };
   return year == null || year > DateTime.now().year - 95;
 }

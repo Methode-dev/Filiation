@@ -4,12 +4,16 @@ library;
 import '../i18n.dart';
 import '../model/proof.dart';
 import '../model/tree.dart';
+import 'masked.dart' show maskedTree;
 import 'report.dart';
 
 /// [way] part de [start]. [file] donne l'image sur cet ordinateur.
 Report chainReport(Proofs all, List<Link> way, Person start, String? Function(Media) file, {bool hideLiving = false}) {
   bool hides(Person p) => hideLiving && p.maybeLiving;
   String name(Person p) => hides(p) ? tr('Personne peut-être en vie', 'Person who may be living') : '${p.name} ${p.span}'.trim();
+  // L'état des liens vient de l'arbre entier ; les mots, d'une copie sans les vivants.
+  final told = hideLiving ? Proofs.of(maskedTree(start.tree)) : all;
+  Link safe(Link l) => hideLiving ? (told.tree.persons[l.$1.id]!, told.tree.persons[l.$2.id]!) : l;
   final weakest = all.weakest(way), out = <Block>[], shown = <String>{};
   out.add(Para([
     Span(
@@ -32,7 +36,7 @@ Report chainReport(Proofs all, List<Link> way, Person start, String? Function(Me
       ]))
       ..add(Para([Span(tr('Lien : ', 'Link: ')), Span(all.known(l) ? tr('connu de la famille', 'known in the family') : s.label.toLowerCase(), bold: true)]));
     if (hides(child) || hides(parent)) continue;
-    for (final p in all.proofs(l)) {
+    for (final p in told.proofs(safe(l))) {
       out.add(Para([
         Span('${p.role.label} : ', bold: true),
         Span([p.title, p.page, p.source?.where, if (p.quality != null) qualityLabel(p.quality!).toLowerCase()].nonNulls.join(', ')),

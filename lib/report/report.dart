@@ -10,6 +10,7 @@ import '../model/layout.dart';
 import '../model/bond.dart';
 import '../model/tree.dart';
 import '../model/witness.dart';
+import 'masked.dart' show maskedTree;
 
 sealed class Block {
   const Block();
@@ -114,11 +115,14 @@ class ReportOptions {
 }
 
 class ReportBuilder {
+  /// La personne de départ ; dans une copie sans les vivants s'il faut les taire.
   final Person center;
   final ReportOptions o;
   final String? Function(Person) portrait;
   final List<Block> _out = [];
-  ReportBuilder(this.center, this.o, {String? Function(Person)? portrait}) : portrait = portrait ?? ((_) => null);
+  ReportBuilder(Person center, this.o, {String? Function(Person)? portrait})
+      : center = o.hideLiving ? maskedTree(center.tree).persons[center.id]! : center,
+        portrait = portrait ?? ((_) => null);
   FamilyTree get tree => center.tree;
 
   Report build(ReportKind kind) {

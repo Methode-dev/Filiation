@@ -6,13 +6,13 @@ Comparaison du plan de stabilisation avec le dépôt, à partir de la 0.11.0, le
 
 | N° | Gravité | Défaut | Lot | État |
 | --- | --- | --- | --- | --- |
-| 1 | Bloquant | Une personne sans aucune date, ni chez elle ni chez ses proches, est tenue pour décédée. Son nom reste dans un export qui masque les vivants. | B | Ouvert |
+| 1 | Bloquant | Une personne sans aucune date, ni chez elle ni chez ses proches, est tenue pour décédée. Son nom reste dans un export qui masque les vivants. | B | Corrigé : dans le doute, la personne est tenue pour en vie. |
 | 2 | Bloquant | Deux fiches du même numéro dans un fichier : la première n'apparaissait pas, et disparaissait du fichier si l'arbre était partagé. | A2 | Corrigé : la seconde reçoit un nouveau numéro, et Filiation le dit. |
 | 3 | Bloquant | Fichiers ANSEL : des lettres et accents étaient effacés, puis perdus à l'enregistrement. | A2 | Corrigé |
 | 4 | Bloquant | Fichiers Macintosh et MS-DOS : accents mal lus, puis enregistrés faux. | A2 | Corrigé |
 | 5 | Bloquant | L'export GEDCOM acceptait le fichier de l'arbre ouvert comme destination. | A3 | Corrigé |
 | 6 | Bloquant | Partage avec la 0.10 : deux corrections de la même preuve donnaient deux arbres, et la mise à jour de cet appareil aurait imposé sa version aux autres. | A4 | Corrigé pour la mise à jour. Tant qu'un appareil reste en 0.10, il ne signale pas la contradiction ; les autres l'affichent comme ancien. |
-| 7 | Majeur | Les coordonnées de l'auteur du fichier (`SUBM`) restent dans un export qui masque les vivants. | B | Ouvert |
+| 7 | Majeur | Les coordonnées de l'auteur du fichier (`SUBM`) restent dans un export qui masque les vivants. | B | Corrigé |
 | 8 | Majeur | Un fichier en lecture seule était remplacé sans avertir, et un lien symbolique devenait un fichier ordinaire. | A3 | Corrigé |
 | 9 | Majeur | Les exports, l'import et les réglages étaient écrits directement : une coupure laissait un fichier tronqué. | A3 | Corrigé, sauf la vidéo. Des réglages abîmés sont mis de côté. |
 | 10 | Mineur | Une tabulation après une balise empêchait de lire la valeur. | A2 | Corrigé |
@@ -20,6 +20,10 @@ Comparaison du plan de stabilisation avec le dépôt, à partir de la 0.11.0, le
 | 12 | Majeur | Une coupure pendant l'écriture du journal de partage rendait la suite illisible. | A4 | Corrigé |
 | 13 | Majeur | Versions candidates : Windows et macOS auraient refusé l'archive « 1.0.0-rc.1 », et une version candidate n'aurait jamais proposé la 1.0.0. | A5 | Corrigé, à vérifier à la première compilation |
 | 14 | Majeur | Mise à jour sous Windows : une coupure ou un disque plein pendant la copie pouvait laisser l'application incomplète. | A5 | Corrigé : la copie se fait avant de toucher à l'ancienne version. Le risque se limite à l'instant des renommages. |
+| 15 | Bloquant | Un rapport qui masque les vivants donnait la date et le lieu de mariage d'un couple dont l'un est en vie. | B | Corrigé |
+| 16 | Bloquant | Le nom complet d'un vivant restait dans les notes, transcriptions, titres de sources et noms de fichiers, y compris pour l'assistant. | B | Corrigé |
+| 17 | Majeur | Une personne sans date était jugée sur une année moyenne (28 ans par génération), donc parfois tenue pour décédée à tort. | B | Corrigé : l'année la plus tardive possible compte. |
+| 18 | Majeur | Les photos d'un rapport gardaient la position et le propriétaire cachés par l'appareil. | B | Corrigé |
 
 Chaque correction a un test. Les défauts 2, 3, 4, 6 et 8 ont d'abord été reproduits ; les autres ont été vus dans le code.
 
@@ -41,9 +45,13 @@ Une version candidate ne se propose pas d'elle-même, puisque GitHub la marque c
 
 ## Lot B : protéger les vivants
 
-Les rapports, le GEDCOM, l'impression, la vidéo et les outils de l'assistant ont chacun des tests. Il manque l'arbre piégé cherché dans toutes les sorties, les déductions par un mariage ou un enfant, les métadonnées des images et les messages d'erreur de l'assistant. Les défauts 1 et 7 sont de ce lot.
+La règle, ce que chaque sortie retire et les connexions sont décrits dans [Vie privée](VIE-PRIVEE.md).
 
-Connexions trouvées dans le code : la recherche et le téléchargement des mises à jour sur GitHub, un serveur pour les assistants qui n'écoute que cet ordinateur, et l'ouverture de pages dans le navigateur à la demande. Il reste à les décrire à l'utilisateur et à essayer l'application hors ligne.
+`test/privacy_test.dart` contient l'arbre piégé : chaque donnée d'une personne peut-être en vie y porte un mot unique, cherché ensuite partout. Il couvre le GEDCOM entier et par branche, les quinze rapports, leurs formats sauf le PDF, qui est écrit depuis les mêmes pages, le tableur, l'arbre imprimé, le chemin de preuve, les textes de la vidéo et chaque outil de l'assistant avec ses messages d'erreur. Filiation n'écrit pas de journal technique.
+
+Le GEDCOM, les rapports, le chemin de preuve et l'assistant partent maintenant de la même copie masquée. L'arbre imprimé, le tableur et la vidéo n'écrivent ni notes ni sources et gardent leur propre filtre.
+
+Ce qui reste : un prénom seul dans une note n'est pas reconnu, et l'image d'une vue montre les vivants, ce que la fenêtre d'export dit désormais. La vidéo est contrôlée par ses textes et ses personnes, pas image par image.
 
 ## Lot C : des résultats justes
 

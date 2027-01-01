@@ -26,6 +26,7 @@ import '../model/search.dart';
 import '../model/tree.dart';
 import '../model/witness.dart';
 import '../ui/deed_view.dart' show shrink;
+import '../report/masked.dart' show discretion;
 import 'assistant.dart';
 import 'proposal.dart';
 import 'relation.dart';
@@ -169,7 +170,23 @@ class Tools {
   Tools(this.a);
   FamilyTree get _t => a.view;
 
+  /// Une réponse ou un refus ne nomme jamais quelqu'un que l'assistant ne voit pas.
   FutureOr<Object> run(String name, Map<String, dynamic> args, String client) {
+    Object safe(Object r) => a.showLiving || !a.st.isOpen
+        ? r
+        : r is ImageAnswer
+            ? ImageAnswer(r.jpeg, a.hush(r.text), file: r.file)
+            : discretion(a.st.tree).deep(r)!;
+    Never refuse(ToolError e) => throw ToolError(a.hush(e.message));
+    try {
+      final r = _run(name, args, client);
+      return r is Future<Object> ? r.then(safe, onError: (Object e, StackTrace s) => e is ToolError ? refuse(e) : Error.throwWithStackTrace(e, s)) : safe(r);
+    } on ToolError catch (e) {
+      refuse(e);
+    }
+  }
+
+  FutureOr<Object> _run(String name, Map<String, dynamic> args, String client) {
     final schema = toolList.firstWhere((t) => t['name'] == name)['inputSchema'] as Map<String, dynamic>;
     _check(args, schema, '');
     if (!a.st.isOpen) throw ToolError('No tree is open in Filiation. Ask the user to open one.');
@@ -433,7 +450,7 @@ class Tools {
     final words = fold(args['query'] as String? ?? '').split(' ').where((w) => w.isNotEmpty);
     final all = [
       for (final s in _shown)
-        if (words.every(fold([s.title, s.author, s.where, s.publication].nonNulls.join(' ')).contains)) s
+        if (words.every(fold(a.hush([s.title, s.author, s.where, s.publication].nonNulls.join(' '))).contains)) s
     ]..sort((x, y) => y.uses.length.compareTo(x.uses.length));
     return _page(all, args, 'sources', (s) => {
           'source_id': s.id, 'title': s.title, 'cited': s.uses.length, if (s.author != null) 'author': s.author, if (s.publication != null) 'publication': s.publication, //

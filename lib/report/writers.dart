@@ -12,13 +12,12 @@ import 'package:pdf/pdf.dart';
 import 'package:pdf/widgets.dart' as pw;
 
 import '../gedcom/date.dart';
-import '../gedcom/node.dart';
 import '../i18n.dart';
-import '../model/line.dart';
-import '../model/proof.dart' show proofParentTag, proofTag;
 import '../model/tree.dart';
-import '../model/witness.dart';
+import 'picture.dart';
 import 'report.dart';
+
+export 'masked.dart' show maskedTree, partialTree;
 
 enum ReportFormat { pdf, docx, html, md, txt, csv }
 
@@ -117,7 +116,7 @@ Future<Uint8List> _pdf(Report r, List<Uint8List> fonts) async {
 
 pw.Widget _picture(Picture b, PdfColor dim) {
   try {
-    final img = pw.MemoryImage(File(b.path).readAsBytesSync());
+    final img = pw.MemoryImage(plainPicture(File(b.path).readAsBytesSync()));
     return pw.Padding(
         padding: const pw.EdgeInsets.symmetric(vertical: 8),
         child: pw.Column(crossAxisAlignment: pw.CrossAxisAlignment.start, children: [
@@ -196,7 +195,7 @@ Uint8List _docx(Report r) {
       case Picture():
         final ext = b.path.split('.').last.toLowerCase();
         if (!{'jpg', 'jpeg', 'png'}.contains(ext) || !File(b.path).existsSync()) continue;
-        final data = File(b.path).readAsBytesSync();
+        final data = plainPicture(File(b.path).readAsBytesSync());
         final size = imageSize(data);
         if (size == null) continue;
         pic++;
@@ -256,7 +255,7 @@ String _html(Report r) {
         final f = File(k.path);
         if (!f.existsSync()) continue;
         final ext = k.path.split('.').last.toLowerCase().replaceFirst('jpg', 'jpeg');
-        b.writeln('<figure><img alt="${t(k.caption)}" src="data:image/$ext;base64,${base64Encode(f.readAsBytesSync())}"><figcaption>${t(k.caption)}</figcaption></figure>');
+        b.writeln('<figure><img alt="${t(k.caption)}" src="data:image/$ext;base64,${base64Encode(plainPicture(f.readAsBytesSync()))}"><figcaption>${t(k.caption)}</figcaption></figure>');
     }
   }
   return '<!DOCTYPE html>\n<html lang="${isFrench ? 'fr' : 'en'}"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>${t(r.title)}</title>'
@@ -348,87 +347,4 @@ String _csv(Report r) {
   return [
     for (final g in r.blocks.whereType<Grid>()) [g.head, ...g.rows].map((row) => row.map(q).join(sep)).join('\r\n')
   ].join('\r\n\r\n');
-}
-
-// -------------------------------------------------------------------- GEDCOM
-
-/// Une copie de l'arbre réduite à [keep], où les personnes de [mask] ne
-/// gardent que leur nom de famille et leurs liens.
-FamilyTree partialTree(FamilyTree t, Set<Person> keep, Set<Person> mask) {
-  final kept = {for (final p in keep) p.id}, masked = {for (final p in mask) p.id};
-  final gone = {for (final id in t.persons.keys) if (!kept.contains(id)) id};
-  final out = <GedNode>[];
-  for (final r in t.roots) {
-    if (r.tag == 'INDI') {
-      if (!kept.contains(r.xref)) continue;
-      final n = GedNode('INDI', xref: r.xref);
-      if (masked.contains(r.xref)) {
-        final p = t.persons[r.xref]!;
-        n.add('NAME', TreeEdit.nameValue(tr('En vie', 'Living'), p.surname));
-        n.children.addAll(r.children.where((c) => {'SEX', 'FAMC', 'FAMS'}.contains(c.tag)).map((c) => GedNode(c.tag, value: c.value)));
-      } else {
-        n.children.addAll(r.children.map((c) => c.clone()));
-      }
-      out.add(n);
-    } else if (r.tag == 'FAM') {
-      final f = t.families[r.xref]!;
-      final n = r.clone();
-      n.children.removeWhere((c) => {'HUSB', 'WIFE', 'CHIL'}.contains(c.tag) && gone.contains(c.pointer));
-      if (n.children.where((c) => {'HUSB', 'WIFE', 'CHIL'}.contains(c.tag)).length < 2) {
-        gone.add(r.xref!);
-        continue;
-      }
-      // Une adoption ne se lit pas à côté d'une personne masquée.
-      for (final c in n.children) {
-        if (c.tag == 'CHIL' && masked.contains(c.pointer)) c.children.clear();
-      }
-      if (f.partners.any((p) => masked.contains(p.id))) {
-        n.children.removeWhere((c) => !{'HUSB', 'WIFE', 'CHIL'}.contains(c.tag));
-      }
-      out.add(n);
-    } else {
-      out.add(r.clone());
-    }
-  }
-  // Une fiche de lignée ne part qu'avec son ancêtre, et jamais pour un vivant.
-  out.removeWhere((r) => r.tag == lineTag && (!kept.contains(r.child(headTag)?.pointer) || masked.contains(r.child(headTag)?.pointer)));
-  // Retire les liens vers ce qui n'est plus là, puis les fiches orphelines.
-  final v7 = isVersion7(t.roots);
-  void strip(GedNode n) {
-    for (final c in n.children) {
-      // Un témoin hors du choix reste nommé dans l'acte, sauf s'il peut être en vie.
-      final p = isWitness(c) && gone.contains(c.pointer) ? t.persons[c.pointer] : null;
-      if (p != null && !p.maybeLiving) writeWho(c, name: p.name, v7: v7);
-    }
-    n.children.removeWhere((c) => gone.contains(c.pointer));
-    // Une preuve cite le parent par son nom : elle ne part pas sans lui.
-    n.children.removeWhere((c) => c.tag == proofTag && (gone.contains(c.child(proofParentTag)?.pointer) || masked.contains(c.child(proofParentTag)?.pointer)));
-    n.children.forEach(strip);
-  }
-
-  out.forEach(strip);
-  if (mask.isNotEmpty) {
-    for (final r in out) {
-      final Rec? owner = t.persons[r.xref] ?? t.families[r.xref];
-      if (owner == null) continue;
-      bool secret(GedNode n, Event? e) {
-        final w = Witness.read(t, n);
-        return w != null && w.person == null && witnessMaybeLiving(t, w, owner, e);
-      }
-
-      r.children.removeWhere((c) => secret(c, null));
-      for (final c in r.children) {
-        if (eventTags.containsKey(c.tag)) c.children.removeWhere((x) => secret(x, Event(c, owner.id, 0)));
-      }
-    }
-  }
-  final used = <String>{};
-  void see(GedNode n) {
-    if (n.pointer != null) used.add(n.pointer!);
-    n.children.forEach(see);
-  }
-
-  out.forEach(see);
-  out.removeWhere((r) => {'OBJE', 'NOTE', 'SNOTE', 'SOUR'}.contains(r.tag) && !used.contains(r.xref));
-  return FamilyTree(out);
 }

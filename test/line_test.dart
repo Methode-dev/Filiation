@@ -55,11 +55,13 @@ void main() {
 
   test('un export partiel ne garde la fiche qu’avec son ancêtre', () {
     final t = tree(people + sheet), all = t.persons.values.toSet();
-    expect(partialTree(t, all, {}).lineSheets.single.media.length, 2);
-    final cut = partialTree(t, all.difference({t.persons['B']!}), {});
+    expect(partialTree(t, all).lineSheets.single.media.length, 2);
+    final cut = partialTree(t, all.difference({t.persons['B']!}));
     expect(cut.lineSheets, isEmpty);
     expect(writeGedcom(cut.roots), isNot(contains('moulin')));
-    final hidden = partialTree(t, all, {t.persons['B']!});
+    final now = tree(people.replaceAll('1 DEAT Y\n', '').replaceAll('1810', '${DateTime.now().year - 30}') + sheet);
+    expect(now.persons['B']!.maybeLiving, isTrue);
+    final hidden = partialTree(now, now.persons.values.toSet(), hideLiving: true);
     expect(writeGedcom(hidden.roots), isNot(anyOf(contains('moulin'), contains('Armorial'))));
   });
 

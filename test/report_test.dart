@@ -56,7 +56,7 @@ void main() {
         if (t.persons.values.where((q) => q.name.contains(p.name)).length == 1) expect(all, isNot(contains(p.name)), reason: '${k.name} : ${p.name}');
       }
     }
-    final g = writeGedcom(partialTree(t, t.persons.values.toSet(), living.toSet()).roots);
+    final g = writeGedcom(partialTree(t, t.persons.values.toSet(), hideLiving: true).roots);
     for (final p in living) {
       expect(g, isNot(contains('${p.given} /')), reason: p.name, skip: t.persons.values.any((q) => !q.maybeLiving && q.given == p.given));
     }
@@ -64,7 +64,7 @@ void main() {
 
   test('branche seule', () {
     final keep = ancestorsWithin(root, 3);
-    final b = FamilyTree(parseGedcom(writeGedcom(partialTree(t, keep, {}).roots)));
+    final b = FamilyTree(parseGedcom(writeGedcom(partialTree(t, keep).roots)));
     expect(b.persons.length, keep.length);
     expect(b.persons[root.id]!.parents.length, 2);
   });

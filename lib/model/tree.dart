@@ -231,8 +231,9 @@ class Person extends Rec {
 
   bool get isDead => death != null || burial != null;
 
-  /// Sans décès connu et né il y a moins de 110 ans : on suppose la personne en vie.
-  bool get maybeLiving => !isDead && (birthYear ?? tree.estimatedYear(id) ?? 0) > DateTime.now().year - 110;
+  /// Sans décès connu, et rien ne dit qu'elle est née il y a 110 ans ou plus : on
+  /// suppose la personne en vie. Sans aucune date, dans le doute, aussi.
+  late final bool maybeLiving = tree.veiled.contains(id) || !isDead && (tree.latestBirth(id) ?? 9999) > DateTime.now().year - 110;
 
   /// Le signe colle à l'année, sauf devant « ca », « < » ou « > ».
   static String _mark(String sign, String when) => when.isEmpty || RegExp(r'^[\d(]').hasMatch(when) ? '$sign$when' : '$sign $when';
@@ -374,7 +375,10 @@ class FamilyTree {
   final Map<String, Source> sources = {};
   final Map<String, GedNode> _records = {};
 
-  FamilyTree(this.roots) {
+  /// Les personnes déjà masquées dans cette copie : elles restent en vie.
+  final Set<String> veiled;
+
+  FamilyTree(this.roots, {this.veiled = const {}}) {
     for (final r in roots) {
       final id = r.xref;
       if (id == null) continue;
@@ -515,6 +519,66 @@ class FamilyTree {
       }
     }
     return m;
+  }();
+
+  /// L'année la plus tardive où cette personne a pu naître, d'après sa date de
+  /// naissance ou, sans elle, ce qu'elle et ses proches ont vécu. Nul si rien ne
+  /// le dit. Au contraire de [estimatedYear], se trompe toujours du côté récent.
+  int? latestBirth(String id) => _latest[id];
+  late final Map<String, int> _latest = () {
+    int? last(GedDate? d) => d == null || d.year == null ? null : d.qualifier == 'AFT' || d.qualifier == 'FROM' ? d.year! + 50 : max(d.year!, d.second?.gregorian.year ?? 0);
+    final y = <String, int>{}, fixed = <String>{};
+    void least(Person p, int? v) {
+      if (v != null && v < (y[p.id] ?? 99999)) y[p.id] = v;
+    }
+
+    // Une boucle de parenté ferait reculer l'année sans fin : on n'y déduit rien.
+    final left = {for (final p in persons.values) p: p.children.length}, free = [for (final e in left.entries) if (e.value == 0) e.key];
+    for (var i = 0; i < free.length; i++) {
+      for (final q in free[i].parents) {
+        if ((left[q] = left[q]! - 1) == 0) free.add(q);
+      }
+    }
+    final sound = free.toSet();
+    for (final p in persons.values) {
+      final own = last(p.birthDate);
+      if (own != null) {
+        y[p.id] = own;
+        fixed.add(p.id);
+        continue;
+      }
+      for (final e in p.events) {
+        least(p, last(e.date));
+      }
+      for (final (_, e, _) in p.appearances) {
+        least(p, last(e?.date));
+      }
+      for (final f in p.families) {
+        for (final e in f.events) {
+          if (last(e.date) case final v?) least(p, v - 12);
+        }
+      }
+    }
+    final queue = [for (final id in y.keys) persons[id]!];
+    for (var i = 0; i < queue.length; i++) {
+      final p = queue[i], v = y[p.id]!;
+      void give(Person q, int w) {
+        if (fixed.contains(q.id) || w >= (y[q.id] ?? 99999)) return;
+        y[q.id] = w;
+        queue.add(q);
+      }
+
+      for (final q in p.parents) {
+        if (sound.contains(p) && sound.contains(q)) give(q, v - 12);
+      }
+      for (final q in p.children) {
+        if (q.bondWith(p) == Bond.birth) give(q, v + (p.isFemale ? 50 : 75));
+      }
+      for (final q in p.partners) {
+        give(q, v + 50);
+      }
+    }
+    return y;
   }();
 
   /// Année de naissance, connue ou déduite des proches (28 ans par génération).

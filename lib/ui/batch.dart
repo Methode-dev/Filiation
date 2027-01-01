@@ -99,7 +99,7 @@ class _ExportState extends State<_Export> {
       if (table) {
         await writeSafely(path, await writeReport(peopleTable(widget.who, st.sosa, hideLiving: hide), ReportFormat.csv));
       } else {
-        await AppState.writeTree(partialTree(st.tree, widget.who.toSet(), hide ? {for (final p in widget.who) if (p.maybeLiving) p} : {}), path);
+        await AppState.writeTree(partialTree(st.tree, widget.who.toSet(), hideLiving: hide), path);
       }
       message = tr('Enregistré : $path', 'Saved: $path');
     } on FileSystemException catch (e) {

@@ -16,7 +16,7 @@ import '../i18n.dart';
 import '../model/kinship.dart';
 import '../model/search.dart';
 import '../model/tree.dart';
-import '../report/writers.dart' show partialTree;
+import '../report/masked.dart';
 import '../ui/state.dart';
 import '../update.dart' show appVersion;
 import 'bridge.dart';
@@ -52,14 +52,16 @@ class Assistant extends ChangeNotifier {
 
   bool hides(String id) => !showLiving && (st.tree.persons[id]?.maybeLiving ?? false);
 
+  /// Tait le nom des vivants dans un texte, d'où qu'il vienne.
+  String hush(String s) => showLiving || !st.isOpen ? s : discretion(st.tree)(s);
+
   /// L'arbre tel que l'assistant le voit.
   FamilyTree get view {
     if (_of == st.tree && _with == showLiving) return _view!;
     _of = st.tree;
     _with = showLiving;
     _index = null;
-    final living = {for (final x in st.tree.persons.values) if (hides(x.id)) x};
-    return _view = living.isEmpty ? st.tree : partialTree(st.tree, st.tree.persons.values.toSet(), living);
+    return _view = showLiving ? st.tree : maskedTree(st.tree);
   }
 
   /// Une personne masquée n'a pas de prénom à donner.

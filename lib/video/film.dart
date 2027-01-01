@@ -143,6 +143,8 @@ class Film {
   ui.Image? _ground;
   Camera? _cam;
   List<(Color, String, ui.Image?)> _lines = const [];
+  /// Ce que la légende des lignées écrit.
+  Iterable<String> get lineNames => _lines.map((l) => l.$2);
   final Map<String, ui.Image> _pictures = {};
 
   /// Un réglage a changé : le cadrage et les textes sont à refaire.

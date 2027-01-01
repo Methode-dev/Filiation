@@ -141,6 +141,8 @@ class _ExportState extends State<_Export> {
         Text(tr('La vue ${st.view.label}, en grand', 'The ${st.view.label} view, full size'), style: h2.copyWith(fontSize: 22)),
         const SizedBox(height: 8),
         Text(tr('L’image contient tout le dessin, à 300 points par pouce.', 'The image holds the whole drawing at 300 dots per inch.')),
+        const SizedBox(height: 8),
+        Text(tr('Elle montre aussi les personnes en vie. Pour les masquer, choisissez un rapport ou « Imprimer un arbre ».', 'It also shows living people. To hide them, choose a report or “Print a tree”.')),
         if (st.view == ViewKind.frame) Text(tr('Sans le cadre dessiné, la feuille est prête à imprimer et à encadrer pour de vrai.', 'Without the drawn frame, the sheet is ready to print and put in a real frame.'), style: small),
         const SizedBox(height: 18),
         Wrap(spacing: 7, runSpacing: 7, children: [
@@ -155,6 +157,9 @@ class _ExportState extends State<_Export> {
                 child: Text(pdf ? 'PDF' : 'PNG'))
         ])
       ]);
+
+  /// Le nom proposé pour le fichier ne dit pas plus que son contenu.
+  String get of => o.hideLiving && who.maybeLiving ? who.surname : who.name;
 
   Widget _gedcom() => _pad([
         Text(tr('L’arbre en GEDCOM', 'The tree as GEDCOM'), style: h2.copyWith(fontSize: 22)),
@@ -174,22 +179,24 @@ class _ExportState extends State<_Export> {
         if (o.hideLiving)
           Padding(
               padding: const EdgeInsets.only(top: 10),
-              child: Text(tr('Sans décès saisi et nées il y a moins de 110 ans, elles ne gardent que leur nom de famille et leurs liens.',
-                  'People with no recorded death born under 110 years ago keep only their surname and links.'), style: small)),
+              child: Text(tr('Sans décès saisi, et sans rien qui montre une naissance il y a 110 ans ou plus, une personne ne garde que son nom de famille, son sexe et ses liens. L’auteur du fichier est retiré aussi. Un prénom seul dans une note n’est pas reconnu : relisez-les avant d’envoyer.',
+                  'With no recorded death, and nothing showing a birth 110 or more years ago, a person keeps only their surname, sex and links. The file’s author is removed too. A first name alone in a note is not recognised: read your notes before sending.'), style: small)),
         const SizedBox(height: 22),
         FilledButton(
             onPressed: busy
                 ? null
-                : () => _save(gedcom == 'all' ? tr('Arbre ${st.root.surname}', '${st.root.surname} tree') : tr('Branche ${who.name}', '${who.name} branch'), 'ged', () async {
+                : () => _save(gedcom == 'all' ? tr('Arbre ${st.root.surname}', '${st.root.surname} tree') : tr('Branche $of', '$of branch'), 'ged', () async {
                       final all = st.tree.persons.values.toSet();
                       final keep = switch (gedcom) { 'up' => ancestorsWithin(who, 999), 'down' => descendantsOf(who, 999), _ => all };
-                      final t = partialTree(st.tree, keep, o.hideLiving ? keep.where((p) => p.maybeLiving).toSet() : {});
+                      final t = partialTree(st.tree, keep, hideLiving: o.hideLiving);
                       final tmp = await Directory.systemTemp.createTemp('filiation');
                       final f = File('${tmp.path}/arbre.ged');
-                      await AppState.writeTree(t, f.path);
-                      final b = await f.readAsBytes();
-                      await tmp.delete(recursive: true);
-                      return b;
+                      try {
+                        await AppState.writeTree(t, f.path);
+                        return await f.readAsBytes();
+                      } finally {
+                        await tmp.delete(recursive: true);
+                      }
                     }),
             child: const Text('GEDCOM'))
       ]);

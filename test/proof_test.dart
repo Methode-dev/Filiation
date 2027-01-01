@@ -138,7 +138,13 @@ void main() {
     expect((m.st('R2', 'P'), m.families.containsKey('F9')), (LinkState.proven, false));
     final twins = tree('${family()}${who('R2', c: 'F1')}').say('R2', 'P', ProofRole.proves).edit((e) => e.merge('R', 'R2'));
     expect(twins.st('R', 'P'), LinkState.proven);
-    final masked = partialTree(t, {...t.persons.values}, {t.persons['P']!});
+    final now = t.edit((e) {
+      for (final id in t.persons.keys) {
+        if (id != 'P') e.rec(id).add('DEAT', 'Y');
+      }
+    });
+    expect({for (final p in now.persons.values) if (p.maybeLiving) p.id}, {'P'});
+    final masked = partialTree(now, {...now.persons.values}, hideLiving: true);
     expect((masked.st('R', 'P'), masked.st('R', 'M')), (LinkState.none, LinkState.proven));
   });
 
