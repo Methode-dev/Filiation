@@ -156,7 +156,9 @@ The “Frame” view paints your ancestors in ink. “Export the picture” save
 
 > La vue « Cadre » peint vos ancêtres à l'encre. « Exporter l'image » l'enregistre, prête à imprimer.
 
-The "Through time" button, next to "Frame", places everyone on the map year by year. Filled dots are proven by a cited source, rings are probable, dotted ones mark the last known place. You can look for places where two branches lived at the same time, and export the whole thing as an MP4 video. People who may be living are left out of the video.
+The “Through time” button, next to “Frame”, places everyone on the map year by year. Filled dots are proven by a cited source, rings are probable, dotted ones mark the last known place. You can look for places where two branches lived at the same time, and export the whole thing as an MP4 video. People who may be living are left out of the video.
+
+![Map of France in 1875 with a dot for each person](docs/images/times.jpg)
 
 > Le bouton « Époques », à côté de « Cadre », place chacun sur la carte, année par année. Un point plein est prouvé par une source citée, un anneau est probable, un pointillé marque le dernier lieu connu. Vous pouvez chercher où deux branches ont vécu en même temps, et exporter le tout en vidéo MP4. Les personnes peut-être en vie n'y figurent pas.
 

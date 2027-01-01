@@ -10,6 +10,7 @@ import 'dart:ui' as ui;
 import 'package:filiation/model/search.dart';
 import 'package:filiation/ui/look.dart';
 import 'package:filiation/ui/state.dart';
+import 'package:filiation/ui/workspace.dart';
 import 'package:flutter/rendering.dart';
 import 'package:flutter/widgets.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -46,6 +47,10 @@ void main() {
     st.applyFilter();
     await shoot('map');
     st.clearFilter();
+    st.show(ViewKind.trip);
+    await screens.settle(t);
+    t.state<WorkspaceState>(find.byType(Workspace)).trip.setYear(1875);
+    await shoot('times');
     st.show(ViewKind.wheel);
     for (final id in ['lin', 'nuit', 'bordeaux']) {
       st.setLook(builtInLooks.firstWhere((l) => l.id == id));

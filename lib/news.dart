@@ -6,6 +6,13 @@ import 'i18n.dart';
 import 'update.dart';
 
 const news = <(String, List<(String, String)>)>[
+  ('0.10.0', [
+    ('« Époques », à côté de « Cadre » : qui vivait où, année par année, avec les portraits.', '“Through time”, next to “Frame”: who lived where, year by year, with portraits.'),
+    ('La carte s’exporte en vidéo MP4, sans les personnes peut-être en vie.', 'The map can be exported as an MP4 video, without people who may be living.'),
+    ('« Croisements » montre où deux branches ont vécu en même temps avant de s’unir.', '“Crossings” shows where two branches lived at the same time before they united.'),
+    ('Une lignée peut avoir sa fiche : image, origine, métiers, histoire et sources.', 'A line can have its own sheet: picture, origin, trades, story and sources.'),
+    ('L’histoire de chaque année s’affiche avec la carte. La liste se modifie.', 'The history of each year appears with the map. You can edit the list.'),
+  ]),
   ('0.9.8', [
     ('La fiche d’une personne est plus lisible : la famille en haut, les faits sur deux lignes. Un clic sur un fait ouvre sa source et permet de le modifier.', 'A person’s card is easier to read: family first, events on two lines. Click an event to open its source and edit it.'),
     ('Le thème peut suivre le mode clair ou sombre de l’ordinateur, avec votre choix pour chacun.', 'The theme can follow your computer’s light or dark mode, with your choice for each.'),
