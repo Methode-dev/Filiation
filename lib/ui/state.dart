@@ -25,10 +25,10 @@ import 'look.dart';
 import 'theme.dart';
 
 /// Les volets du journal.
-enum JournalPart { searches, strengthen }
+enum JournalPart { searches, strengthen, registers }
 
 extension JournalPartInfo on JournalPart {
-  String get label => switch (this) { JournalPart.searches => tr('Recherches', 'Research'), JournalPart.strengthen => tr('À consolider', 'To strengthen') };
+  String get label => switch (this) { JournalPart.searches => tr('Recherches', 'Research'), JournalPart.strengthen => tr('À consolider', 'To strengthen'), JournalPart.registers => tr('Registres', 'Registers') };
 }
 
 enum ViewKind { thread, up, down, hourglass, relations, wheel, time, map, list, frame, checks, journal, trip }

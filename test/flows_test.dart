@@ -160,6 +160,10 @@ void main() {
     await t.tap(find.text('Enregistrer et saisir le suivant'));
     await screens.settle(t);
     expect(st.tree.persons.length, n + 1);
+    // L'acte nomme ses parents : la question est posée pour chacun.
+    expect(find.text('Que prouve cet acte ?'), findsOneWidget);
+    await t.tap(find.text('Fermer').last);
+    await screens.settle(t);
     final zoe = st.tree.persons.values.singleWhere((p) => p.given == 'Zoé');
     expect(zoe.parents.map((p) => p.id), unorderedEquals([father.id, mother.id]));
     expect(st.selected, zoe);

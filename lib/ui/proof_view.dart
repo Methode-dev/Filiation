@@ -6,11 +6,13 @@ import 'package:flutter/material.dart';
 import '../gedcom/date.dart';
 import '../i18n.dart';
 import '../model/proof.dart';
+import '../model/register.dart';
 import '../model/tree.dart';
 import 'batch.dart' show sayDone;
 import 'deed_view.dart';
 import 'forms.dart';
 import 'person_card.dart' show CitationView, Linked, MediaThumb, MenuBtn, PersonRow, citationText, showMedia;
+import 'register_view.dart';
 import 'state.dart';
 import 'theme.dart';
 
@@ -115,13 +117,13 @@ class _LinkProofs extends StatelessWidget {
               icon: Icons.people_outline,
               label: tr('Connu de la famille', 'Known in the family'),
               tip: tr('Un souvenir direct appuie le lien sans le prouver. Il ne sera plus signalé comme à consolider.', 'First-hand memory supports the link without proving it. It will no longer be listed as needing evidence.'),
-              onTap: () => st.edit(tr('Lien connu de la famille', 'Link known in the family'), (e) => writeProof(e, l, role: ProofRole.supports, known: true, by: st.share.name, date: _today()))),
+              onTap: () => st.edit(tr('Lien connu de la famille', 'Link known in the family'), (e) => writeProof(e, l, role: ProofRole.supports, known: true, by: st.share.name, date: today()))),
       ]),
     ]);
   }
 }
 
-String _today() {
+String today() {
   const months = ['JAN', 'FEB', 'MAR', 'APR', 'MAY', 'JUN', 'JUL', 'AUG', 'SEP', 'OCT', 'NOV', 'DEC'];
   final d = DateTime.now();
   return '${d.day} ${months[d.month - 1]} ${d.year}';
@@ -218,7 +220,7 @@ class _Ask extends StatelessWidget {
       editProof(context, st, l, act: a, role: r);
       return;
     }
-    st.edit(tr('Preuve : ${r.label.toLowerCase()}', 'Evidence: ${r.label.toLowerCase()}'), (e) => writeProof(e, l, role: r, source: a.cite.sourceId ?? a.cite.inline ?? '', page: a.cite.page ?? '', quality: a.cite.quality, passage: passage ?? '', by: st.share.name, date: _today()));
+    st.edit(tr('Preuve : ${r.label.toLowerCase()}', 'Evidence: ${r.label.toLowerCase()}'), (e) => writeProof(e, l, role: r, source: a.cite.sourceId ?? a.cite.inline ?? '', page: a.cite.page ?? '', quality: a.cite.quality, passage: passage ?? '', by: st.share.name, date: today()));
   }
 
   @override
@@ -340,7 +342,7 @@ Future<void> editProof(BuildContext context, AppState st, Link l, {Proof? old, A
                 final c = e.rec(from.owner.id).children[from.event.index].all('SOUR').elementAtOrNull(from.event.citations.indexWhere((c) => c.node == from.cite.node));
                 c?.setText('QUAY', '${quality.value}');
               }
-              writeProof(e, l, old: old, source: source, page: from == null ? page.text : from.cite.page ?? '', quality: quality.value, role: what.value, passage: passage.text, remark: remark.text, aside: what.value == ProofRole.contradicts ? old?.aside ?? '' : '', by: st.share.name.isEmpty ? old?.by ?? '' : st.share.name, date: _today());
+              writeProof(e, l, old: old, source: source, page: from == null ? page.text : from.cite.page ?? '', quality: quality.value, role: what.value, passage: passage.text, remark: remark.text, aside: what.value == ProofRole.contradicts ? old?.aside ?? '' : '', by: st.share.name.isEmpty ? old?.by ?? '' : st.share.name, date: today());
             });
       });
 }
@@ -535,7 +537,11 @@ class _ConsolidateViewState extends State<ConsolidateView> {
   Widget build(BuildContext context) {
     if (_for != (st.tree, st.root)) {
       _for = (st.tree, st.root);
-      _list = wanted(Proofs.of(st.tree), st.root);
+      final regs = Registers.of(st.tree);
+      // À impact égal, d'abord ce qui demande le moins de lecture.
+      int left(ActWanted w) => regs.whereToLook(w).firstOrNull?.left ?? 99999;
+      _list = wanted(Proofs.of(st.tree), st.root)
+        ..sort((a, b) => a.impact != b.impact ? b.impact - a.impact : a.named != b.named ? (a.named ? -1 : 1) : left(a) != left(b) ? left(a) - left(b) : a.title.compareTo(b.title));
     }
     final near = st.matching;
     final all = near == null ? _list : [for (final w in _list) if (w.links.any((l) => near.contains(l.$1))) w];
@@ -570,6 +576,8 @@ class _Row extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final all = Proofs.of(st.tree), child = w.links.first.$1;
+    final regs = Registers.of(st.tree), look = w.review ? null : regs.whereToLook(w).firstOrNull;
+    final lack = w.review || look != null ? null : regs.missing.where((m) => m.owner == w.owner && m.sought.tag == w.tag).firstOrNull;
     final recent = child.maybeLiving || w.links.any((l) => l.$2.maybeLiving);
     final text = Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
       Text(w.title, style: strong),
@@ -580,6 +588,7 @@ class _Row extends StatelessWidget {
             if (w.named) tr('la transcription semble nommer les parents', 'the transcript seems to name the parents'),
           ].join(', '),
           style: small),
+      if (look != null) Text('${look.register.title}${look.left != null ? tr(', ${count(look.left!, 'image à lire', 'images à lire')}', ', ${count(look.left!, 'image to read', 'images to read')}') : ''}', style: small.copyWith(color: C.wool)),
       const SizedBox(height: 4),
       Wrap(spacing: 14, runSpacing: 3, children: [
         for (final l in w.links)
@@ -595,8 +604,11 @@ class _Row extends StatelessWidget {
     final does = Wrap(spacing: 7, runSpacing: 7, children: [
       if (w.review)
         Btn(icon: Icons.find_in_page_outlined, label: tr('Relire l’acte', 'Review the record'), onTap: () => reviewActs(context, st, w.links, w.cited))
-      else
+      else ...[
+        if (look != null) Btn(icon: Icons.menu_book, label: tr('Ouvrir le registre', 'Open the register'), onTap: () => showRegister(context, st, look.register.source.id, focus: look.missing)),
+        if (lack != null) Btn(icon: Icons.search, label: tr('Trouver le registre', 'Find the register'), onTap: () => editRegister(context, st, lack: lack)),
         Btn(icon: Icons.history_edu, label: tr('Saisir l’acte', 'Enter the record'), onTap: () => showDeed(context, st, about: child)),
+      ],
       if (recent && w.tag == 'BIRT')
         Btn(
             icon: Icons.people_outline,
@@ -605,7 +617,7 @@ class _Row extends StatelessWidget {
               final bar = ScaffoldMessenger.of(context);
               st.edit(tr('Liens connus de la famille', 'Links known in the family'), (e) {
                 for (final l in w.links) {
-                  if (all.state(l) != LinkState.contested) writeProof(e, l, role: ProofRole.supports, known: true, by: st.share.name, date: _today());
+                  if (all.state(l) != LinkState.contested) writeProof(e, l, role: ProofRole.supports, known: true, by: st.share.name, date: today());
                 }
               });
               sayDone(bar, st, tr('Les parents de ${child.firstName} sont connus de la famille.', '${child.firstName}’s parents are known in the family.'));

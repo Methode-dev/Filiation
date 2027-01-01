@@ -16,26 +16,29 @@ import '../assistant/proposal.dart';
 import '../assistant/server.dart' show ImageAnswer;
 import '../i18n.dart';
 import '../model/deed.dart';
+import '../model/proof.dart';
 import '../model/tree.dart';
 import '../model/witness.dart';
 import 'batch.dart' show sayDone;
 import 'forms.dart';
 import 'person_card.dart' show MenuBtn;
+import 'proof_view.dart' show askLinks;
 import 'state.dart';
 import 'theme.dart';
 
 /// [about] : la personne dont on tient l'acte. [from] : l'acte lu par un assistant.
-Future<void> showDeed(BuildContext context, AppState st, {Person? about, Proposal? from}) {
-  final d = from == null ? Deed(about == null || about.birth == null ? DeedKind.birth : DeedKind.marriage) : Deed.fromJson(from.data) ?? Deed(DeedKind.birth);
-  if (about != null) {
-    d[Who.main]
-      ..given = about.given
-      ..surname = about.surname
-      ..sex = about.isFemale || about.isMale ? about.sex : ''
-      ..personId = about.id;
-  }
-  return showDialog<void>(context: context, barrierDismissible: false, builder: (_) => DeedView(st, d, from: from, picture: st.path == null || from?.image == null || !File(from!.image!).existsSync() ? null : from.image, bar: ScaffoldMessenger.of(context)));
+/// [start] : ce que l'on sait déjà de l'acte, avec son image [picture].
+Future<void> showDeed(BuildContext context, AppState st, {Person? about, Proposal? from, Deed? start, String? picture}) {
+  final d = start ?? (from == null ? Deed(about == null || about.birth == null ? DeedKind.birth : DeedKind.marriage) : Deed.fromJson(from.data) ?? Deed(DeedKind.birth));
+  if (about != null) fillParty(d, Who.main, about);
+  return showDialog<void>(context: context, barrierDismissible: false, builder: (_) => DeedView(st, d, from: from, picture: [if (st.path != null) from?.image ?? picture].nonNulls.where((f) => File(f).existsSync()).firstOrNull, bar: ScaffoldMessenger.of(context)));
 }
+
+void fillParty(Deed d, Who w, Person p) => d[w]
+  ..given = p.given
+  ..surname = p.surname
+  ..sex = p.isFemale || p.isMale ? p.sex : ''
+  ..personId = p.id;
 
 class DeedView extends StatefulWidget {
   final AppState st;
@@ -247,9 +250,11 @@ class _DeedViewState extends State<DeedView> {
     final who = st.tree.persons[d.mainId];
     if (who != null) st.select(who);
     sayDone(widget.bar, st, '$what${tr(' : acte enregistré.', ': record saved.')}${lost ? tr(' L’image n’a pas pu être copiée.', ' The image could not be copied.') : ''}');
+    final (links, act) = _named();
     if (!next) {
       setState(() => _dirty = false);
-      Navigator.of(context).pop();
+      final nav = Navigator.of(context)..pop();
+      if (act != null) await askLinks(nav.context, st, links, act.cite);
       return;
     }
     setState(() {
@@ -258,6 +263,27 @@ class _DeedViewState extends State<DeedView> {
       _fill();
     });
     if (_scroll.hasClients) _scroll.jumpTo(0);
+    if (act != null) await askLinks(context, st, links, act.cite);
+  }
+
+  /// Les liens de parenté que l'acte vient de nommer, et la citation qui le porte.
+  (List<Link>, Act?) _named() {
+    final t = st.tree, all = Proofs.of(t), id = t.sources.values.where((s) => fold(s.title) == fold(d.title.trim())).firstOrNull?.id;
+    final links = <Link>[];
+    Act? act;
+    for (final (c, f, m) in d.houses) {
+      final child = t.persons[d.saved[c]];
+      if (child == null || id == null) continue;
+      final a = all.acts(child).where((a) => a.cite.sourceId == id && (a.cite.page ?? '') == d.page.trim()).firstOrNull;
+      if (a == null) continue;
+      for (final w in [f, m]) {
+        final parent = t.persons[d.saved[w]];
+        if (parent == null || !child.parents.contains(parent) || all.proofs((child, parent)).any((p) => p.act?.cite.node == a.cite.node)) continue;
+        links.add((child, parent));
+        act ??= a;
+      }
+    }
+    return (links, act);
   }
 
   Future<void> _leave() async {

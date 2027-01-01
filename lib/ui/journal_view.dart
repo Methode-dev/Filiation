@@ -10,6 +10,7 @@ import 'event_picker.dart';
 import 'forms.dart';
 import 'person_card.dart' show Linked, MenuBtn;
 import 'proof_view.dart';
+import 'register_view.dart';
 import 'state.dart';
 import 'theme.dart';
 
@@ -124,7 +125,11 @@ class _JournalViewState extends State<JournalView> {
         child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
           _parts(),
           const SizedBox(height: 14),
-          if (st.journalPart == JournalPart.strengthen) Expanded(child: ConsolidateView(st)) else ...[
+          if (st.journalPart == JournalPart.strengthen)
+            Expanded(child: ConsolidateView(st))
+          else if (st.journalPart == JournalPart.registers)
+            Expanded(child: RegistersView(st))
+          else ...[
           Text(
               all.isEmpty
                   ? near != null && st.tree.research.isNotEmpty

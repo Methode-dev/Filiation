@@ -114,6 +114,9 @@ class Deed {
 
   /// La fiche de la personne principale, une fois l'acte enregistré.
   String? mainId;
+
+  /// Les fiches de tous ceux que l'acte nomme, une fois enregistré.
+  Map<Who, String> saved = const {};
   Deed(this.kind);
 
   Party operator [](Who w) => people[w]!;
@@ -259,7 +262,7 @@ class Deed {
     for (final f in who.values) {
       if (f.person != null && !used.add(f.person!)) out.add(tr('${f.person!.name} figure deux fois dans l’acte.', '${f.person!.name} appears twice in this record.'));
     }
-    for (final (c, f, m) in _houses) {
+    for (final (c, f, m) in houses) {
       final child = who[c]!.person;
       if (child == null) continue;
       for (final w in [f, m]) {
@@ -278,7 +281,7 @@ class Deed {
     return out;
   }
 
-  Iterable<(Who, Who, Who)> get _houses => [
+  Iterable<(Who, Who, Who)> get houses => [
         (Who.main, Who.father, Who.mother),
         if (kind == DeedKind.marriage) (Who.spouse, Who.spouseFather, Who.spouseMother),
       ];
@@ -336,6 +339,7 @@ class Deed {
       log.add((Effect.create, '${nameOf(w)}, ${roleOf(w).toLowerCase()}'));
     }
     mainId = ids[Who.main];
+    saved = ids;
     String name(Who w) => found[w]?.name ?? nameOf(w);
 
     /// Complète le fait déjà noté ; en cas de désaccord, garde les deux.
@@ -379,7 +383,7 @@ class Deed {
     }
 
     // Les liens. Une source sur l'enfant prouve sa filiation.
-    for (final (c, f, m) in _houses) {
+    for (final (c, f, m) in houses) {
       final child = ids[c], both = [ids[f], ids[m]].nonNulls.toList();
       if (child == null || both.isEmpty) continue;
       final known = found[c]?.parents.map((p) => p.id).toSet() ?? const <String>{};

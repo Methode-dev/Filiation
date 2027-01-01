@@ -3,10 +3,13 @@ import 'dart:math';
 import 'package:flutter/material.dart';
 
 import '../assistant/proposal.dart';
+import '../gedcom/date.dart';
 import '../i18n.dart';
 import '../model/kinship.dart';
 import '../model/search.dart';
 import '../model/line.dart';
+import '../model/birthdays.dart';
+import '../model/register.dart';
 import '../model/tree.dart';
 import 'assistant_view.dart';
 import 'conditions_view.dart';
@@ -16,6 +19,7 @@ import 'frame.dart';
 import 'person_card.dart';
 import 'scenes/map_scene.dart';
 import 'line_view.dart';
+import 'register_view.dart';
 import 'state.dart';
 import 'theme.dart';
 import 'trip.dart';
@@ -311,6 +315,9 @@ class SidePanelState extends State<SidePanel> {
         Wrap(spacing: 7, runSpacing: 7, children: [
           Btn(icon: Icons.edit_outlined, label: tr('Modifier', 'Edit'), onTap: () => editSource(context, st, src)),
           Btn(icon: Icons.add_photo_alternate_outlined, label: tr('Ajouter un média', 'Add media'), onTap: () => pickMedia(context, st, src)),
+          Register.of(src) == null
+              ? Btn(icon: Icons.menu_book, label: tr('En faire un registre', 'Make it a register'), tip: tr('Noter les images lues et voir qui y chercher', 'Record which images were read and see whom to look for'), onTap: () => editRegister(context, st, source: src))
+              : Btn(icon: Icons.menu_book, label: tr('Ouvrir le registre', 'Open the register'), onTap: () => showRegister(context, st, src.id)),
           Btn(
               label: tr('Supprimer', 'Delete'),
               danger: true,
@@ -605,6 +612,8 @@ class _FiguresState extends State<Figures> {
       if (people.isEmpty)
         Padding(padding: const EdgeInsets.only(top: 18), child: Text(tr('Personne ne correspond à ces critères.', 'Nobody matches these criteria.')))
       else ...[
+        const SizedBox(height: 14),
+        _birthdays(people),
         // La part d'ancêtres trouvés n'a de sens que sur l'arbre entier.
         if (!filtered) ...[
           Section(tr('L’arbre est-il complet ?', 'How complete is the tree?'), note: tr('Part des ancêtres possibles déjà trouvés.', 'Share of possible ancestors already found.')),
@@ -632,6 +641,20 @@ class _FiguresState extends State<Figures> {
         Section(tr('Lieux de naissance', 'Birthplaces')),
         bars('lieu', tally(people, (p) => [if (p.birthPlace != null) shortPlace(p.birthPlace!)])),
       ],
+    ]);
+  }
+
+  Widget _birthdays(Iterable<Person> people) {
+    final now = DateTime.now(), l = birthdaysOn(now, people);
+    return Fold(st, 'anniversaires', tr('Anniversaires d’aujourd’hui', 'Today’s birthdays'), count: '${l.length}', open: l.isNotEmpty, children: [
+      if (l.isEmpty) Text(tr('Aucune naissance connue un ${DayDate(now.year, now.month, now.day).label.replaceFirst(' ${now.year}', '')}.', 'No known birth on ${DayDate(now.year, now.month, now.day).label.replaceFirst(' ${now.year}', '')}.'), style: small),
+      for (final p in l)
+        PersonRow(st, p,
+            tie: switch (now.year - p.birthYear!) {
+              0 => tr('né${p.isFemale ? 'e' : ''} aujourd’hui', 'born today'),
+              final n when p.maybeLiving => tr('$n ans', 'turns $n'),
+              final n => tr('né${p.isFemale ? 'e' : ''} il y a $n ans', 'born $n years ago'),
+            }),
     ]);
   }
 }
