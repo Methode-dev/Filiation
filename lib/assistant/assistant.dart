@@ -263,6 +263,7 @@ class Assistant extends ChangeNotifier {
       if (st.path != at || x.verdict != Verdict.pending || x.problem(st.tree) != null) return;
     }
     final before = st.tree;
+    x.by = st.share.name;
     st.edit('${x.title(before)}, ${x.subject(before)}', (e) => x.apply(e, before, image: link == null ? null : st.newMedia(e, link)));
     x.verdict = Verdict.accepted;
     _keep();

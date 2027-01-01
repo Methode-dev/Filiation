@@ -116,6 +116,16 @@ On a person's card, “Research” lets you note what you are looking for, where
 
 > Sur la fiche d'une personne, « Recherches » permet de noter ce que vous cherchez, où vous avez regardé et ce que cela a donné. Notez aussi ce qui n'a rien donné, pour ne pas refaire deux fois le même registre. Le bouton « Journal » en haut les rassemble, et vous pouvez les trier par dépôt avant une visite.
 
+## Prove each link and read registers · Prouver chaque lien et lire les registres
+
+Beside each parent, a person's card shows whether a record proves the link. You decide what each record says: nothing becomes proven on its own. “To strengthen”, in the journal, ranks the records still missing by the number of ancestors who depend on them. A chain between two people can be saved as a PDF with the records it rests on.
+
+> À côté de chaque parent, la fiche indique si un acte prouve le lien. C'est vous qui dites ce que contient chaque acte : rien ne devient prouvé tout seul. « À consolider », dans le journal, classe les actes qui manquent selon le nombre d'ancêtres qui en dépendent. Un chemin entre deux personnes s'enregistre en PDF, avec les actes sur lesquels il repose.
+
+Describe a register once, with its towns, years and number of images. Filiation lists the people to look for in it and remembers which images you have read. It does not download anything from archive websites: you open the images yourself.
+
+> Décrivez un registre une fois, avec ses communes, ses années et son nombre d'images. Filiation donne la liste des personnes à y chercher et retient les images déjà lues. Rien n'est téléchargé depuis les sites d'archives : vous ouvrez les images vous-même.
+
 ## Work with an AI assistant · Travailler avec un assistant IA
 
 An assistant such as Claude can read the tree that is open and suggest new people, family links, dates, sources or searches. It can also suggest correcting a mistake, merging duplicates or removing something. This is off until you turn it on in the menu, under “AI assistants”, where a button prepares the extension for the Claude desktop app. The assistant never changes your tree. Each suggestion waits for you to accept or refuse it.

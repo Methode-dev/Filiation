@@ -1,12 +1,19 @@
 /// Les preuves d'un lien, le chemin entre deux personnes et la liste à consolider.
 library;
 
+import 'dart:io';
+
+import 'package:file_selector/file_selector.dart';
 import 'package:flutter/material.dart';
+import 'package:url_launcher/url_launcher.dart';
 
 import '../gedcom/date.dart';
 import '../i18n.dart';
 import '../model/proof.dart';
 import '../model/register.dart';
+import '../report/chain.dart';
+import '../report/report.dart' show Report;
+import '../report/writers.dart';
 import '../model/tree.dart';
 import 'batch.dart' show sayDone;
 import 'deed_view.dart';
@@ -363,7 +370,30 @@ class _Chain extends StatefulWidget {
 class _ChainState extends State<_Chain> {
   late String b = widget.b;
   int shown = 0;
+  bool hide = true, busy = false;
+  String? message;
   AppState get st => widget.st;
+
+  Future<void> _pdf(Report r, Person about) async {
+    final name = '${r.title} ${hide && about.maybeLiving ? '' : about.name}'.replaceAll(RegExp(r'[\\/:*?"<>|]'), '').trim();
+    final loc = await getSaveLocation(suggestedName: '$name.pdf', acceptedTypeGroups: [const XTypeGroup(label: 'PDF', extensions: ['pdf'])]);
+    if (loc == null || !mounted) return;
+    final path = loc.path.toLowerCase().endsWith('.pdf') ? loc.path : '${loc.path}.pdf';
+    setState(() => busy = true);
+    String said;
+    try {
+      await File(path).writeAsBytes(await writeReport(r, ReportFormat.pdf));
+      said = tr('Enregistré : $path', 'Saved: $path');
+      await launchUrl(Uri.file(path));
+    } catch (e) {
+      said = tr('Export impossible : $e', 'Could not export: $e');
+    }
+    if (!mounted) return;
+    setState(() {
+      busy = false;
+      message = said;
+    });
+  }
 
   @override
   Widget build(BuildContext context) => ListenableBuilder(
@@ -392,6 +422,11 @@ class _ChainState extends State<_Chain> {
             _Verdict(all.weakest(way), way.where((l) => all.state(l) == all.weakest(way)).length, way.length),
             const SizedBox(height: 10),
             ..._steps(all, way, to),
+            const SizedBox(height: 12),
+            if (way.any((l) => l.$1.maybeLiving || l.$2.maybeLiving))
+              SwitchLine(tr('Masquer les personnes peut-être en vie', 'Hide people who may be living'), tr('Dans le PDF seulement.', 'In the PDF only.'), hide, (v) => setState(() => hide = v)),
+            Btn(icon: Icons.picture_as_pdf_outlined, label: tr('Enregistrer en PDF', 'Save as PDF'), tip: tr('Chaque lien avec ses passages et les images des actes', 'Each link with its passages and record images'), onTap: busy ? null : () => _pdf(chainReport(all, way, to, st.mediaPath, hideLiving: hide), from)),
+            if (message != null) Padding(padding: const EdgeInsets.only(top: 8), child: SelectableText(message!, style: small)),
           ],
           const SizedBox(height: 14),
           PersonPicker(st, exclude: {from}, label: tr('Partir d’une autre personne', 'Start from another person'), onPick: (p) => setState(() {

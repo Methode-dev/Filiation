@@ -121,10 +121,11 @@ pw.Widget _picture(Picture b, PdfColor dim) {
     return pw.Padding(
         padding: const pw.EdgeInsets.symmetric(vertical: 8),
         child: pw.Column(crossAxisAlignment: pw.CrossAxisAlignment.start, children: [
-          pw.Container(constraints: const pw.BoxConstraints(maxHeight: 190, maxWidth: 240), child: pw.Image(img, fit: pw.BoxFit.contain)),
+          pw.Container(constraints: pw.BoxConstraints(maxHeight: b.large ? 560 : 190, maxWidth: b.large ? 495 : 240), child: pw.Image(img, fit: pw.BoxFit.contain)),
           pw.Text(b.caption, style: pw.TextStyle(fontSize: 8.5, color: dim))
         ]));
   } catch (_) {
+    if (b.large) return pw.Text(tr('${b.caption} : image illisible', '${b.caption}: unreadable image'), style: pw.TextStyle(fontSize: 8.5, color: dim));
     return pw.SizedBox();
   }
 }

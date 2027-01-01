@@ -44,7 +44,10 @@ class Grid extends Block {
 
 class Picture extends Block {
   final String path, caption;
-  const Picture(this.path, this.caption);
+
+  /// Un acte à lire : il prend la largeur de la page.
+  final bool large;
+  const Picture(this.path, this.caption, {this.large = false});
 }
 
 class Report {

@@ -9,7 +9,9 @@ import '../i18n.dart';
 import '../model/bond.dart';
 import '../model/bulk.dart' show ValueKind, ValueKindInfo, replaceValue;
 import '../model/deed.dart';
+import '../model/proof.dart';
 import '../model/refs.dart' show isPersonRef;
+import '../model/register.dart';
 import '../model/research.dart';
 import '../model/tree.dart';
 import '../model/witness.dart';
@@ -39,6 +41,9 @@ class Proposal {
 
   /// L'image de l'acte sur cet ordinateur, à comparer pendant la relecture.
   String? image;
+
+  /// Qui accepte, dans un arbre partagé : une preuve porte son nom.
+  String by = '';
 
   /// La fiche créée quand une nouvelle personne est acceptée.
   String? made;
@@ -102,7 +107,8 @@ class Proposal {
       _ => switch (c?.op) {
           Op.person || Op.merge => 'P',
           Op.fact => fact(data['tag'] ?? data['fact']),
-          Op.bond => 'L',
+          Op.bond || Op.proof => 'L',
+          Op.register || Op.reading => 'G',
           Op.witness => 'T',
           Op.image => 'I',
           Op.source || Op.mergeSources || Op.replace => 'C',
@@ -129,6 +135,7 @@ class Proposal {
         'P' => tr('P : personne', 'P: person'),
         'L' => tr('L : lien de famille', 'L: family link'),
         'R' => tr('R : recherche', 'R: search'),
+        'G' => tr('G : registre', 'G: register'),
         'T' => tr('T : témoin', 'T: witness'),
         'I' => tr('I : image', 'I: image'),
         'C' => tr('C : source ou correction générale', 'C: source or general correction'),

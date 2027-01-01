@@ -1,7 +1,7 @@
 /// Modifier, retirer, réunir : ce qu'un assistant propose sur l'existant.
 part of 'proposal.dart';
 
-enum Op { person, fact, bond, source, merge, mergeSources, replace, witness, image, remove }
+enum Op { person, fact, bond, source, merge, mergeSources, replace, witness, image, remove, proof, register, reading }
 
 /// Ce qui peut se retirer.
 enum Gone { person, couple, parent, partner, fact, other_name, note, citation, witness, research, image, source } // ignore: constant_identifier_names
@@ -66,6 +66,24 @@ class Change {
   static List<Family> _between(Person? child, Person? parent) => [for (final f in child?.parentFamilies ?? const <Family>[]) if (f.partners.contains(parent)) f];
   Person? _other(FamilyTree t) => t.persons[_s('other')];
 
+  /// L'acte cité chez l'enfant que vise une preuve.
+  Act? act(FamilyTree t) => op != Op.proof || t.persons[x.owner] == null
+      ? null
+      : Proofs.of(t).acts(t.persons[x.owner]!).where((a) => a.cite.sourceId == _s('source_id') && (a.cite.page ?? '') == (_s('page') ?? '')).firstOrNull;
+  Register? _register(FamilyTree t) => switch (_source(t)) { final Source s => Register.of(s), _ => null };
+  List<Map<String, dynamic>> _maps(String k) => [for (final m in data[k] as List? ?? const []) (m as Map).cast<String, dynamic>()];
+  List<String> _list(String k) => (data[k] as List? ?? const []).cast<String>();
+
+  /// Ce que vise une recherche de lecture : un acte manquant, ou une ligne du journal.
+  Object? _search(FamilyTree t, Map<String, dynamic> s) => s['event'] != null
+      ? Registers.of(t).missing.where((m) => m.owner.id == s['owner'] && m.sought.name == s['event']).firstOrNull
+      : (t.persons[s['owner']] ?? t.families[s['owner']])?.research.where((r) => r.question == s['question']).firstOrNull;
+  String _tellSearch(FamilyTree t, Map<String, dynamic> s) => switch (_search(t, s)) {
+        final Missing m => '${m.name}, ${m.sought.label.toLowerCase()}',
+        final Research r => '${r.subject}, ${r.question}',
+        _ => tr('recherche terminée', 'search over'),
+      };
+
   // ----------------------------------------------------------------- contrôle
 
   String? problem(FamilyTree t) {
@@ -121,6 +139,14 @@ class Change {
         if (r == null || (_s('other') != null && _other(t) == null)) return lost;
         if (_holder(t) == null) return moved;
         return _witness(t) >= 0 ? tr('Cette personne est déjà nommée dans cet acte.', 'This person is already named in this record.') : null;
+      case Op.proof:
+        if (r is! Person || !r.parents.contains(_other(t))) return moved;
+        return act(t) == null ? tr('Cet acte n’est plus cité sur la fiche.', 'This record is no longer cited there.') : null;
+      case Op.register:
+        return x.owner.isNotEmpty && _source(t) == null ? lost : null;
+      case Op.reading:
+        if (_register(t) == null) return lost;
+        return _maps('searches').any((s) => _search(t, s) == null) ? tr('Une de ces recherches n’est plus en cours.', 'One of these searches is no longer open.') : null;
       case Op.image:
         if (r == null) return lost;
         if (_s('fact') != null && _citation(t) < 0) return moved;
@@ -148,7 +174,8 @@ class Change {
 
   String subject(FamilyTree t) => switch (op) {
         Op.replace => ValueKind.values.byName(_s('kind')!).label,
-        Op.source || Op.mergeSources => _source(t)?.title ?? tr('Source supprimée', 'Deleted source'),
+        Op.register => _source(t)?.title ?? _s('title') ?? '',
+        Op.source || Op.mergeSources || Op.reading => _source(t)?.title ?? tr('Source supprimée', 'Deleted source'),
         Op.remove when gone == Gone.source => _source(t)?.title ?? tr('Source supprimée', 'Deleted source'),
         _ => switch (_rec(t)) { Person p => p.name, Family f => f.partners.map((p) => p.name).join(tr(' et ', ' and ')), _ => tr('Fiche supprimée', 'Deleted record') },
       };
@@ -164,6 +191,14 @@ class Change {
       Op.replace => tr('Corriger partout', 'Correct everywhere'),
       Op.witness => tr('Ajouter une personne nommée dans l’acte', 'Add someone named in the record'),
       Op.image => tr('Ajouter une image', 'Add an image'),
+      Op.proof => switch (_role) {
+          ProofRole.proves => tr('Lien à déclarer prouvé', 'Link to declare proven'),
+          ProofRole.supports => tr('Acte qui appuie un lien', 'Record supporting a link'),
+          ProofRole.contradicts => tr('Acte qui contredit un lien', 'Record contradicting a link'),
+          ProofRole.silent => tr('Acte relu, sans rien sur ce lien', 'Record read, nothing about this link'),
+        },
+      Op.register => _register(t) == null ? tr('Décrire un registre', 'Describe a register') : tr('Compléter le registre', 'Complete the register'),
+      Op.reading => data['from'] == data['to'] ? tr('Image ${data['from']} lue', 'Image ${data['from']} read') : tr('Images ${data['from']} à ${data['to']} lues', 'Images ${data['from']} to ${data['to']} read'),
       Op.remove => switch (gone) {
           Gone.person => tr('Supprimer cette personne', 'Delete this person'),
           Gone.couple => tr('Supprimer ce couple', 'Delete this couple'),
@@ -182,6 +217,8 @@ class Change {
       null => tr('Proposition inconnue', 'Unknown proposal'),
     };
   }
+
+  ProofRole get _role => ProofRole.values.byName(_s('role')!);
 
   static String _tell(Event e) => [e.label, e.date?.label, e.place, e.detail].nonNulls.join(', ');
   static String _names(Iterable<Person> l) => l.map((p) => '${p.name} ${p.span}'.trim()).join(' ; ');
@@ -238,6 +275,35 @@ class Change {
             on,
             (Role.values.byName(_s('role')!) == Role.other ? _s('role_text') ?? tr('Présent', 'Present') : Role.values.byName(_s('role')!).label, null, other?.name ?? _s('name') ?? ''),
           ],
+        Op.proof => [
+            if (other != null) (r is Person && other.isFemale ? tr('Mère', 'Mother') : other.isMale ? tr('Père', 'Father') : tr('Parent', 'Parent'), null, '${other.name} ${other.span}'.trim()),
+            (tr('Ce que dit l’acte', 'What it says'), null, _role.label),
+            if (_s('passage') != null) (tr('Passage', 'Passage'), null, '« ${_s('passage')} »'),
+            if (_s('passage') != null && _role != ProofRole.contradicts && other != null && Proofs.passage(_s('passage'), other) == null) (tr('À vérifier', 'To check'), null, tr('Le nom de ${other.name} n’apparaît pas tel quel dans ce passage.', 'The name ${other.name} does not appear as such in this passage.')),
+            (tr('Acte', 'Record'), null, [if (act(t) != null) act(t)!.event.label, _source(t, _s('source_id'))?.title, _s('page')].nonNulls.join(', ')),
+            if (_role == ProofRole.proves && (act(t)?.cite.quality ?? 0) < 2) (tr('À savoir', 'Note'), null, tr('La fiabilité de cette source n’est pas celle d’un acte ou d’une copie : le lien sera appuyé, pas prouvé.', 'This source is not rated as a record or a copy: the link will be supported, not proven.')),
+            if (_s('remark') != null) (tr('Remarque', 'Remark'), null, _s('remark')!),
+          ],
+        Op.register => () {
+            final g = _register(t);
+            String years(int? a, int? b) => a == null && b == null ? '' : a == null || b == null || a == b ? '${a ?? b}' : '$a–$b';
+            String acts(Iterable<ActType> l) => [for (final a in ActType.values) if (l.contains(a)) a.label.toLowerCase()].join(', ');
+            (String, String?, String)? on(String label, String key, String? now, String then) => data[key] == null ? null : (label, now?.nonEmpty, then);
+            return [
+              on(tr('Communes', 'Towns'), 'towns', g?.places.join(' ; '), _list('towns').join(' ; ')),
+              on(tr('Actes', 'Records'), 'records', acts(g?.acts ?? const {}), acts(_list('records').map(ActType.values.byName))),
+              if (data['from'] != null || data['to'] != null) (tr('Période', 'Period'), years(g?.from, g?.to).nonEmpty, years(data['from'] as int?, data['to'] as int?)),
+              on(tr('Images', 'Images'), 'images', g?.images?.toString(), '${data['images']}'),
+              on(tr('Visionneuse', 'Viewer'), 'url', g?.address, '${data['url']}'),
+              if (_s('repository') != null || _s('call_number') != null) (tr('Dépôt', 'Repository'), null, [_s('repository'), _s('call_number')].nonNulls.join(', ')),
+            ];
+          }(),
+        Op.reading => [
+            (tr('Lecture', 'Reading'), null, _maps('searches').isEmpty ? tr('complète : chaque acte a été regardé', 'complete: every record was looked at') : tr('ciblée, à lire encore pour les autres', 'targeted, still unread for others')),
+            if (_maps('searches').isNotEmpty) (tr('Cherchés', 'Looked for'), null, _maps('searches').map((s) => _tellSearch(t, s)).join(' ; ')),
+            if (_maps('markers').isNotEmpty) (tr('Repères', 'Markers'), null, [for (final m in _maps('markers')) tr('image ${m['image']} : ${day('${m['date']}')}', 'image ${m['image']}: ${day('${m['date']}')}')].join(' ; ')),
+            if (_s('result') != null) (tr('Résultat', 'Result'), null, _s('result')!),
+          ],
         Op.image => [on, (tr('Fichier', 'File'), null, x.image?.split(RegExp(r'[/\\]')).last ?? '')],
         Op.remove => switch (gone) {
             Gone.person when r is Person => [
@@ -274,10 +340,11 @@ class Change {
     return all.nonNulls.where((l) => l.$2 != l.$3).toList();
   }
 
+  static String get _today => GedDate.fromInput(DateTime.now().toIso8601String().substring(0, 10))!.gedcom;
   static String _sex(String s) => s == 'M' ? tr('Homme', 'Male') : s == 'F' ? tr('Femme', 'Female') : tr('Inconnu', 'Unknown');
 
   /// Vrai si la proposition changerait quelque chose.
-  bool changes(FamilyTree t) => !const {Op.person, Op.fact, Op.bond, Op.source}.contains(op) || lines(t).any((l) => l.$1 != tr('Fait', 'Event')) || x.source != null;
+  bool changes(FamilyTree t) => !const {Op.person, Op.fact, Op.bond, Op.source, Op.register}.contains(op) || lines(t).any((l) => l.$1 != tr('Fait', 'Event')) || x.source != null;
 
   // -------------------------------------------------------------- application
 
@@ -367,6 +434,28 @@ class Change {
       case Op.image:
         final to = _s('fact') == null ? e.rec(x.owner) : _open(e, t).children[_citation(t)];
         to.add('OBJE', '@$image@');
+      case Op.proof:
+        final l = (t.persons[x.owner]!, _other(t)!), a = act(t)!, all = Proofs.of(t);
+        // Le même acte déjà jugé : l'avis est remplacé, pas ajouté.
+        final old = all.proofs(l).where((p) => p.act?.cite.node == a.cite.node).firstOrNull;
+        writeProof(e, l, old: old, source: a.cite.sourceId!, page: a.cite.page ?? '', quality: a.cite.quality, role: _role, passage: _s('passage') ?? '', remark: _s('remark') ?? '', by: x.by, date: _today);
+      case Op.register:
+        var id = x.owner;
+        if (id.isEmpty) {
+          id = e.create('SOUR');
+          e.rec(id).add('TITL', _s('title')!);
+          e.keptAt(id, _s('repository') ?? '', _s('call_number') ?? '');
+        }
+        writeRegister(e, id,
+            places: data['towns'] == null ? null : _list('towns'), acts: data['records'] == null ? null : _list('records').map(ActType.values.byName).toSet(), //
+            from: data['from'] as int?, to: data['to'] as int?, images: data['images'] as int?, address: _s('url'));
+      case Op.reading:
+        addReading(e, x.owner, data['from'] as int, data['to'] as int,
+            questions: [for (final s in _maps('searches')) switch (_search(t, s)) { final Missing m => questionFor(e, m), final Research r => researchId(e, r.owner, r.index), _ => throw StateError('recherche') }], //
+            date: _today, by: x.by, remark: _s('result') ?? '');
+        for (final m in _maps('markers')) {
+          setMark(e, x.owner, m['image'] as int, GedDate.fromInput('${m['date']}')!.gedcom);
+        }
       case Op.remove:
         _remove(e, t);
     }

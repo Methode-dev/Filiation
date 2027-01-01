@@ -221,7 +221,8 @@ class Expected {
       ? tr('Absent du registre', 'Not in this register')
       : total == null || read + flawed == 0
           ? tr('Pas encore cherché ici', 'Not searched here yet')
-          : tr('Non trouvé dans ${count(read, 'image', 'images')} sur $total${flawed > 0 ? ', dont $flawed illisibles ou manquantes' : ''}', 'Not found in $read of ${count(total!, 'image', 'images')}${flawed > 0 ? ', $flawed unreadable or missing' : ''}');
+          : '${read == 0 ? tr('Pas encore cherché ici', 'Not searched here yet') : tr('Non trouvé dans ${count(read, 'image', 'images')} sur $total', 'Not found in $read of ${count(total!, 'image', 'images')}')}'
+              '${flawed > 0 ? tr(', ${count(flawed, 'image illisible ou manquante', 'images illisibles ou manquantes')}', ', ${count(flawed, 'image unreadable or missing', 'images unreadable or missing')}') : ''}';
   String get why => [missing.why, placeWhy].where((s) => s.isNotEmpty).join(', ');
 }
 

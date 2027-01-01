@@ -15,7 +15,7 @@ import '../i18n.dart';
 import '../model/tree.dart';
 import '../update.dart' show revealFile;
 import 'deed_view.dart';
-import 'person_card.dart' show Linked, RefTag;
+import 'person_card.dart' show Linked, RefTag, showMedia;
 import 'state.dart';
 import 'theme.dart';
 
@@ -286,6 +286,8 @@ class _ReviewState extends State<_Review> {
                   tip: [for (final y in before) y.newName, x.subject(t)].join(', '),
                   onTap: () => st.assistant.acceptWith(x)),
             Btn(icon: Icons.close, label: x.change?.removes ?? false ? tr('Garder', 'Keep') : tr('Refuser', 'Refuse'), onTap: () => st.assistant.refuse([x])),
+            if (x.change?.act(t) case final act? when t.mediaOf(act.cite).any((m) => m.isImage))
+              Btn(icon: Icons.image_outlined, label: tr('Voir l’acte', 'See the record'), onTap: () => showMedia(context, st, t.mediaOf(act.cite).firstWhere((m) => m.isImage), text: act.cite.quote)),
             if (who != null) _see(context, x, who),
           ]),
         ]);
