@@ -8,6 +8,7 @@ import 'package:flutter/material.dart';
 import '../i18n.dart';
 import '../model/travels.dart';
 import '../model/tree.dart';
+import 'panel.dart';
 import 'person_card.dart';
 import 'scenes/trip_scene.dart';
 import 'state.dart';
@@ -202,6 +203,7 @@ class TripPanel extends StatefulWidget {
 
 class _TripPanelState extends State<TripPanel> {
   final _open = <Spot>{};
+  bool _all = false;
   Trip get trip => widget.trip;
   AppState get st => trip.st;
 
@@ -250,7 +252,7 @@ class _TripPanelState extends State<TripPanel> {
                 child: Text(tr('Personne n’est localisé cette année-là avec ce filtre. Déplacez le curseur ou élargissez le filtre.', 'Nobody is located that year with this filter. Move the slider or widen the filter.')))
           else ...[
             Section(tr('Par lieu', 'By place')),
-            for (final e in places) ...[
+            for (final e in _all ? places : places.take(12)) ...[
               RowTap(
                   onTap: () => setState(() => _open.remove(e.key) ? null : _open.add(e.key)),
                   child: Row(children: [
@@ -263,7 +265,13 @@ class _TripPanelState extends State<TripPanel> {
                 Padding(
                     padding: const EdgeInsets.only(left: 12, bottom: 6),
                     child: Column(children: [for (final (p, w) in (e.value..sort((a, b) => a.$2.sure != b.$2.sure ? b.$2.sure.index - a.$2.sure.index : a.$1.sortKey.compareTo(b.$1.sortKey)))) _who(p, w)])),
-            ]
+            ],
+            if (!_all && places.length > 12)
+              Padding(padding: const EdgeInsets.only(top: 6), child: Btn(label: tr('Les ${places.length} lieux', 'All ${places.length} places'), onTap: () => setState(() => _all = true))),
+          ],
+          if (st.lines.isNotEmpty) ...[
+            Section(tr('Les lignées', 'The lines')),
+            for (final l in st.lines) LineRow(st, l),
           ],
           const SizedBox(height: 18),
           if (absent > 0)

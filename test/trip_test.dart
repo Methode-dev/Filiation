@@ -3,8 +3,10 @@ import 'dart:ui' as ui;
 
 import 'package:filiation/gedcom/node.dart';
 import 'package:filiation/i18n.dart';
+import 'package:filiation/model/line.dart';
 import 'package:filiation/model/travels.dart';
 import 'package:filiation/model/tree.dart';
+import 'package:filiation/ui/line_view.dart';
 import 'package:filiation/ui/person_card.dart';
 import 'package:filiation/ui/scenes/scene.dart';
 import 'package:filiation/ui/scenes/trip_scene.dart';
@@ -144,4 +146,48 @@ void main() {
       expect(st.portrait(st.tree.persons[p.id]!), isNull);
     });
   }
+
+  testWidgets('fiche de lignée : saisie, image, accès', (t) async {
+    final st = await screens.start(t, const Size(1440, 900));
+    final ged = File('${dir.path}/arbre.ged')..writeAsBytesSync(File('assets/exemple.ged').readAsBytesSync());
+    await t.runAsync(() => st.open(ged.path));
+    await screens.settle(t);
+    final head = st.lines.first.head;
+    await t.tap(find.byTooltip('Fiche de la lignée : image et histoire').first);
+    await screens.settle(t);
+    await screens.shoot(t, 'lignee-vide');
+    await t.tap(find.text('Remplir la fiche'));
+    await screens.settle(t);
+    await t.enterText(find.widgetWithText(TextField, 'Origine'), 'Un moulin près de Cluny');
+    await t.enterText(find.widgetWithText(TextField, 'Histoire de la lignée'), 'Meuniers de père en fils jusqu’à la crue de 1856.\nLe moulin existe encore.');
+    await screens.shoot(t, 'lignee-saisie');
+    await t.tap(find.text('Enregistrer').last);
+    await screens.settle(t);
+    final s = st.tree.lineSheets.single;
+    expect((s.head!.id, s[LineField.origin]), (head.id, 'Un moulin près de Cluny'));
+    await t.runAsync(() async {
+      await addLineImages(st, s.head, s.id, [await face(dir, 3), await face(dir, 5)]);
+    });
+    await screens.settle(t);
+    await screens.settle(t);
+    expect(st.tree.lineSheets.single.media.length, 2);
+    await screens.shoot(t, 'lignee');
+    // La seconde image devient la principale.
+    final second = st.tree.lineSheets.single.media.last.file;
+    await t.tap(find.byType(MediaThumb).first);
+    await screens.settle(t);
+    await t.tap(find.text('Prendre comme image principale'));
+    await screens.settle(t);
+    expect(st.tree.lineSheets.single.image!.file, second);
+    await t.tap(find.text('Fermer').last);
+    await screens.settle(t);
+    await screens.shoot(t, 'lignees-panneau');
+    st.select(st.tree.persons[head.id]);
+    await screens.settle(t);
+    await screens.shoot(t, 'lignee-carte');
+    expect(find.text(st.tree.lineSheets.single.name), findsOneWidget);
+    await screens.settle(t);
+    await screens.settle(t);
+    expect(ged.readAsStringSync(), contains('_LINE'));
+  });
 }

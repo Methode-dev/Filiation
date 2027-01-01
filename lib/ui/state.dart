@@ -928,7 +928,7 @@ class AppState extends ChangeNotifier {
     notifyListeners();
   }
 
-  Iterable<Media> get _allMedia => [...tree.persons.values, ...tree.families.values, ...tree.sources.values]
+  Iterable<Media> get _allMedia => [...tree.persons.values, ...tree.families.values, ...tree.sources.values, ...tree.lineSheets]
       .expand((r) => [...r.media, for (final c in [...r.citations, for (final e in r.events) ...e.citations]) ...tree.mediaOf(c)])
       .where((m) => !m.file.contains('://') || m.file.startsWith('file:'));
 

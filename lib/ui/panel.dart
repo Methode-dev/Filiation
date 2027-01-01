@@ -6,6 +6,7 @@ import '../assistant/proposal.dart';
 import '../i18n.dart';
 import '../model/kinship.dart';
 import '../model/search.dart';
+import '../model/line.dart';
 import '../model/tree.dart';
 import 'assistant_view.dart';
 import 'conditions_view.dart';
@@ -14,6 +15,7 @@ import 'seen_menu.dart';
 import 'frame.dart';
 import 'person_card.dart';
 import 'scenes/map_scene.dart';
+import 'line_view.dart';
 import 'state.dart';
 import 'theme.dart';
 import 'trip.dart';
@@ -278,25 +280,9 @@ class SidePanelState extends State<SidePanel> {
         if (n == 1) Padding(padding: const EdgeInsets.only(top: 12), child: PersonRow(st, st.root)),
         if (st.lines.isNotEmpty) ...[
           Section(tr('Les lignées', 'The lines'), note: tr('La laine change de couleur là où les branches se séparent.', 'The wool changes colour where branches part.')),
-          for (final l in st.lines)
-            RowTap(
-                on: st.filter.line == l.index,
-                onTap: () {
-                  final on = st.filter.line == l.index;
-                  st.filter = PeopleFilter()..line = on ? null : l.index;
-                  st.applyFilter();
-                },
-                child: Row(children: [
-                  Container(
-                      width: 34,
-                      height: 10,
-                      clipBehavior: Clip.antiAlias,
-                      decoration: BoxDecoration(color: C.lines[l.index % 6], borderRadius: BorderRadius.circular(5)),
-                      child: CustomPaint(painter: _Twist())),
-                  const SizedBox(width: 12),
-                  Expanded(child: Text(l.head.name, style: strong)),
-                  Text('${l.members.length}', style: small)
-                ])),
+          for (final l in st.lines) LineRow(st, l),
+          for (final x in st.tree.lineSheets)
+            if (x.head == null) RowTap(onTap: () => showLooseLine(context, st, x), child: Row(children: [Expanded(child: Text(x.name, style: strong)), Text(tr('sans ancêtre', 'no ancestor'), style: small)])),
         ],
         if (oldest != null && oldest != st.root) ...[
           Section(tr('Le plus ancien ancêtre daté', 'Earliest dated ancestor')),
@@ -335,7 +321,10 @@ class SidePanelState extends State<SidePanel> {
         ]),
         if (src.media.isNotEmpty) Padding(padding: const EdgeInsets.only(top: 12), child: MediaGrid(st, src)),
         Section(tr('Citée par', 'Cited by')),
-        if (uses.isEmpty) Text(tr('Aucune fiche pour l’instant.', 'No records yet.'), style: small),
+        for (final x in st.tree.lineSheets)
+          if (x.citations.any((c) => c.sourceId == src.id))
+            RowTap(onTap: () => x.head == null ? showLooseLine(context, st, x) : showLine(context, st, x.head!), child: Row(children: [Icon(Icons.shield_outlined, size: 16, color: C.dim), const SizedBox(width: 8), Expanded(child: Text(x.name, style: strong))])),
+        if (uses.isEmpty && !st.tree.lineSheets.any((x) => x.citations.any((c) => c.sourceId == src.id))) Text(tr('Aucune fiche pour l’instant.', 'No records yet.'), style: small),
         for (final (r, c, e) in uses.take(200))
           for (final p in r is Person ? [r] : (r as Family).partners.take(1))
             RowTap(
@@ -712,4 +701,38 @@ class _Switch extends StatelessWidget {
   @override
   Widget build(BuildContext context) => SwitchListTile(
       title: Text(label, style: strong), value: value, onChanged: set, contentPadding: EdgeInsets.zero, dense: true, activeColor: C.wool, activeTrackColor: C.red);
+}
+
+/// Une lignée : sa couleur ou son image, et l'accès à sa fiche.
+class LineRow extends StatelessWidget {
+  final AppState st;
+  final Lineage l;
+  const LineRow(this.st, this.l, {super.key});
+  @override
+  Widget build(BuildContext context) {
+    final wool = Container(
+        width: 34,
+        height: 10,
+        clipBehavior: Clip.antiAlias,
+        decoration: BoxDecoration(color: C.lines[l.index % 6], borderRadius: BorderRadius.circular(5)),
+        child: CustomPaint(painter: _Twist()));
+    return Row(children: [
+      Expanded(
+          child: RowTap(
+              on: st.filter.line == l.index,
+              onTap: () {
+                final on = st.filter.line == l.index;
+                st.filter = PeopleFilter()..line = on ? null : l.index;
+                st.applyFilter();
+              },
+              child: Row(children: [
+                Column(mainAxisSize: MainAxisSize.min, children: [LineFace(st, l.head, plain: const SizedBox.shrink()), if (sheetOf(st.tree, l.head)?.image != null) const SizedBox(height: 4), wool]),
+                const SizedBox(width: 12),
+                Expanded(child: Text(l.head.name, style: strong)),
+                Text('${l.members.length}', style: small)
+              ]))),
+      const SizedBox(width: 4),
+      Btn(icon: Icons.shield_outlined, tip: tr('Fiche de la lignée : image et histoire', 'Line sheet: picture and story'), onTap: () => showLine(context, st, l.head)),
+    ]);
+  }
 }

@@ -7,6 +7,7 @@ import '../i18n.dart';
 import '../model/bond.dart';
 import '../model/bulk.dart';
 import '../model/research.dart';
+import '../model/line.dart';
 import '../model/tree.dart';
 import '../model/witness.dart';
 import 'person_card.dart' show MediaThumb, MenuBtn, showMedia;
@@ -1061,4 +1062,35 @@ Future<void> locatePlace(BuildContext context, AppState st, String place) {
               }
             });
       });
+}
+
+/// La fiche d'une lignée : titre, champs libres, texte et sources.
+Future<void> editLine(BuildContext context, AppState st, Person? head, LineSheet? s) {
+  final title = TextEditingController(text: s?.title ?? ''), note = TextEditingController(text: s?.note ?? '');
+  final c = {for (final f in LineField.values) f: TextEditingController(text: s?[f] ?? '')};
+  final before = s?.node.all('SOUR').toList() ?? const <GedNode>[];
+  final cites = _cites(st, before);
+  return showForm(context,
+      title: s?.name ?? (head == null ? tr('Fiche de lignée', 'Line sheet') : lineName(head)),
+      children: [
+        field(title, tr('Titre (facultatif)', 'Title (optional)'), focus: true),
+        gapH,
+        for (final f in LineField.values) ...[field(c[f]!, f.label), gapH],
+        field(note, tr('Histoire de la lignée', 'Story of the line'), lines: 6),
+        gapH,
+        CiteEditor(st, cites, near: s?.media ?? const []),
+      ],
+      onSave: () => () => _withFiles(
+          context,
+          st,
+          cites,
+          (links) => st.edit(tr('Fiche de lignée', 'Line sheet'), (e) {
+                final r = openSheet(e, s?.id, head);
+                r.setText('TITL', title.text);
+                for (final f in LineField.values) {
+                  r.setText(f.tag, c[f]!.text);
+                }
+                _setNote(r, note.text);
+                _writeCites(st, e, r, cites, before, links);
+              })));
 }

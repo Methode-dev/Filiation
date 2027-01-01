@@ -14,6 +14,7 @@ import 'package:pdf/widgets.dart' as pw;
 import '../gedcom/date.dart';
 import '../gedcom/node.dart';
 import '../i18n.dart';
+import '../model/line.dart';
 import '../model/tree.dart';
 import '../model/witness.dart';
 import 'report.dart';
@@ -387,6 +388,8 @@ FamilyTree partialTree(FamilyTree t, Set<Person> keep, Set<Person> mask) {
       out.add(r.clone());
     }
   }
+  // Une fiche de lignée ne part qu'avec son ancêtre, et jamais pour un vivant.
+  out.removeWhere((r) => r.tag == lineTag && (!kept.contains(r.child(headTag)?.pointer) || masked.contains(r.child(headTag)?.pointer)));
   // Retire les liens vers ce qui n'est plus là, puis les fiches orphelines.
   final v7 = isVersion7(t.roots);
   void strip(GedNode n) {

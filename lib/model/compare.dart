@@ -9,6 +9,7 @@ import '../gedcom/node.dart';
 import '../i18n.dart';
 import 'search.dart';
 import 'tree.dart';
+import 'line.dart';
 import 'bond.dart';
 import 'research.dart';
 import 'witness.dart';
@@ -67,6 +68,7 @@ class Comparison {
       _compareFamily(e.value, theirs.families[e.key]!);
     }
     _newLinks();
+    _sheets();
     for (final p in theirs.persons.values) {
       if (match.containsKey(p.id)) continue;
       // Présent dans la version d'origine : c'est ici qu'il a été supprimé.
@@ -406,6 +408,19 @@ class Comparison {
     _facts(m, t, who, other == null ? '' : tr('avec ${other.firstName} : ', 'with ${other.firstName}: '));
   }
 
+  void _sheets() {
+    String flat(LineSheet s) => [...s.summary, for (final m in s.media) m.file.split(RegExp(r'[/\\]')).last, for (final c in s.citations) s.tree.sources[c.sourceId]?.title].join('|');
+    for (final s in theirs.lineSheets) {
+      final m = match[s.head?.id];
+      if (m == null || s.isBlank) continue;
+      final own = mine.lineSheets.where((x) => x.head == m).firstOrNull;
+      if (own != null && flat(own) == flat(s)) continue;
+      final free = own == null || own.isBlank;
+      String say(LineSheet x) => [...x.summary, if (x.media.isNotEmpty) count(x.media.length, tr('image', 'image'), tr('images', 'images'))].join(', ');
+      changes.add(Change._('${m.id}/${s.id}/ligne', m, tr('Fiche de lignée', 'Line sheet'), say(s), (g) => g.sheet(s, m.id, own?.id), mine: free ? null : say(own), conflict: !free));
+    }
+  }
+
   /// Liens entre deux personnes déjà connues ici ; les nouveaux venus se
   /// rattachent d'eux-mêmes à la fusion.
   void _newLinks() {
@@ -550,6 +565,19 @@ class _Merger {
     return out;
   }
 
+  /// Recopie la fiche de lignée [s] sur [head], à la place de [own] s'il y en a une.
+  void sheet(LineSheet s, String head, String? own) {
+    final r = e.rec(own ?? e.create(lineTag));
+    r.children
+      ..clear()
+      ..add(GedNode(headTag, value: '@$head@'));
+    for (final k in s.node.children) {
+      if (k.tag == headTag || k.tag == 'CHAN') continue;
+      final x = copy(k);
+      if (k.pointer == null || x.value.isNotEmpty) r.children.add(x);
+    }
+  }
+
   void run() {
     for (final m in c.match.entries) {
       ids[m.key] = m.value.id;
@@ -566,6 +594,9 @@ class _Merger {
         final x = copy(k);
         if (k.pointer == null || x.value.isNotEmpty) r.children.add(x);
       }
+    }
+    for (final s in c.theirs.lineSheets) {
+      if (fresh.contains(s.head?.id)) sheet(s, ids[s.head!.id]!, null);
     }
     for (final x in c.changes.where((x) => x.take)) {
       x._apply(this);

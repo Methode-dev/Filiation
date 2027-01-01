@@ -9,6 +9,7 @@ import '../i18n.dart';
 import '../model/kinship.dart';
 import '../model/bond.dart';
 import '../model/research.dart';
+import '../model/line.dart';
 import '../model/tree.dart';
 import '../model/witness.dart';
 import 'event_picker.dart';
@@ -17,6 +18,7 @@ import 'journal_view.dart';
 import 'pair_view.dart';
 import 'settings.dart';
 import 'deed_view.dart';
+import 'line_view.dart';
 import 'state.dart';
 import 'theme.dart';
 
@@ -190,6 +192,7 @@ class PersonCard extends StatelessWidget {
         Btn(icon: Icons.edit_outlined, label: tr('Modifier', 'Edit'), onTap: () => editPerson(context, st, p)),
         _AddMenu(st, p),
       ]),
+      if (_sheet(p) case final s?) _LineRow(st, s, headOf(st, p)),
       if (extra != null) extra!,
       ..._family(p, short),
       Section(tr('Vie', 'Life'),
@@ -220,6 +223,8 @@ class PersonCard extends StatelessWidget {
       const SizedBox(height: 40),
     ]);
   }
+
+  LineSheet? _sheet(Person p) => state.tree.lineSheets.isEmpty ? null : sheetOf(state.tree, headOf(state, p));
 
   /// Les proches, juste sous le nom : parents, unions et enfants, fratrie.
   List<Widget> _family(Person p, bool short) {
@@ -681,6 +686,25 @@ class _AddMenu extends StatelessWidget {
       );
 }
 
+/// Mène à la fiche de la lignée, avec son image s'il y en a une.
+class _LineRow extends StatelessWidget {
+  final AppState st;
+  final LineSheet sheet;
+  final Person head;
+  const _LineRow(this.st, this.sheet, this.head);
+  @override
+  Widget build(BuildContext context) => Padding(
+      padding: const EdgeInsets.only(top: 14),
+      child: RowTap(
+          onTap: () => showLine(context, st, head),
+          child: Row(children: [
+            LineFace(st, head, size: 38, plain: Icon(Icons.shield_outlined, color: C.dim)),
+            const SizedBox(width: 12),
+            Expanded(child: Text(sheet.name, style: strong)),
+            Icon(Icons.chevron_right, size: 18, color: C.dim),
+          ])));
+}
+
 class _MoreMenu extends StatelessWidget {
   final AppState st;
   final Person p;
@@ -692,6 +716,7 @@ class _MoreMenu extends StatelessWidget {
         (tr('Comparer avec…', 'Compare with…'), () => showPair(context, st, p)),
         (tr('Citer une source', 'Cite a source'), () => citeSource(context, st, p)),
         (tr('Nature de la filiation', 'Parentage'), () => editBonds(context, st, p)),
+        (tr('Fiche de la lignée', 'Line sheet'), () => showLine(context, st, headOf(st, p))),
         for (final f in p.parentFamilies)
           (p.parentFamilies.length == 1 ? tr('Détacher de ses parents', 'Detach from parents') : tr('Détacher de ${f.partners.map((q) => q.firstName).join(' et ')}', 'Detach from ${f.partners.map((q) => q.firstName).join(' and ')}'),
               () => st.edit(tr('Lien retiré', 'Link removed'), (e) => e.unlink(f.id, p.id))),
@@ -875,6 +900,16 @@ Future<void> showMedia(BuildContext context, AppState st, Media m, {String? text
                           k.setText(portraitTag, '');
                         }
                         kids.insert(first, kids.removeAt(m.index)..setText(portraitTag, 'Y'));
+                      });
+                      Navigator.pop(ctx);
+                    }),
+              if (f != null && m.isImage && st.tree.lineSheets.any((s) => s.id == m.ownerId && s.image?.index != m.index))
+                Btn(
+                    label: tr('Prendre comme image principale', 'Use as main image'),
+                    onTap: () {
+                      st.edit(tr('Image principale', 'Main image'), (e) {
+                        final kids = e.rec(m.ownerId).children;
+                        kids.insert(kids.indexWhere((n) => n.tag == 'OBJE'), kids.removeAt(m.index));
                       });
                       Navigator.pop(ctx);
                     }),

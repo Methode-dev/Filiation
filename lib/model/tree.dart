@@ -1,13 +1,14 @@
 /// Le modèle : une vue lisible posée sur les lignes du GEDCOM.
 library;
 
-import 'refs.dart';
 import 'dart:math';
 
 import '../gedcom/date.dart';
 import '../gedcom/node.dart';
 import '../i18n.dart';
 import 'bond.dart';
+import 'line.dart';
+import 'refs.dart';
 import 'research.dart';
 import 'witness.dart';
 
@@ -476,6 +477,8 @@ class FamilyTree {
         n.text('TITL') ?? file.text('TITL') ?? rec.text('TITL'), switch (n.text(portraitTag)) { 'Y' => true, 'N' => false, _ => null });
   }
 
+  late final List<LineSheet> lineSheets = [for (final r in roots) if (r.tag == lineTag && r.xref != null) LineSheet(this, r)];
+
   /// Fichiers cités comme preuve quelque part : des actes, pas des portraits.
   late final Set<String> scans = () {
     final out = <String>{};
@@ -623,6 +626,7 @@ class TreeEdit {
     final gone = _roots[_at[id]!];
     final name = gone.tag == 'INDI' ? (gone.text('NAME') ?? '').replaceAll('/', '').replaceAll(RegExp(r'\s+'), ' ').trim() : '';
     bool refers(GedNode n) => n.pointer == id || n.children.any(refers);
+    if (gone.tag == 'INDI') _moveSheets(gone);
     void strip(GedNode n) {
       for (final c in n.children) {
         if (name.isNotEmpty && isWitness(c) && c.pointer == id) writeWho(c, name: name, v7: _v7);
@@ -639,6 +643,23 @@ class TreeEdit {
     for (var i = 0; i < _roots.length; i++) {
       final x = _roots[i].xref;
       if (x != null) _at[x] = i;
+    }
+  }
+
+  /// La fiche de lignée d'une personne supprimée passe au plus proche du même nom.
+  void _moveSheets(GedNode gone) {
+    final sheets = [for (final r in _roots) if (r.tag == lineTag && r.child(headTag)?.pointer == gone.xref) r.xref!];
+    if (sheets.isEmpty) return;
+    String name(GedNode r) => fold(RegExp(r'/([^/]*)').firstMatch(r.text('NAME') ?? '')?[1] ?? '');
+    Iterable<String> near(String link, List<String> tags) => [
+          for (final f in gone.all(link))
+            if (_at[f.pointer] case final i?)
+              for (final c in _roots[i].children) if (tags.contains(c.tag)) c.pointer
+        ].nonNulls.where((x) => _at.containsKey(x) && name(gone).isNotEmpty && name(_roots[_at[x]!]) == name(gone));
+    final to = near('FAMC', const ['HUSB', 'WIFE']).followedBy(near('FAMS', const ['CHIL'])).firstOrNull;
+    if (to == null) return;
+    for (final s in sheets) {
+      rec(s).child(headTag)!.value = '@$to@';
     }
   }
 
@@ -809,6 +830,9 @@ class TreeEdit {
       for (final c in r.children.where((c) => c.pointer == dropId).toList()) {
         r.children.any((k) => k.pointer == keepId && k.tag == c.tag) ? r.children.remove(c) : c.value = '@$keepId@';
       }
+    }
+    for (final r in [..._roots]) {
+      if (r.tag == lineTag && r.child(headTag)?.pointer == dropId) rec(r.xref!).child(headTag)!.value = '@$keepId@';
     }
     delete(dropId);
     // Deux fiches de famille pour le même couple n'en font plus qu'une.
