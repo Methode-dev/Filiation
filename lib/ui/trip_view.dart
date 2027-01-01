@@ -98,7 +98,8 @@ class _SurePainter extends CustomPainter {
 /// Lecture, histogramme et curseur des années.
 class TripBar extends StatelessWidget {
   final Trip trip;
-  const TripBar(this.trip, {super.key});
+  final VoidCallback? onFilm;
+  const TripBar(this.trip, {super.key, this.onFilm});
   @override
   Widget build(BuildContext context) => Container(
       height: tripBarHeight,
@@ -129,7 +130,9 @@ class TripBar extends StatelessWidget {
                             padding: const EdgeInsets.fromLTRB(11, 7, 6, 7),
                             decoration: BoxDecoration(color: C.lift, borderRadius: BorderRadius.circular(6)),
                             child: Row(mainAxisSize: MainAxisSize.min, children: [Text(tr('${trip.span} ans', '${trip.span} years'), style: strong), const Icon(Icons.expand_more, size: 18)]))),
-                  ])
+                  ]),
+                  const SizedBox(width: 12),
+                  Btn(icon: Icons.movie_outlined, label: tr('Vidéo', 'Video'), tip: tr('Exporter cette carte en vidéo', 'Export this map as a video'), onTap: onFilm),
                 ])));
 }
 

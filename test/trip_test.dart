@@ -198,6 +198,9 @@ void main() {
     st.show(ViewKind.trip);
     await screens.settle(t);
     final trip = tripOf(t);
+    for (var i = 0; i < 20 && !st.book.loaded; i++) {
+      await screens.settle(t);
+    }
     trip.setYear(1815);
     await screens.settle(t);
     expect(find.text('Waterloo'), findsWidgets);

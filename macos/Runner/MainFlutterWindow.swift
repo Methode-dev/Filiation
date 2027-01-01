@@ -10,6 +10,7 @@ class MainFlutterWindow: NSWindow {
     self.center()
 
     RegisterGeneratedPlugins(registry: flutterViewController)
+    VideoChannel.register(flutterViewController.engine.binaryMessenger)
 
     super.awakeFromNib()
   }

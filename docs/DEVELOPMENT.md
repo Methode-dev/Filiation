@@ -68,6 +68,12 @@ They are the name, background, panel, text and accent. A colour without enough c
 > 3. Poser le tag `vX.Y.Z` sur ce commit et l'envoyer. GitHub Actions crée la release avec les fichiers Windows et Linux déjà compilés sur `main`.
 > 4. Sur un Mac, lancer `tool/release_macos.sh vX.Y.Z`. Le script compile le tag et dépose l'archive avec [`gh`](https://cli.github.com), ou montre le fichier à ajouter si `gh` n'est pas connecté.
 
+## Video · Vidéo
+
+`lib/video/film.dart` draws each frame and `lib/video/encoder.dart` hands them to the system: AVAssetWriter on macOS (`macos/Runner/VideoEncoder.swift`), Media Foundation on Windows (`windows/runner/video_encoder.cpp`), the installed `ffmpeg` program on Linux. No library is added. `tool/essai_video.cpp` checks the Windows encoder during the GitHub build.
+
+> `lib/video/film.dart` dessine chaque image, `lib/video/encoder.dart` les confie au système : AVAssetWriter sous macOS (`macos/Runner/VideoEncoder.swift`), Media Foundation sous Windows (`windows/runner/video_encoder.cpp`), le programme `ffmpeg` installé sous Linux. Aucune bibliothèque n'est ajoutée. `tool/essai_video.cpp` contrôle l'encodeur Windows pendant la compilation sur GitHub.
+
 ## Credits · Crédits
 
 The code is under the MIT licence. The fonts Bricolage Grotesque, Alfa Slab One and Alegreya Sans are under the OFL licence. French towns come from [geo.api.gouv.fr](https://geo.api.gouv.fr) (Licence Ouverte), foreign cities from [GeoNames](https://www.geonames.org) (CC BY 4.0) and outlines from [Natural Earth](https://www.naturalearthdata.com) (public domain).

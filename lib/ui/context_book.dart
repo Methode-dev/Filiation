@@ -17,17 +17,19 @@ class ContextBook extends ChangeNotifier {
 
   List<Era> original = const [], eras = const [];
   Set<String> zones = const {};
-  bool loaded = false, _asked = false;
+  bool loaded = false;
+  Future<void>? _loading;
   final _past = <(String, List<Era>)>[];
 
   /// Un souci de lecture ou d'écriture, à montrer dans la fenêtre.
   String? problem;
 
-  Future<void> load(Set<String> zones) async {
-    if (_asked) return;
-    _asked = true;
+  /// Un second appel attend la même lecture.
+  Future<void> load(Set<String> zones) => _loading ??= _load(zones);
+
+  Future<void> _load(Set<String> zones) async {
     this.zones = zones;
-    original = readEras(await rootBundle.loadString('assets/contexte-historique.json'), zones).$1;
+    original = readEras(await rootBundle.loadString('assets/contexte-historique.json', cache: false), zones).$1;
     eras = original;
     try {
       if (file?.existsSync() ?? false) {

@@ -25,6 +25,7 @@ import 'scenes/scene.dart';
 import 'scenes/time_scene.dart';
 import 'scenes/tree_scene.dart';
 import 'scenes/trip_scene.dart';
+import 'film_dialog.dart';
 import 'main_menu.dart';
 import 'settings.dart';
 import 'deed_view.dart';
@@ -350,7 +351,7 @@ class WorkspaceState extends State<Workspace> with TickerProviderStateMixin {
             if (timed) ...[
               Positioned(left: 24, top: 66, child: TripYear(trip)),
               if (MediaQuery.sizeOf(context).height > 680) Positioned(left: 14, bottom: tripBarHeight + 14, child: IgnorePointer(child: TripLegend(trip))),
-              Positioned(left: 0, right: 0, bottom: 0, child: TripBar(trip)),
+              Positioned(left: 0, right: 0, bottom: 0, child: TripBar(trip, onFilm: () => showFilm(context, trip, view: scene.currentState?.seen))),
             ],
             if (canvas && !timed && !thread) Positioned(left: 20, bottom: 16, child: IgnorePointer(child: _status())),
             Positioned(left: 18, right: 18, top: 14, child: _bar()),

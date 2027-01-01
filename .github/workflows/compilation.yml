@@ -76,6 +76,15 @@ jobs:
           $v = (Select-String '^version: ([0-9.]+)' pubspec.yaml).Matches[0].Groups[1].Value
           [IO.File]::WriteAllText("$PWD/Filiation/data/flutter_assets/version.json", "{`"app_name`":`"filiation`",`"version`":`"$v`"}")
           Compress-Archive Filiation ${{ matrix.archive }}
+      # L'encodeur de Filiation écrit un film, relu ensuite image par image.
+      - name: Essai de la vidéo Windows
+        if: matrix.target == 'windows'
+        shell: cmd
+        timeout-minutes: 3
+        run: |
+          for /f "usebackq delims=" %%i in (`"%ProgramFiles(x86)%\Microsoft Visual Studio\Installer\vswhere.exe" -latest -property installationPath`) do call "%%i\VC\Auxiliary\Build\vcvars64.bat" || exit /b 1
+          cl /nologo /std:c++17 /EHsc /W4 /WX /DUNICODE /D_UNICODE /DNOMINMAX /I windows\runner tool\essai_video.cpp windows\runner\video_encoder.cpp /Fe:essai_video.exe /link mfplat.lib mfreadwrite.lib mfuuid.lib ole32.lib || exit /b 1
+          essai_video.exe "%RUNNER_TEMP%\été.mp4" || exit /b 1
       # Une version installée et ouverte est remplacée par la nouvelle, comme chez l'utilisateur.
       - name: Essai de la mise à jour Windows
         if: matrix.target == 'windows'

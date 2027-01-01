@@ -421,6 +421,9 @@ class SceneViewState extends State<SceneView> with TickerProviderStateMixin {
         _free = false;
         _goTo(scene.fit(size));
       });
+  /// La zone du monde visible en ce moment.
+  Rect get seen => Rect.fromPoints(cam.toWorld(Offset.zero, size), cam.toWorld(size.bottomRight(Offset.zero), size));
+
   /// Montre la zone [r] de la carte.
   void goTo(Rect r) => setState(() {
         _free = true;

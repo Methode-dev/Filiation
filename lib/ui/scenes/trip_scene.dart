@@ -41,6 +41,16 @@ class TripScene extends Scene {
   /// Agrandit points et textes, pour une vidéo.
   double scale = 1;
 
+  /// Vrai quand le fond de carte est déjà dessiné.
+  bool grounded = false;
+
+  /// Oublie les places précédentes : le film repart du début.
+  void forget() {
+    _last.clear();
+    _before = {};
+    _stamp = -1;
+  }
+
   static Offset world(Spot s) => project(s.lat, s.lon);
 
   /// Cadre [spots] sans qu'un lieu lointain écrase les autres.
@@ -96,7 +106,7 @@ class TripScene extends Scene {
     // Les visages demandent de la place : de près, et pour peu de monde.
     final small = (sx > 300 ? 5.0 : 4.0) * scale, big = 15.0 * scale;
     final faces = <Person, ui.Image>{};
-    if (sx >= 110) {
+    if (sx >= 110 || trip.hero != null) {
       for (final l in by.values) {
         final seen = {for (final (p, _) in l) if (trip.face(p) case final f?) p: f};
         if (seen.length <= 30) faces.addAll(seen);
@@ -196,13 +206,13 @@ class TripScene extends Scene {
   @override
   void paint(Canvas c, Size s, Camera cam, Moment m) {
     final back = WorldMap.instance?.backdrop;
-    m.export ? back?.vector(c, s, cam) : back?.paint(c, s, cam);
+    if (!grounded) m.export ? back?.vector(c, s, cam) : back?.paint(c, s, cam);
     if (!trip.ready) {
       Labels(s).draw(c, tr('Chargement des lieux…', 'Loading places…'), s.center(Offset.zero), align: TextAlign.center, force: true);
       return;
     }
     arrange(cam.sx);
-    final shift = cam.toScreen(Offset.zero, s), sel = m.state.selected;
+    final shift = cam.toScreen(Offset.zero, s), sel = trip.focus;
     if (sel != null) _journey(c, s, cam, sel, m);
     _last.clear();
     Dot? mine, pointed;

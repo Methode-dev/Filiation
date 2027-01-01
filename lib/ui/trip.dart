@@ -53,7 +53,11 @@ class Trip extends ChangeNotifier {
   }
 
   /// Personnes retenues par le filtre commun ; nul sans filtre.
-  Set<Person>? get only => st.highlightLabel == null ? null : st.highlight;
+  Set<Person>? get only => hero != null ? {hero!} : st.highlightLabel == null ? null : st.highlight;
+
+  /// La personne que suit un film ; à l'écran, c'est la fiche ouverte.
+  Person? hero;
+  Person? get focus => hideLiving ? hero : st.selected;
 
   List<List<int>>? _counts;
   Object? _countsOf;
@@ -77,7 +81,7 @@ class Trip extends ChangeNotifier {
   void _compute() {
     final keep = only, out = <(Person, Presence)>[];
     for (final p in travels.of.keys) {
-      if (keep != null && !keep.contains(p) && p != st.selected) continue;
+      if (keep != null && !keep.contains(p) && p != focus) continue;
       final w = travels.at(p, year, span);
       if (w != null) out.add((p, w));
     }
@@ -274,6 +278,8 @@ class Trip extends ChangeNotifier {
     unawaited(loadFace(f));
     return null;
   }
+
+  bool hasFace(String f) => _faces[f] != null;
 
   Future<void> loadFace(String f) async {
     try {
