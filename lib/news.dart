@@ -6,6 +6,14 @@ import 'i18n.dart';
 import 'update.dart';
 
 const news = <(String, List<(String, String)>)>[
+  ('0.11.0', [
+    ('La fiche dit si un acte prouve chaque lien de parenté. C’est vous qui en décidez.', 'A card tells whether a record proves each parent link. You are the one who decides.'),
+    ('« À consolider », dans le Journal, classe les actes à trouver selon le nombre d’ancêtres qui en dépendent.', '“To strengthen”, in the Journal, ranks the records to find by how many ancestors depend on them.'),
+    ('« Registres » indique qui chercher dans un registre et retient les images déjà lues.', '“Registers” tells whom to look for in a register and remembers the images already read.'),
+    ('Le chemin de preuve entre deux personnes s’enregistre en PDF, avec les actes.', 'The proof chain between two people can be saved as a PDF, with the records.'),
+    ('Un assistant IA peut proposer des preuves et des lectures de registres, que vous relisez.', 'An AI assistant can propose proofs and register readings, which you review.'),
+    ('Les anniversaires du jour sont dans « Chiffres ».', 'Today’s birthdays are under “Figures”.'),
+  ]),
   ('0.10.0', [
     ('« Époques », à côté de « Cadre » : qui vivait où, année par année, avec les portraits.', '“Through time”, next to “Frame”: who lived where, year by year, with portraits.'),
     ('La carte s’exporte en vidéo MP4, sans les personnes peut-être en vie.', 'The map can be exported as an MP4 video, without people who may be living.'),

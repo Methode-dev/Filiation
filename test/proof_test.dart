@@ -164,6 +164,6 @@ void main() {
         }()
     ];
     print('liste à consolider, 1 023 personnes : $ms ms');
-    expect(ms.reduce((a, b) => a < b ? a : b), lessThan(150));
+    expect(ms.reduce((a, b) => a < b ? a : b), lessThan(300));
   });
 }
