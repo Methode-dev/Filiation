@@ -1316,6 +1316,88 @@ void main() {
     st.setLook(defaultLook);
   });
 
+  testWidgets('thème automatique : suit l’ordinateur, avec un thème pour chaque mode', (t) async {
+    final dir = Directory.systemTemp.createTempSync('filiation-theme');
+    addTearDown(() => dir.deleteSync(recursive: true));
+    addTearDown(t.platformDispatcher.clearPlatformBrightnessTestValue);
+    final file = File('${dir.path}/reglages.json')..writeAsStringSync('{"theme":"sepia"}');
+    Future<void> system(Brightness b) async {
+      t.platformDispatcher.platformBrightnessTestValue = b;
+      await screens.settle(t);
+    }
+
+    await screens.start(t, const Size(1280, 860), open: false);
+    await system(Brightness.light);
+    final st = AppState(Prefs(file));
+    isFrench = true;
+    await t.runAsync(st.openExample);
+    await t.pumpWidget(RepaintBoundary(key: const Key('shot'), child: FiliationApp(st, key: UniqueKey())));
+    await screens.settle(t);
+    // Éteint au départ : l'ordinateur ne change rien.
+    await system(Brightness.dark);
+    expect(C.look.id, 'sepia');
+    await system(Brightness.light);
+
+    showThemes(t.element(find.byType(Workspace)), st);
+    await screens.settle(t);
+    await t.tap(find.text('Suivre l’ordinateur'));
+    await screens.settle(t);
+    expect([C.look.id, st.lookFor(dark: false).id, st.lookFor(dark: true).id], ['sepia', 'sepia', 'nuit'], reason: 'l’affichage ne saute pas');
+    await screens.shoot(t, 'theme-auto-clair');
+    await t.tap(find.byKey(const ValueKey('bordeaux-sombre')));
+    await screens.settle(t);
+    expect(C.look.id, 'sepia', reason: 'le mode sombre n’est pas affiché');
+    await system(Brightness.dark);
+    expect(C.look.id, 'bordeaux');
+    await screens.shoot(t, 'theme-auto-sombre');
+    await t.tap(find.byKey(const ValueKey('lin-clair')));
+    await system(Brightness.light);
+    expect(C.look.id, 'lin');
+
+    // Un thème importé prend la place qui lui va ; retiré, il la rend.
+    final mine = st.importLook(builtInLooks.first.toJson(as: 'Mes soirées'));
+    expect([C.look.id, st.lookFor(dark: true).id], ['lin', mine.id]);
+    st.removeLook(mine);
+    expect(st.lookFor(dark: true).id, 'nuit');
+    st.setLookFor(builtInLooks.firstWhere((l) => l.id == 'bordeaux'), dark: true);
+
+    // Retenu d'un démarrage à l'autre, dans le mode du moment.
+    await system(Brightness.dark);
+    final again = AppState(Prefs(file));
+    isFrench = true;
+    await t.pumpWidget(RepaintBoundary(key: const Key('shot'), child: FiliationApp(again, key: UniqueKey())));
+    await screens.settle(t);
+    expect([again.autoLook, C.look.id], [true, 'bordeaux']);
+    // Éteint, le thème affiché reste.
+    again.setAutoLook(false);
+    await system(Brightness.light);
+    expect([C.look.id, AppState(Prefs(file)).autoLook], ['bordeaux', false]);
+    again.setLook(defaultLook);
+    await screens.settle(t);
+  });
+
+  testWidgets('premier lancement : suivre l’ordinateur', (t) async {
+    final dir = Directory.systemTemp.createTempSync('filiation-theme');
+    addTearDown(() => dir.deleteSync(recursive: true));
+    addTearDown(t.platformDispatcher.clearPlatformBrightnessTestValue);
+    t.platformDispatcher.platformBrightnessTestValue = Brightness.dark;
+    await screens.start(t, const Size(1000, 760), open: false);
+    final st = AppState(Prefs(File('${dir.path}/reglages.json')));
+    isFrench = true;
+    await t.pumpWidget(RepaintBoundary(key: const Key('shot'), child: FiliationApp(st, key: UniqueKey())));
+    await screens.settle(t);
+    final b = find.text('Ou suivre le mode clair ou sombre de l’ordinateur');
+    await t.ensureVisible(b);
+    await screens.settle(t);
+    await screens.shoot(t, 'premier-auto');
+    await t.tap(b);
+    await screens.settle(t);
+    expect(find.text('Ouvrir un fichier GEDCOM'), findsOneWidget);
+    expect([C.look.id, st.lookFor(dark: false).id, st.mustChooseLook], ['nuit', 'lin', false]);
+    st.setLook(defaultLook);
+    await screens.settle(t);
+  });
+
   testWidgets('cadre : le bouton ouvre l’export de l’image encadrée', (t) async {
     final st = await screens.start(t, const Size(1280, 860));
     st.show(ViewKind.frame);

@@ -50,9 +50,14 @@ class _ThemesState extends State<_Themes> {
     if (f == null) return;
     try {
       final l = st.importLook(await File(f.path).readAsString());
+      final where = !st.autoLook
+          ? tr('« ${l.name} » est en place.', '“${l.name}” is applied.')
+          : l.dark
+              ? tr('« ${l.name} » est votre thème sombre.', '“${l.name}” is your dark theme.')
+              : tr('« ${l.name} » est votre thème clair.', '“${l.name}” is your light theme.');
       message = l.fixes.isEmpty
-          ? tr('« ${l.name} » est en place. Tous ses contrastes conviennent.', '“${l.name}” is applied. All its contrasts are fine.')
-          : tr('« ${l.name} » est en place. Pour rester lisible, Filiation a ajusté : ${l.fixes.join(' ; ')}.', '“${l.name}” is applied. To stay readable, Filiation adjusted: ${l.fixes.join('; ')}.');
+          ? tr('$where Tous ses contrastes conviennent.', '$where All its contrasts are fine.')
+          : tr('$where Pour rester lisible, Filiation a ajusté : ${l.fixes.join(' ; ')}.', '$where To stay readable, Filiation adjusted: ${l.fixes.join('; ')}.');
     } on FormatException catch (e) {
       message = e.message;
     } on FileSystemException catch (e) {
@@ -61,6 +66,45 @@ class _ThemesState extends State<_Themes> {
     if (mounted) setState(() {});
   }
 
+  static const _column = 84.0;
+
+  Widget _pairHead() => Padding(
+      padding: const EdgeInsets.only(bottom: 4),
+      child: Row(children: [
+        const Spacer(),
+        for (final dark in [false, true])
+          SizedBox(
+              width: _column,
+              child: Column(children: [
+                Icon(dark ? Icons.dark_mode_outlined : Icons.light_mode_outlined, size: 20, color: C.dim),
+                Text(dark ? tr('Sombre', 'Dark') : tr('Clair', 'Light'), style: strong),
+                Text(dark == st.systemDark ? tr('actif', 'active') : '', style: small),
+              ])),
+      ]));
+
+  Widget _pairRow(Look l) => Padding(
+      padding: const EdgeInsets.symmetric(vertical: 4),
+      child: Row(children: [
+        _Swatch(l),
+        const SizedBox(width: 14),
+        Expanded(child: Text(lookName(l), style: strong)),
+        if (l.custom) Btn(icon: Icons.close, tip: tr('Retirer ce thème', 'Remove this theme'), onTap: () => setState(() => st.removeLook(l))),
+        for (final dark in [false, true])
+          SizedBox(
+              width: _column,
+              child: Semantics(
+                  inMutuallyExclusiveGroup: true,
+                  checked: st.lookFor(dark: dark).id == l.id,
+                  label: dark ? tr('${lookName(l)} en mode sombre', '${lookName(l)} in dark mode') : tr('${lookName(l)} en mode clair', '${lookName(l)} in light mode'),
+                  child: IconButton(
+                      key: ValueKey('${l.id}-${dark ? 'sombre' : 'clair'}'),
+                      icon: Icon(st.lookFor(dark: dark).id == l.id ? Icons.radio_button_checked : Icons.radio_button_off, size: 22, color: st.lookFor(dark: dark).id == l.id ? C.red : C.dim),
+                      onPressed: () => setState(() {
+                            message = null;
+                            st.setLookFor(l, dark: dark);
+                          })))),
+      ]));
+
   @override
   Widget build(BuildContext context) => AlertDialog(
           title: Text(tr('Thème', 'Theme')),
@@ -68,8 +112,18 @@ class _ThemesState extends State<_Themes> {
               width: 560,
               child: SingleChildScrollView(
                   child: Column(mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.start, children: [
+                SwitchLine(
+                    tr('Suivre l’ordinateur', 'Follow the computer'),
+                    tr('Filiation passe du clair au sombre en même temps que votre ordinateur. Choisissez un thème pour chacun.', 'Filiation switches between light and dark along with your computer. Choose a theme for each.'),
+                    st.autoLook,
+                    (v) => setState(() {
+                          message = null;
+                          st.setAutoLook(v);
+                        })),
+                const SizedBox(height: 6),
+                if (st.autoLook) _pairHead(),
                 for (final l in st.looks)
-                  Padding(
+                  if (st.autoLook) _pairRow(l) else Padding(
                       padding: const EdgeInsets.only(bottom: 4),
                       child: Semantics(
                           selected: l.id == C.look.id,
@@ -126,6 +180,12 @@ class FirstLook extends StatelessWidget {
                     Wrap(spacing: 14, runSpacing: 14, children: [for (final l in st.looks) _LookCard(l, on: l.id == C.look.id, onTap: () => st.tryLook(l))]),
                     const SizedBox(height: 26),
                     FilledButton(onPressed: () => st.setLook(C.look), child: Text(tr('Continuer avec « ${lookName(C.look)} »', 'Continue with “${lookName(C.look)}”'))),
+                    const SizedBox(height: 12),
+                    Btn(
+                        icon: Icons.brightness_6_outlined,
+                        label: tr('Ou suivre le mode clair ou sombre de l’ordinateur', 'Or follow the computer’s light or dark mode'),
+                        tip: tr('Le thème choisi sert pour son mode. L’autre se choisit dans le menu, sous « Thème ».', 'The chosen theme is used for its mode. Choose the other one in the menu, under “Theme”.'),
+                        onTap: () => st.setAutoLook(true)),
                   ])))));
 }
 

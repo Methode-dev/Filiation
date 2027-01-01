@@ -188,9 +188,9 @@ Both computers can change the tree at the same time, even offline. If they disag
 
 ## Colours · Couleurs
 
-Six themes are in the menu, under “Theme”, including a high contrast one. You can also [make your own](docs/DEVELOPMENT.md#themes).
+Six themes are in the menu, under “Theme”, including a high contrast one. Filiation can also follow your computer's light or dark mode, with the theme you want for each. You can also [make your own](docs/DEVELOPMENT.md#themes).
 
-> Six thèmes sont dans le menu, sous « Thème », dont un à contraste élevé. Vous pouvez aussi [créer le vôtre](docs/DEVELOPMENT.md#themes).
+> Six thèmes sont dans le menu, sous « Thème », dont un à contraste élevé. Filiation peut aussi suivre le mode clair ou sombre de votre ordinateur, avec le thème de votre choix pour chacun. Vous pouvez aussi [créer le vôtre](docs/DEVELOPMENT.md#themes).
 
 | Linen · Lin | Night · Nuit | Bordeaux |
 | --- | --- | --- |

@@ -52,17 +52,6 @@ class _SettingsState extends State<_Settings> {
     if (mounted) setState(() => message = tr('Copié. Ce texte contient la clé d’accès : ne le partagez pas.', 'Copied. This text contains the access key: do not share it.'));
   }
 
-  Widget _switch(String title, String note, bool on, ValueChanged<bool>? f) => Padding(
-      padding: const EdgeInsets.symmetric(vertical: 6),
-      child: MergeSemantics(
-          child: InkWell(
-              onTap: f == null ? null : () => f(!on),
-              child: Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                Expanded(child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [Text(title, style: strong), const SizedBox(height: 2), Text(note, style: small)])),
-                const SizedBox(width: 16),
-                Switch(value: on, onChanged: f, activeColor: C.deep, activeTrackColor: C.red, inactiveThumbColor: C.wool, inactiveTrackColor: C.lift),
-              ]))));
-
   @override
   Widget build(BuildContext context) => ListenableBuilder(
       listenable: a,
@@ -75,13 +64,13 @@ class _SettingsState extends State<_Settings> {
                     Text(tr('Un assistant comme Claude peut consulter l’arbre ouvert dans Filiation et vous proposer d’ajouter, de corriger, de réunir ou de retirer. Il ne modifie rien lui-même : vous relisez chaque proposition.',
                         'An assistant such as Claude can read the tree open in Filiation and propose to add, correct, merge or remove. It changes nothing itself: you review every proposal.')),
                     const SizedBox(height: 10),
-                    _switch(
+                    SwitchLine(
                         tr('Autoriser la connexion', 'Allow the connection'),
                         tr('Seulement pour les programmes de cet ordinateur, avec une clé. Un assistant en ligne envoie à son fournisseur ce qu’il lit dans l’arbre, images d’actes comprises.',
                             'Only for programs on this computer, with a key. An online assistant sends what it reads in the tree to its provider, images of records included.'),
                         a.enabled, (v) => a.setEnabled(v)),
                     if (a.error != null) Text(tr('La connexion n’a pas pu s’ouvrir : ${a.error}', 'The connection could not be opened: ${a.error}'), style: small.copyWith(color: C.redSoft)),
-                    _switch(
+                    SwitchLine(
                         tr('Montrer les personnes peut-être en vie', 'Show people who may be living'),
                         tr('Sinon, leurs prénoms, leurs dates et leurs notes sont masqués. Les notes et transcriptions des autres personnes sont lues telles quelles, même si elles nomment un vivant.',
                             'Otherwise their first names, dates and notes are hidden. Notes and transcripts of other people are read as they are, even if they name someone living.'),

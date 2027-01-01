@@ -79,7 +79,7 @@ class FiliationApp extends StatefulWidget {
   State<FiliationApp> createState() => _FiliationAppState();
 }
 
-class _FiliationAppState extends State<FiliationApp> {
+class _FiliationAppState extends State<FiliationApp> with WidgetsBindingObserver {
   late final AppLifecycleListener _life;
   final _nav = GlobalKey<NavigatorState>();
   final _windows = OpenWindows();
@@ -88,6 +88,8 @@ class _FiliationAppState extends State<FiliationApp> {
   @override
   void initState() {
     super.initState();
+    WidgetsBinding.instance.addObserver(this);
+    widget.state.followSystem(_dark, quiet: true);
     if (widget.news.isNotEmpty) {
       WidgetsBinding.instance.addPostFrameCallback((_) {
         final c = _nav.currentContext;
@@ -115,6 +117,10 @@ class _FiliationAppState extends State<FiliationApp> {
     });
   }
 
+  bool get _dark => WidgetsBinding.instance.platformDispatcher.platformBrightness == Brightness.dark;
+  @override
+  void didChangePlatformBrightness() => widget.state.followSystem(_dark);
+
   /// Le message de mise à jour attend son tour : ni pendant le choix du thème,
   /// ni par-dessus une autre fenêtre.
   void _announce() {
@@ -134,6 +140,7 @@ class _FiliationAppState extends State<FiliationApp> {
 
   @override
   void dispose() {
+    WidgetsBinding.instance.removeObserver(this);
     widget.state.share.arrived.removeListener(_arrived);
     widget.state.removeListener(_announce);
     widget.state.updater.removeListener(_announce);

@@ -113,6 +113,25 @@ const h2 = TextStyle(fontSize: 26, height: 1.06, fontWeight: FontWeight.w800, le
 const h3 = TextStyle(fontSize: 17, height: 1.2, fontWeight: FontWeight.w800);
 
 /// Bouton texte sur fond discret, rouge ou laine au survol.
+/// Un réglage à allumer ou à éteindre, avec son explication.
+class SwitchLine extends StatelessWidget {
+  final String title, note;
+  final bool on;
+  final ValueChanged<bool>? f;
+  const SwitchLine(this.title, this.note, this.on, this.f, {super.key});
+  @override
+  Widget build(BuildContext context) => Padding(
+      padding: const EdgeInsets.symmetric(vertical: 6),
+      child: MergeSemantics(
+          child: InkWell(
+              onTap: f == null ? null : () => f!(!on),
+              child: Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                Expanded(child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [Text(title, style: strong), const SizedBox(height: 2), Text(note, style: small)])),
+                const SizedBox(width: 16),
+                Switch(value: on, onChanged: f, activeColor: C.deep, activeTrackColor: C.red, inactiveThumbColor: C.wool, inactiveTrackColor: C.lift),
+              ]))));
+}
+
 class Btn extends StatelessWidget {
   final String? label;
   final IconData? icon;

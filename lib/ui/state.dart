@@ -133,7 +133,40 @@ class AppState extends ChangeNotifier {
       // Pas encore de thème personnel.
     }
     _own.sort((a, b) => fold(a.name).compareTo(fold(b.name)));
-    C.look = looks.where((l) => l.id == prefs.data['theme']).firstOrNull ?? defaultLook;
+    C.look = _chosen;
+  }
+
+  // ------------------------------------------------ clair ou sombre, selon l'ordinateur
+
+  /// Le réglage de l'ordinateur, suivi seulement si l'utilisateur le demande.
+  bool systemDark = PlatformDispatcher.instance.platformBrightness == Brightness.dark;
+  bool get autoLook => prefs.data['themeAuto'] == true;
+  static String _slot(bool dark) => dark ? 'themeSombre' : 'themeClair';
+  Look? _look(Object? id) => looks.where((l) => l.id == id).firstOrNull;
+
+  /// Le thème choisi pour le mode clair ou pour le mode sombre.
+  Look lookFor({required bool dark}) => _look(prefs.data[_slot(dark)]) ?? _look(dark ? 'nuit' : 'lin')!;
+  Look get _chosen => autoLook ? lookFor(dark: systemDark) : _look(prefs.data['theme']) ?? defaultLook;
+
+  /// L'ordinateur vient de changer de mode. [quiet] : avant le premier affichage.
+  void followSystem(bool dark, {bool quiet = false}) {
+    systemDark = dark;
+    if (!autoLook || C.look.id == _chosen.id) return;
+    quiet ? C.look = _chosen : tryLook(_chosen);
+  }
+
+  /// Le thème affiché ne saute pas : il prend la place qui lui va en entrant
+  /// dans le mode automatique, et reste en place en le quittant.
+  void setAutoLook(bool on) {
+    if (on && prefs.data[_slot(C.look.dark)] == null) prefs.set(_slot(C.look.dark), C.look.id);
+    prefs.set('theme', C.look.id);
+    prefs.set('themeAuto', on);
+    tryLook(_chosen);
+  }
+
+  void setLookFor(Look l, {required bool dark}) {
+    prefs.set(_slot(dark), l.id);
+    tryLook(_chosen);
   }
 
   /// Montre un thème sans le retenir.
@@ -145,11 +178,9 @@ class AppState extends ChangeNotifier {
   }
 
   void setLook(Look l) {
-    C.look = l;
+    prefs.set('themeAuto', false);
     prefs.set('theme', l.id);
-    revision++;
-    notifyListeners();
-    repaintEverything();
+    tryLook(l);
   }
 
   /// Ajoute un thème et l'applique. Un thème du même nom est remplacé.
@@ -166,7 +197,7 @@ class AppState extends ChangeNotifier {
       ..removeWhere((x) => x.id == l.id)
       ..add(l)
       ..sort((a, b) => fold(a.name).compareTo(fold(b.name)));
-    setLook(l);
+    autoLook ? setLookFor(l, dark: l.dark) : setLook(l);
     return l;
   }
 
@@ -174,7 +205,11 @@ class AppState extends ChangeNotifier {
     final f = _lookFolder == null ? null : File(p.join(_lookFolder!.path, '${l.id.substring(6)}.json'));
     if (f != null && f.existsSync()) f.deleteSync();
     _own.remove(l);
-    C.look.id == l.id ? setLook(defaultLook) : notifyListeners();
+    for (final dark in [false, true]) {
+      if (prefs.data[_slot(dark)] == l.id) prefs.set(_slot(dark), null);
+    }
+    if (C.look.id != l.id) return notifyListeners();
+    autoLook ? tryLook(_chosen) : setLook(defaultLook);
   }
 
   FamilyTree? _tree;
