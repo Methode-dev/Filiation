@@ -88,7 +88,17 @@ macOS n'indique pas à Filiation la taille de texte choisie dans ses réglages. 
 
 ## Lot E : documentation
 
-Le README présente l'application en anglais et en français, et un guide décrit la compilation. Le format est décrit. Les pages « Premiers pas », « Venir d'un autre logiciel », « Vie privée », « En cas de problème » et les guides par fonction restent à écrire.
+| Document | Où |
+| --- | --- |
+| Page d'accueil du dépôt | [README](../README.md), avec un lien vers le guide dans chaque langue |
+| Premiers pas, Venir d'un autre logiciel | [guide](guide/fr/README.md) |
+| Guides par fonction : Époques, croisements et vidéo ; lignées ; preuves ; journal et registres ; plusieurs appareils | [guide](guide/fr/README.md) |
+| Comprendre les mots, Assistants IA, En cas de problème | [guide](guide/fr/README.md) |
+| Vie privée, Format, Contribuer | [VIE-PRIVEE](VIE-PRIVEE.md), [FORMAT](FORMAT.md), [CONTRIBUTING](../CONTRIBUTING.md) |
+
+Le guide a ses propres pages et ses propres images dans chaque langue, pour que les boutons cités soient ceux que le lecteur a sous les yeux. Les images montrent la famille inventée de l'exemple et se refont avec `tool/guide_images.dart`. `test/docs_test.dart` échoue si un lien est mort, si une page n'a pas sa traduction ou si un bouton cité n'existe plus dans le programme.
+
+Ce qui manque : une personne qui découvre Filiation doit suivre « Premiers pas » sans aide, et chaque hésitation être corrigée. La page « Venir d'un autre logiciel » décrit ce que le programme lit ; elle n'a pas été confrontée à de vrais exports de Gramps ou de Geneanet, ni à un vrai arbre Heredis.
 
 ## Ce qui dépend de personnes ou de matériel
 

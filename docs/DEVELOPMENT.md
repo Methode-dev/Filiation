@@ -24,6 +24,10 @@ GED=my-tree.ged SHOTS=/some/folder flutter test
 
 > `flutter test tool/readme_images.dart` refait les images du README, en PNG dans `docs/images`.
 
+`flutter test tool/guide_images.dart` then `tool/guide_images.sh` do the same for the guides, in both languages. `test/docs_test.dart` checks their links, and that every button they quote exists in the program.
+
+> `flutter test tool/guide_images.dart` puis `tool/guide_images.sh` font de même pour les guides, dans les deux langues. `test/docs_test.dart` contrôle leurs liens, et que chaque bouton cité existe dans le programme.
+
 ## How it works · Fonctionnement
 
 There is no database: the GEDCOM file is the document. Tags that Filiation does not know are kept as they are. If another program changes the file while it is open, Filiation refuses to overwrite it and offers to reload or merge.

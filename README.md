@@ -13,12 +13,15 @@
   &nbsp;·&nbsp;
   <a href="https://github.com/Methode-dev/Filiation/releases/latest/download/Filiation-linux.tar.gz"><strong>Linux</strong></a>
   <br>
-  <a href="#installer">How to install · Comment installer</a>
+  <a href="#installer">How to install · Comment installer</a><br>
+  <a href="docs/guide/en/README.md"><strong>Guide in English</strong></a>
+  &nbsp;·&nbsp;
+  <a href="docs/guide/fr/README.md"><strong>Guide en français</strong></a>
 </p>
 
-Filiation is free and open source. It reads and writes GEDCOM, the file format genealogy programs share, and it speaks English and French.
+Filiation is free and open source. It reads and writes GEDCOM, the file format genealogy programs share, and it speaks English and French. It is made for people who do genealogy for themselves and want to see their tree, keep their sources and check their links without learning a complicated program.
 
-> Filiation est gratuit et libre. Il lit et écrit le GEDCOM, le format commun aux logiciels de généalogie, et parle français et anglais.
+> Filiation est gratuit et libre. Il lit et écrit le GEDCOM, le format commun aux logiciels de généalogie, et parle français et anglais. Il s'adresse à ceux qui font de la généalogie pour eux-mêmes et veulent voir leur arbre, garder leurs sources et vérifier leurs liens sans apprendre un logiciel compliqué.
 
 ![A family tree drawn as coloured threads, with a red thread linking a great-grandfather to his great-granddaughter](docs/images/thread.jpg)
 
@@ -53,6 +56,10 @@ On a Mac, first drag Filiation into the Applications folder and try to open it. 
 > Sur un Mac, glissez d'abord Filiation dans le dossier Applications et essayez de l'ouvrir. Allez ensuite dans Réglages Système, « Confidentialité et sécurité », et cliquez sur « Ouvrir quand même ».
 
 ## Start your tree · Commencer votre arbre
+
+[First steps](docs/guide/en/first-steps.md) walks you through the first ten minutes, with pictures.
+
+> [Premiers pas](docs/guide/fr/premiers-pas.md) vous accompagne pendant les dix premières minutes, avec des images.
 
 If you use Heredis, click “Come from another program” and choose your tree’s folder, whose name ends in “.hmw”. Filiation makes its own copy and leaves the Heredis tree untouched.
 
@@ -230,16 +237,16 @@ Six themes are in the menu, under “Theme”, including a high contrast one. Fi
 
 > **Un proche m'a envoyé son arbre. Puis-je l'ajouter au mien ?** Oui, avec « Comparer et fusionner un GEDCOM » dans le menu. Filiation montre ce qui est nouveau et ce qui se contredit, et vous cochez ce que vous gardez.
 
-**How do I update?** A banner tells you when a new version is out. Click “Update”, then “Restart now”. Versions before 0.5.0 have to be replaced by hand once, with the downloads above.
+**How do I update?** A message tells you when a new version is out. Click “Update”, then “Restart now”. Versions before 0.5.0 have to be replaced by hand once, with the downloads above.
 
-> **Comment mettre à jour ?** Un bandeau vous prévient quand une nouvelle version est sortie. Cliquez sur « Mettre à jour », puis « Redémarrer maintenant ». Les versions antérieures à la 0.5.0 sont à remplacer une fois à la main, avec les téléchargements ci-dessus.
+> **Comment mettre à jour ?** Un message vous prévient quand une nouvelle version est sortie. Cliquez sur « Mettre à jour », puis « Redémarrer maintenant ». Les versions antérieures à la 0.5.0 sont à remplacer une fois à la main, avec les téléchargements ci-dessus.
 
-**Something is wrong. Who do I tell?** [Describe the problem here](https://github.com/Methode-dev/Filiation/issues), in English or French. The page is public, so please do not attach your family tree.
+**Something is wrong. Who do I tell?** [Describe the problem here](https://github.com/Methode-dev/Filiation/issues), in English or French. The page is public, so please do not attach your family tree. [This page](docs/guide/en/problems.md) helps with the most common troubles.
 
-> **Quelque chose ne va pas. À qui le dire ?** [Décrivez le problème ici](https://github.com/Methode-dev/Filiation/issues), en français ou en anglais. La page est publique, n'y joignez donc pas votre arbre.
+> **Quelque chose ne va pas. À qui le dire ?** [Décrivez le problème ici](https://github.com/Methode-dev/Filiation/issues), en français ou en anglais. La page est publique, n'y joignez donc pas votre arbre. [Cette page](docs/guide/fr/problemes.md) aide à régler les ennuis les plus courants.
 
 ## Licence
 
-Filiation is free software under the [MIT licence](LICENSE). Developers will find how to build it, and the credits for the fonts and maps, in [docs/DEVELOPMENT.md](docs/DEVELOPMENT.md).
+Filiation is free software under the [MIT licence](LICENSE). [CONTRIBUTING.md](CONTRIBUTING.md) says how to help. Developers will find how to build it, and the credits for the fonts and maps, in [docs/DEVELOPMENT.md](docs/DEVELOPMENT.md).
 
-> Filiation est un logiciel libre, sous [licence MIT](LICENSE). Les développeurs trouveront comment le compiler, ainsi que les crédits des polices et des cartes, dans [docs/DEVELOPMENT.md](docs/DEVELOPMENT.md).
+> Filiation est un logiciel libre, sous [licence MIT](LICENSE). [CONTRIBUTING.md](CONTRIBUTING.md) dit comment aider. Les développeurs trouveront comment le compiler, ainsi que les crédits des polices et des cartes, dans [docs/DEVELOPMENT.md](docs/DEVELOPMENT.md).
