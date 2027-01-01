@@ -110,6 +110,7 @@ Les consignes aux testeurs sont dans [TESTEURS](TESTEURS.md), avec un formulaire
 | Version | Publiée | Retours | Bloquants trouvés |
 | --- | --- | --- | --- |
 | 1.0.0-rc.1 | 1er janvier 2027 | Premier lancement sans explication, menu trop haut (30 et 31) | aucun |
+| 1.0.0-rc.2 | 1er janvier 2027 | | |
 
 ## Ce qui dépend de personnes ou de matériel
 

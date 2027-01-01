@@ -12,7 +12,7 @@ body:
     attributes:
       label: Version de Filiation · Filiation version
       description: Dans le menu, sous « Mises à jour » · In the menu, under “Updates”
-      placeholder: 1.0.0-rc.1
+      placeholder: 1.0.0-rc.2
     validations: { required: true }
   - type: dropdown
     id: systeme

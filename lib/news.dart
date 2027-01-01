@@ -6,6 +6,11 @@ import 'i18n.dart';
 import 'update.dart';
 
 const news = <(String, List<(String, String)>)>[
+  ('1.0.0-rc.2', [
+    ('« Premiers pas » montre les gestes de base. La fenêtre se retrouve à l’accueil et dans le menu, sous « Aide ».', '“First steps” shows the basics. The window is on the start screen and in the menu, under “Help”.'),
+    ('Le menu tient sur deux colonnes et ne dépasse plus de l’écran.', 'The menu fits in two columns and no longer runs off the screen.'),
+    ('C’est encore une version d’essai : travaillez sur une copie de votre arbre.', 'This is still a trial version: work on a copy of your tree.'),
+  ]),
   ('1.0.0-rc.1', [
     ('Version d’essai : travaillez sur une copie de votre arbre et gardez l’original.', 'Trial version: work on a copy of your tree and keep the original.'),
     ('Rien de nouveau à apprendre : cette version corrige et consolide ce qui existe.', 'Nothing new to learn: this version corrects and strengthens what is there.'),
