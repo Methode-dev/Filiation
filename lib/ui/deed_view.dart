@@ -553,7 +553,7 @@ class _DeedViewState extends State<DeedView> {
           ],
           const SizedBox(height: 8),
           Wrap(spacing: 7, runSpacing: 7, children: [
-            if (!more && !baby) Btn(icon: Icons.add, label: tr('Âge, métier, domicile', 'Age, occupation, home'), onTap: () => setState(() => _open.add(w))),
+            if (!more && !baby) Btn(icon: Icons.add, label: tr('Âge, profession, domicile', 'Age, occupation, home'), onTap: () => setState(() => _open.add(w))),
             if (!lead && !(d.kind == DeedKind.birth && w == Who.mother))
               Semantics(
                   selected: x.dead,

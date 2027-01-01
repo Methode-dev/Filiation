@@ -98,7 +98,7 @@ class _PeopleListState extends State<PeopleList> {
                     onChanged: (v) => setState(() => query = v),
                     decoration: InputDecoration(
                         prefixIcon: Icon(Icons.search, size: 19, color: C.dim),
-                        hintText: tr('Nom, lieu, métier, référence', 'Name, place, job, reference')))),
+                        hintText: tr('Nom, lieu, profession, référence', 'Name, place, occupation, reference')))),
             Btn(icon: Icons.tune, label: tr('Filtrer', 'Filter'), on: !st.filter.isEmpty, onTap: widget.onFilter),
             Text(count(rows.length, tr('personne', 'person'), tr('personnes', 'people')), style: TextStyle(color: C.dim)),
           ]),
@@ -119,7 +119,7 @@ class _PeopleListState extends State<PeopleList> {
                 _head(_Sort.marriage, 'x', d),
                 _head(_Sort.death, '+', d),
                 if (places) _head(_Sort.place, tr('Lieu de naissance', 'Birthplace'), 24),
-                if (jobs) _head(_Sort.job, tr('Métier', 'Occupation'), 20),
+                if (jobs) _head(_Sort.job, tr('Profession', 'Occupation'), 20),
               ])),
           const Divider(height: 1),
           Expanded(

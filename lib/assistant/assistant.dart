@@ -107,7 +107,7 @@ class Assistant extends ChangeNotifier {
     await _dir!.create(recursive: true);
     if (!_file.existsSync()) _file.createSync();
     if (!Platform.isWindows) await Process.run('chmod', ['600', _file.path]);
-    await _file.writeAsString(jsonEncode({'url': 'http://127.0.0.1:$port/mcp', 'port': port, 'token': token, 'tools': toolList, 'instructions': instructions}), flush: true);
+    await _file.writeAsString(jsonEncode({'url': 'http://127.0.0.1:$port/mcp', 'port': port, 'token': token, 'tools': titledTools, 'instructions': instructions}), flush: true);
   }
 
   /// À appeler au démarrage ; ne fait rien si la connexion n'est pas activée.
@@ -123,7 +123,7 @@ class Assistant extends ChangeNotifier {
     try {
       final old = _saved(), token = newKey || old['token'] is! String ? _newToken() : old['token'] as String;
       final tools = Tools(this);
-      final s = McpServer(token: token, instructions: instructions, tools: toolList, call: (name, args, client) => _visit(tools, name, args, client));
+      final s = McpServer(token: token, instructions: instructions, tools: titledTools, call: (name, args, client) => _visit(tools, name, args, client));
       final port = await s.start(old['port'] is int ? old['port'] as int : 0);
       _server = s;
       await _write(token, port);
@@ -162,7 +162,7 @@ class Assistant extends ChangeNotifier {
       final id = st.isOpen ? st.tree.refs.owner[said] ?? said : said;
       final Rec? r = st.isOpen ? st.tree.persons[id] ?? st.tree.families[id] : null;
       final about = switch (r) { Person x => x.name, Family f => f.partners.map((x) => x.name).join(', '), _ => '${args['query'] ?? [args['given'], args['surname']].nonNulls.join(' ')}' };
-      visits.insert(0, (at: DateTime.now(), client: client, tool: '${toolList.firstWhere((t) => t['name'] == name)['title']}', about: about, refused: refused));
+      visits.insert(0, (at: DateTime.now(), client: client, tool: titleOf(toolList.firstWhere((t) => t['name'] == name)), about: about, refused: refused));
       if (visits.length > 60) visits.removeLast();
       notifyListeners();
     }
@@ -342,7 +342,7 @@ class Assistant extends ChangeNotifier {
   /// L'extension que Claude installe d'un double-clic. Elle ne contient pas la
   /// clé : elle la lit dans le fichier de connexion, sur cet ordinateur.
   List<int> extension() {
-    final js = utf8.encode(bridgeScript(_file.path, tools: toolList, instructions: instructions));
+    final js = utf8.encode(bridgeScript(_file.path, tools: titledTools, instructions: instructions));
     final manifest = utf8.encode(const JsonEncoder.withIndent('  ').convert({
       'manifest_version': '0.3', 'name': 'filiation', 'display_name': 'Filiation', 'version': appVersion, //
       'description': 'Read the family tree open in Filiation, and propose people, links, facts and research for you to review.',

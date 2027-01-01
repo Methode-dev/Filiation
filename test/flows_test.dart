@@ -634,9 +634,12 @@ void main() {
     });
     await screens.settle(t);
     expect(st.tree.persons.length, n - 1);
+    await t.runAsync(st.flush);
+    expect(f.readAsStringSync(), isNot(contains('Neuve')), reason: 'le fichier aussi est revenu en arrière');
     st.undo();
     expect(st.tree.persons.length, n);
     await t.runAsync(st.flush);
+    expect(f.readAsStringSync(), contains('Neuve'));
   });
 
   testWidgets('liste : cocher et ajouter en masse', (t) async {

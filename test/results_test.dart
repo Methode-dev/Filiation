@@ -65,8 +65,8 @@ void main() {
     test('en anglais', () {
       isFrench = false;
       final k = Kinship(t.persons['Zoé']!);
-      expect([for (final w in ['Marc', 'Iris', 'Tim', 'Sam', 'Cléo']) k.relation(t.persons[w]!)],
-          ['Half-brother of Zoé', 'Great-grandmother of Zoé', 'Great-uncle of Zoé', 'Great-nephew of Zoé', 'Cousin (2 and 2 generations to the shared ancestor) of Zoé']);
+      expect([for (final w in ['Marc', 'Iris', 'Tim', 'Sam', 'Cléo', 'Dan', 'Max', 'Leo']) k.relation(t.persons[w]!)],
+          ['Half-brother of Zoé', 'Great-grandmother of Zoé', 'Great-uncle of Zoé', 'Great-nephew of Zoé', 'First cousin of Zoé', 'First cousin once removed of Zoé', 'First cousin once removed of Zoé', 'Second cousin of Zoé']);
     });
 
     test('implexe : le chemin le plus court nomme, chaque ancêtre compte une fois', () {

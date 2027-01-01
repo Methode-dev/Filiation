@@ -68,7 +68,7 @@ extension ReportInfo on ReportKind {
   String get label => switch (this) {
         ReportKind.person => tr('Fiche individuelle', 'Person sheet'),
         ReportKind.family => tr('Fiche familiale', 'Family sheet'),
-        ReportKind.ahnentafel => tr('Ascendance numérotée (Sosa)', 'Numbered ancestors (Ahnentafel)'),
+        ReportKind.ahnentafel => tr('Ascendance numérotée (Sosa)', 'Numbered ancestors (Sosa, or Ahnentafel)'),
         ReportKind.ahnenTable => tr('Tableau d’ascendance', 'Ancestor table'),
         ReportKind.story => tr('Livre de famille', 'Family book'),
         ReportKind.descent => tr('Descendance (d’Aboville)', 'Descendants (d’Aboville)'),
@@ -258,7 +258,7 @@ class ReportBuilder {
       _p([Span(p.note!)]);
     }
     if (o.sources && p.citations.isNotEmpty) {
-      _h(2, tr('Sources de la fiche', 'Sources for this record'));
+      _h(2, tr('Sources de la fiche', 'Sources of this record'));
       _cites(p.citations, 0);
     }
     void group(String title, List<Person> l) {
@@ -398,7 +398,7 @@ class ReportBuilder {
       });
 
   void _ahnenTable() => _out.add(Grid(
-      ['Sosa', tr('Nom', 'Name'), _sign('°', tr('Naissance', 'Birth')), tr('Lieu', 'Place'), _sign('+', tr('Décès', 'Death')), tr('Lieu', 'Place'), tr('Métier', 'Occupation')],
+      ['Sosa', tr('Nom', 'Name'), _sign('°', tr('Naissance', 'Birth')), tr('Lieu', 'Place'), _sign('+', tr('Décès', 'Death')), tr('Lieu', 'Place'), tr('Profession', 'Occupation')],
       [
         for (final (n, p, same) in _sosa())
           same != null || hidden(p)
@@ -496,7 +496,7 @@ class ReportBuilder {
 
   void _directory() {
     final l = _scope()..sort((a, b) => a.sortKey.compareTo(b.sortKey));
-    _out.add(Grid([tr('Nom', 'Surname'), tr('Prénoms', 'Given names'), _sign('°', tr('Naissance', 'Birth')), tr('Lieu', 'Place'), _sign('+', tr('Décès', 'Death')), tr('Métier', 'Occupation')], [
+    _out.add(Grid([tr('Nom', 'Surname'), tr('Prénoms', 'Given names'), _sign('°', tr('Naissance', 'Birth')), tr('Lieu', 'Place'), _sign('+', tr('Décès', 'Death')), tr('Profession', 'Occupation')], [
       for (final p in l) [p.surname, p.given, p.birthDate?.label ?? '', p.birthPlace ?? '', p.deathDate?.label ?? '', p.occupations.join(', ')]
     ], const [20, 24, 20, 22, 20, 20]));
   }
@@ -589,7 +589,7 @@ class ReportBuilder {
     }
     final rows = [for (final e in m.entries) if (e.value.length > 1 && !hidden(e.key)) e]..sort((a, b) => b.value.length.compareTo(a.value.length));
     if (rows.isEmpty) return;
-    _out.add(Grid([tr('Ancêtre', 'Ancestor'), tr('Dates', 'Dates'), tr('Numéros Sosa', 'Ahnentafel numbers')], [
+    _out.add(Grid([tr('Ancêtre', 'Ancestor'), tr('Dates', 'Dates'), tr('Numéros Sosa', 'Sosa numbers')], [
       for (final e in rows) [e.key.name, e.key.span, e.value.join(', ')]
     ], const [36, 20, 40]));
   }

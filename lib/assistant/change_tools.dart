@@ -12,7 +12,7 @@ final changeTools = <Map<String, dynamic>>[
   _tool('get_proof_image', 'Voir l’image d’un acte', 'The image of a record already attached to an event\'s source (get_person shows "has_image"). Use it to check a reading.', {
     ..._onWhat, 'fact_id': _factId, 'number': _int('Which image, when there are several. Default 1.', 1, 50),
   }, required: ['fact_id']),
-  _tool('list_values', 'Lire les lieux, métiers ou noms', 'Places, occupations or surnames as they are written in the tree, with how often. Use only_variants to find the same one written in several ways, then propose_replace_value.', {
+  _tool('list_values', 'Lire les lieux, professions ou noms', 'Places, occupations or surnames as they are written in the tree, with how often. Use only_variants to find the same one written in several ways, then propose_replace_value.', {
     'kind': _one('Which values.', [for (final k in ValueKind.values) k.name]), 'query': _str('Only those containing this text.'), 'only_variants': {'type': 'boolean', 'description': 'Groups of values that look like the same one.'}, 'limit': _limit, 'offset': _offset,
   }, required: ['kind']),
   _tool('propose_person_change', 'Proposer de modifier une fiche', 'Propose to correct a person\'s name, sex or note, or to add another name. Only give what changes. For dates and places, use propose_fact_change.', {

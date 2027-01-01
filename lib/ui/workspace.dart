@@ -228,7 +228,7 @@ class WorkspaceState extends State<Workspace> with TickerProviderStateMixin {
           MenuLine(Icons.move_to_inbox_outlined, tr('Venir d’un autre logiciel', 'Come from another program'), () => showImport(context, st)),
           MenuLine(Icons.history_edu, tr('Saisir un acte', 'Enter a record'), () => showDeed(context, st), keys: _cmd('N')),
           MenuLine(Icons.merge, tr('Comparer et fusionner un GEDCOM', 'Compare and merge a GEDCOM'), () => compareWith(context, st)),
-          MenuLine(Icons.spellcheck, tr('Corriger lieux, professions et noms', 'Correct places, jobs and surnames'), () => showValues(context, st)),
+          MenuLine(Icons.spellcheck, tr('Corriger lieux, professions et noms', 'Correct places, occupations and surnames'), () => showValues(context, st)),
           MenuLine(Icons.copy, tr('Enregistrer une copie', 'Save a copy'), saveCopy),
           MenuLine(Icons.devices, st.share.disputes.isEmpty ? tr('Plusieurs appareils', 'Several devices') : tr('Plusieurs appareils (${st.share.disputes.length} à départager)', 'Several devices (${st.share.disputes.length} to settle)'), () => showShare(context, st)),
           MenuLine(Icons.settings_backup_restore, tr('Revenir à une sauvegarde', 'Go back to a backup'), st.path == null ? null : () => showBackups(context, st)),
@@ -370,7 +370,7 @@ class WorkspaceState extends State<Workspace> with TickerProviderStateMixin {
                   ])),
             if (timed) ...[
               Positioned(left: 24, top: 66, child: TripYear(trip)),
-              if (MediaQuery.sizeOf(context).height > 680) Positioned(left: 14, bottom: tripBarHeight(context) + 14, child: IgnorePointer(child: TripLegend(trip))),
+              if (MediaQuery.sizeOf(context).height > 480 + 200 * textGrowth(context)) Positioned(left: 14, bottom: tripBarHeight(context) + 14, child: IgnorePointer(child: TripLegend(trip))),
               Positioned(left: 0, right: 0, bottom: 0, child: TripBar(trip, onFilm: () => showFilm(context, trip, view: scene.currentState?.seen))),
             ],
             if (canvas && !timed && !thread) Positioned(left: 20, bottom: 16, child: IgnorePointer(child: _status())),

@@ -28,8 +28,15 @@ Comparaison du plan de stabilisation avec le dépôt, à partir de la 0.11.0, le
 | 20 | Bloquant | Un repère placé au-delà du nombre d'images annoncé faisait dire « absent » sans aucune lecture. | C | Corrigé : le nombre d'images est alors tenu pour faux, et rien n'est conclu. |
 | 21 | Majeur | Quand une erreur du fichier fait de quelqu'un son propre ancêtre, le nombre d'ancêtres dépendant d'un lien était sous-estimé, parfois à zéro. | C | Corrigé |
 | 22 | Mineur | Un demi-frère ou une demi-sœur était présenté comme un frère ou une sœur. | C | Corrigé quand les deux parents de chacun sont connus ; sinon Filiation garde « frère » ou « sœur ». |
+| 23 | Majeur | Avec un texte à 200 %, les lignes de la liste étaient coupées et la barre des années d'Époques s'écrasait. | D | Corrigé |
+| 24 | Mineur | « Réduire les animations » n'était pas suivi. | D | Corrigé sur les trois systèmes ; Windows et Linux restent à essayer. |
+| 25 | Mineur | Échap ne fermait ni la saisie d'un acte ni la vidéo. | D | Corrigé, avec une confirmation si une saisie est en cours. |
+| 26 | Mineur | Les dessins et un interrupteur n'avaient pas de nom pour un lecteur d'écran. | D | Corrigé |
+| 27 | Mineur | Quand deux branches se rejoignent, un ancêtre pouvait être compté dans deux lignées. | D | Corrigé |
+| 28 | Mineur | Un rapport bien enregistré était annoncé comme un échec si aucun programme ne pouvait l'ouvrir. | D | Corrigé |
+| 29 | Mineur | Le message d'un fichier illisible et les titres des outils de l'assistant restaient en français dans l'application anglaise. Une même chose portait parfois deux noms, comme « métier » et « profession ». | D | Corrigé |
 
-Chaque correction a un test. Les défauts 2, 3, 4, 6, 8 et 19 à 22 ont d'abord été reproduits ; les autres ont été vus dans le code.
+Chaque correction a un test. Les défauts 2, 3, 4, 6, 8, 19 à 23 et 27 ont d'abord été reproduits ; les autres ont été vus dans le code.
 
 ## Lot A : ne jamais perdre de données
 
@@ -67,12 +74,17 @@ Ce qui reste : ces cas ont été calculés par l'auteur du code. Une relecture p
 
 ## Lot D : solidité et confort
 
-| Point | Ce qui existe | Ce qui manque |
+| Point | Ce qui est fait | Ce qui manque |
 | --- | --- | --- |
-| Vitesse | Recherche mesurée sur 50 000 personnes, liens à consolider sur 1 000. | Ouverture, carte et « À consolider » sur 1 000, 10 000 et 50 000. |
-| Systèmes | Compilation des trois versions, essai vidéo sous Windows. | Installation et désinstallation sur un ordinateur neuf. Les applications Windows et macOS ne sont pas signées. |
-| Accessibilité | Contraste vérifié pour chaque thème. | Parcours au clavier, lecteur d'écran, texte à 200 %. Le réglage « réduire les animations » n'est pas suivi. |
-| Parcours | Les huit sont couverts par morceaux. | Huit tests qui vont du début à la fin. |
+| Vitesse | `test/large_test.dart` mesure 1 000, 10 000 et 50 000 personnes et échoue au-delà des limites du plan. | Mesure sur un ordinateur ancien. |
+| Systèmes | Compilation des trois versions, essais de la vidéo et de la mise à jour sous Windows. | Installation et désinstallation sur un ordinateur neuf. Les applications Windows et macOS ne sont pas signées. |
+| Accessibilité | `test/access_test.dart` ouvre chaque vue et trente fenêtres avec un texte à 200 %. Il contrôle aussi la barre d'outils au clavier, les noms lus par un lecteur d'écran et les animations. | Essai par une personne avec VoiceOver ou NVDA. |
+| Textes | Les 2 224 textes ont été comparés dans les deux langues, et les mots qui variaient ont été unifiés. | Relecture de l'anglais par une personne dont c'est la langue. |
+| Parcours | Les huit vont du début à la fin, avec le fichier relu. | Rien. |
+
+Les parcours sont dans `test/journeys_test.dart`, sauf trois : registre (`register_flow_test.dart`), partage (`share_view_test.dart`) et retour à une sauvegarde (`flows_test.dart`). Le partage y est joué par deux copies de Filiation sur le même ordinateur, et la vidéo par un encodeur factice ; le vrai encodage a son propre test.
+
+macOS n'indique pas à Filiation la taille de texte choisie dans ses réglages. Sur Mac, le texte ne peut donc pas encore être agrandi.
 
 ## Lot E : documentation
 
@@ -88,3 +100,5 @@ Le README présente l'application en anglais et en français, et un guide décri
 ## Idées pour la 1.1
 
 - Saisie au clavier, d'une fiche à l'autre sans la souris.
+- Taille du texte réglable dans Filiation, utile surtout sur Mac.
+- Noms agrandis dans les dessins d'arbre, qui ne suivent pas la taille du texte mais peuvent être zoomés.

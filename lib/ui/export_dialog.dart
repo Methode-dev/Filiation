@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'dart:io';
 import 'dart:typed_data';
 import 'dart:ui' as ui;
@@ -65,7 +66,8 @@ class _ExportState extends State<_Export> {
       if (widget.st.owns(path)) throw FileSystemException(tr('Choisissez un autre nom que celui de l’arbre ouvert', 'Choose another name than the open tree'));
       await writeSafely(path, await make());
       message = tr('Enregistré : $path', 'Saved: $path');
-      if (ext != 'ged') await launchUrl(Uri.file(path));
+      // Le fichier est écrit : ne pas savoir l'ouvrir n'est pas un échec.
+      if (ext != 'ged') unawaited(launchUrl(Uri.file(path)).then((_) {}, onError: (_) {}));
     } catch (e) {
       final why = e is FileSystemException ? e.message : '$e';
       message = tr('Export impossible : $why', 'Could not export: $why');

@@ -152,6 +152,14 @@ class Kinship {
   static String _g(Person p, String m, String f) => p.isFemale ? f : m;
   static String _de(String who) => RegExp(r'^[aeiouyh]').hasMatch(fold(who)) ? 'd’$who' : 'de $who';
 
+  /// « first cousin once removed » : le plus court des deux chemins donne le
+  /// rang, leur différence le décalage.
+  static String _cousin(int a, int o) {
+    const rank = ['first', 'second', 'third', 'fourth', 'fifth', 'sixth', 'seventh', 'eighth', 'ninth', 'tenth'];
+    final n = min(a, o) - 1, off = (a - o).abs();
+    return '${n <= rank.length ? rank[n - 1] : '${n}th'} cousin${switch (off) { 0 => '', 1 => ' once removed', 2 => ' twice removed', _ => ' $off times removed' }}';
+  }
+
   /// [a] générations de la racine à l'ancêtre commun, [o] de la personne à lui.
   static String _name(Person p, int a, int o, String who, {bool half = false}) {
     final f = p.isFemale;
@@ -167,7 +175,7 @@ class Kinship {
                       ? great(a - 2, f ? 'aunt' : 'uncle')
                       : a == 1
                           ? great(o - 2, f ? 'niece' : 'nephew')
-                          : 'cousin ($a and $o generations to the shared ancestor)';
+                          : _cousin(a, o);
       final text = '$s of $who';
       return text[0].toUpperCase() + text.substring(1);
     }

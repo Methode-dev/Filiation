@@ -142,7 +142,7 @@ In the List, tick several people, or everyone a filter found, and give them all 
 
 > Dans la Liste, cochez plusieurs personnes, ou toutes celles qu'un filtre a trouvées, et donnez-leur la même source, la même profession ou la même recherche. Vous pouvez aussi exporter seulement ces personnes vers un tableur ou un GEDCOM.
 
-If the same town is written in several ways, open “Correct places, jobs and surnames” in the menu. Filiation points out similar spellings, and you choose the one to keep everywhere. Every change can be undone in one step.
+If the same town is written in several ways, open “Correct places, occupations and surnames” in the menu. Filiation points out similar spellings, and you choose the one to keep everywhere. Every change can be undone in one step.
 
 > Si une même commune est écrite de plusieurs façons, ouvrez « Corriger lieux, professions et noms » dans le menu. Filiation signale les écritures proches, et vous choisissez celle à garder partout. Chaque correction s'annule en une fois.
 

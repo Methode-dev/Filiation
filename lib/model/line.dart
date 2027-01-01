@@ -20,7 +20,7 @@ enum LineField {
   const LineField(this.tag);
   String get label => switch (this) {
         LineField.origin => tr('Origine', 'Origin'),
-        LineField.trades => tr('Métiers', 'Trades'),
+        LineField.trades => tr('Professions', 'Occupations'),
         LineField.arms => tr('Blason', 'Coat of arms'),
       };
 }

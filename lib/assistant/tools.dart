@@ -96,6 +96,14 @@ final _named = {
   'additionalProperties': false
 };
 
+/// Les outils, titrés dans la langue de l'application : « Get person » en anglais.
+List<Map<String, dynamic>> get titledTools => isFrench ? toolList : [for (final t in toolList) {...t, 'title': titleOf(t), 'annotations': {...t['annotations'] as Map<String, dynamic>, 'title': titleOf(t)}}];
+String titleOf(Map<String, dynamic> t) {
+  if (isFrench) return '${t['title']}';
+  final s = '${t['name']}'.replaceAll('_', ' ');
+  return s[0].toUpperCase() + s.substring(1);
+}
+
 final toolList = <Map<String, dynamic>>[
   _tool('tree_overview', 'Aperçu de l’arbre', 'Size of the open tree, central person, main surnames and places, anomalies, research journal and pending proposals. Start here.', {}),
   _tool('search_people', 'Chercher des personnes', 'Find people by words (name, place, year, job; spelling variants are tolerated) and by criteria. All given criteria must match.', {

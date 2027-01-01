@@ -119,7 +119,17 @@ void main() {
     await press(t, open);
     expect(find.text('Qui chercher'), findsOneWidget);
     await screens.shoot(t, 'registre-petit');
+    await t.enterText(find.widgetWithText(TextField, 'De'), '1');
+    await t.enterText(find.widgetWithText(TextField, 'À'), '40');
+    await t.pump();
     await press(t, find.text('Tout lu'));
     expect(Registers.of(st.tree).all.single.readings.single.complete, isTrue);
+    // Lu en entier sans rien trouver : c'est un résultat, et le fichier le garde.
+    final after = Registers.of(FamilyTree(parseGedcom(writeGedcom(st.tree.roots))));
+    final him = after.expected(after.all.single).firstWhere((e) => e.missing.owner.id == w.owner.id && e.missing.sought.tag == w.tag);
+    expect((him.left, him.status), (0, 'Absent du registre'));
+    st.openJournal(JournalPart.registers);
+    await screens.settle(t);
+    await screens.shoot(t, 'registre-non-trouve');
   });
 }

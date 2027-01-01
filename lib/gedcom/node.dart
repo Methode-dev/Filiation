@@ -8,6 +8,7 @@ library;
 import 'dart:convert';
 import 'dart:typed_data';
 
+import '../i18n.dart';
 import 'charsets.dart';
 
 class GedNode {
@@ -69,8 +70,13 @@ class GedNode {
 }
 
 class GedcomFormatException implements Exception {
-  final String message;
-  GedcomFormatException(this.message);
+  final String _fr;
+  final String? _en;
+
+  /// La langue se choisit à l'affichage : la lecture se fait dans un autre
+  /// isolat, qui ne connaît pas celle de l'application.
+  String get message => isFrench ? _fr : _en ?? _fr;
+  GedcomFormatException(this._fr, [this._en]);
   @override
   String toString() => message;
 }
@@ -93,7 +99,7 @@ List<GedNode> parseGedcom(String text, {List<String>? renamed}) {
       // Certains logiciels coupent une note en plein milieu : la ligne orpheline
       // appartient à la précédente.
       if (stack.isEmpty) {
-        throw GedcomFormatException('Ce fichier ne ressemble pas à un GEDCOM.');
+        throw GedcomFormatException('Ce fichier ne ressemble pas à un GEDCOM.', 'This file does not look like a GEDCOM.');
       }
       stack.last.value += '\n$raw';
       continue;
@@ -116,7 +122,7 @@ List<GedNode> parseGedcom(String text, {List<String>? renamed}) {
     stack.add(node);
   }
   if (roots.isEmpty || roots.first.tag != 'HEAD') {
-    throw GedcomFormatException('Ce fichier ne ressemble pas à un GEDCOM.');
+    throw GedcomFormatException('Ce fichier ne ressemble pas à un GEDCOM.', 'This file does not look like a GEDCOM.');
   }
   final v7 = isVersion7(roots);
   void unescape(GedNode n) {

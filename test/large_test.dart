@@ -31,6 +31,10 @@ String large(int n) {
 }
 
 /// Limites en millisecondes : ouvrir, chercher, avancer d'un an, « À consolider », modifier.
+/// Les machines de GitHub sont plus lentes et partagées : la limite y attrape
+/// seulement un calcul qui s'emballe.
+final _slow = Platform.environment['CI'] == 'true' ? 4 : 1;
+
 void main() {
   for (final (n, open, find_, year, weak, change) in const [(1000, 1000, 100, 100, 1000, 1000), (10000, 5000, 300, 150, 5000, 2000), (50000, 60000, 1000, 1000, 60000, 20000)]) {
     testWidgets('$n personnes', (t) async {
@@ -51,7 +55,7 @@ void main() {
       await t.runAsync(() => st.open(f.path));
       final read = lap('lecture');
       await t.pump();
-      expect(read + lap('premier affichage'), lessThan(open));
+      expect(read + lap('premier affichage'), lessThan(open * _slow));
       for (final v in ViewKind.values) {
         w.reset();
         st.show(v);
@@ -64,7 +68,7 @@ void main() {
       for (final q in ['m', 'maurel jean', 'dupont 1800-1850', 'zzz']) {
         w.reset();
         st.index.find(q);
-        expect(lap('« $q »'), lessThan(find_));
+        expect(lap('« $q »'), lessThan(find_ * _slow));
       }
       final trip = t.state<WorkspaceState>(find.byType(Workspace)).trip;
       st.show(ViewKind.trip);
@@ -76,17 +80,17 @@ void main() {
         trip.setYear(y);
         await t.pump(const Duration(milliseconds: 400));
       }
-      expect(lap('dix années') / 10, lessThan(year));
+      expect(lap('dix années') / 10, lessThan(year * _slow));
       st.show(ViewKind.journal);
       await t.pump();
       w.reset();
       st.openJournal(JournalPart.strengthen);
       await t.pump();
-      expect(lap('à consolider'), lessThan(weak));
+      expect(lap('à consolider'), lessThan(weak * _slow));
       w.reset();
       st.edit('essai', (e) => e.person(given: 'A', surname: 'B'));
       await t.pump();
-      expect(lap('modification'), lessThan(change));
+      expect(lap('modification'), lessThan(change * _slow));
       await t.runAsync(st.flush);
       lap('enregistrement');
       expect(t.takeException(), isNull);

@@ -787,7 +787,7 @@ Future<void> citeSource(BuildContext context, AppState st, Rec owner) {
   final before = owner.node.all('SOUR').toList();
   final list = _cites(st, before);
   if (list.isEmpty) list.add(_Cite(null));
-  return showForm(context, title: tr('Sources de la fiche', 'Sources for this person'), children: [CiteEditor(st, list, near: _near(owner))],
+  return showForm(context, title: tr('Sources de la fiche', 'Sources of this record'), children: [CiteEditor(st, list, near: _near(owner))],
       onSave: () => () => _withFiles(context, st, list, (links) => st.edit(tr('Sources', 'Sources'), (e) => _writeCites(st, e, e.rec(owner.id), list, before, links))));
 }
 
@@ -911,7 +911,7 @@ Future<void> editEvent(BuildContext context, AppState st, Rec owner, Event? even
       ],
       children: [
         if (kind == 'EVEN' || kind == 'FACT') ...[field(type, tr('Intitulé', 'Title')), gapH],
-        if (worded.contains(kind) || detail.text.isNotEmpty) ...[field(detail, kind == 'OCCU' ? tr('Métier', 'Occupation') : tr('Précision', 'Detail'), focus: event == null && kind != 'EVEN'), gapH],
+        if (worded.contains(kind) || detail.text.isNotEmpty) ...[field(detail, kind == 'OCCU' ? tr('Profession', 'Occupation') : tr('Précision', 'Detail'), focus: event == null && kind != 'EVEN'), gapH],
         DateField(date, tr('Date', 'Date')),
         if (kind == 'DEAT') Text(tr('Sans date ni lieu, la personne est notée décédée.', 'With no date or place, the person is recorded as deceased.'), style: small),
         const SizedBox(height: 6),
@@ -929,7 +929,7 @@ Future<void> editEvent(BuildContext context, AppState st, Rec owner, Event? even
         ],
         CiteEditor(st, cites, near: _near(owner)),
       ],
-      // « Métier » sans dire lequel n'apprend rien.
+      // « Profession » sans dire lequel n'apprend rien.
       onSave: () => event == null && worded.contains(kind) && [detail, type, date, place, note].every((c) => c.text.trim().isEmpty)
           ? null
           : () => _withFiles(context, st, cites, (links) => st.edit(event == null ? tr('Fait ajouté', 'Fact added') : event.label, (e) {

@@ -17,7 +17,7 @@ const eventTags = {
   'BIRT': ('Naissance', 'Birth'), 'CHR': ('Baptême', 'Christening'), 'BAPM': ('Baptême', 'Baptism'), //
   'ADOP': ('Adoption', 'Adoption'), 'CONF': ('Confirmation', 'Confirmation'),
   'FCOM': ('Première communion', 'First communion'), 'EDUC': ('Études', 'Education'),
-  'GRAD': ('Diplôme', 'Graduation'), 'OCCU': ('Métier', 'Occupation'), 'RESI': ('Résidence', 'Residence'),
+  'GRAD': ('Diplôme', 'Graduation'), 'OCCU': ('Profession', 'Occupation'), 'RESI': ('Résidence', 'Residence'),
   'CENS': ('Recensement', 'Census'), 'EMIG': ('Émigration', 'Emigration'),
   'IMMI': ('Immigration', 'Immigration'), 'NATU': ('Naturalisation', 'Naturalization'),
   'TITL': ('Titre', 'Title'), 'RELI': ('Religion', 'Religion'), 'RETI': ('Retraite', 'Retirement'),

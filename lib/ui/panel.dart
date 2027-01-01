@@ -510,7 +510,7 @@ class _FilterFieldsState extends State<FilterFields> {
       const SizedBox(height: 9),
       box('place', tr('Lieu', 'Place')),
       const SizedBox(height: 9),
-      box('job', tr('Métier', 'Occupation')),
+      box('job', tr('Profession', 'Occupation')),
       const SizedBox(height: 9),
       Row(children: [
         Expanded(child: box('from', tr('En vie après', 'Alive after'))),
@@ -636,7 +636,7 @@ class _FiguresState extends State<Figures> {
         bars('nom', tally(people, (p) => [p.surname], top: 10)),
         Section(tr('Prénoms', 'Given names')),
         bars('prenom', tally(people, (p) => [if (p.given.isNotEmpty) p.firstName])),
-        Section(tr('Métiers', 'Occupations')),
+        Section(tr('Professions', 'Occupations')),
         bars('metier', tally(people, (p) => p.occupations)),
         Section(tr('Lieux de naissance', 'Birthplaces')),
         bars('lieu', tally(people, (p) => [if (p.birthPlace != null) shortPlace(p.birthPlace!)])),

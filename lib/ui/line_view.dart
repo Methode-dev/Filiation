@@ -179,6 +179,6 @@ List<(String, String)> lineFacts(AppState st, Person head) {
     (tr('Personnes', 'People'), '${who.length}'),
     if (years.isNotEmpty) (tr('Période', 'Period'), years.first == years.last ? '${years.first}' : tr('de ${years.first} à ${years.last}', '${years.first} to ${years.last}')),
     if (places.isNotEmpty) (tr('Lieux fréquents', 'Frequent places'), places.join(', ')),
-    if (trades.isNotEmpty) (tr('Métiers fréquents', 'Frequent trades'), trades.join(', ')),
+    if (trades.isNotEmpty) (tr('Professions fréquentes', 'Frequent occupations'), trades.join(', ')),
   ];
 }
