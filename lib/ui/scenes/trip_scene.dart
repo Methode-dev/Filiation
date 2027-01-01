@@ -41,9 +41,6 @@ class TripScene extends Scene {
   /// Agrandit points et textes, pour une vidéo.
   double scale = 1;
 
-  /// Couleur imposée, pour comparer deux lignées.
-  Color Function(Person p)? tint;
-
   static Offset world(Spot s) => project(s.lat, s.lon);
 
   /// Cadre [spots] sans qu'un lieu lointain écrase les autres.
@@ -216,7 +213,7 @@ class TripScene extends Scene {
       if (d.p == sel) mine = d;
       if (d.p == m.hovered) pointed = d;
       if (o.dx < -20 || o.dy < -20 || o.dx > s.width + 20 || o.dy > s.height + 20) continue;
-      mark(c, d.p, o, d.r, d.w.sure, tint?.call(d.p) ?? (d.p == sel ? C.red : m.colorOf(d.p)), d.face);
+      mark(c, d.p, o, d.r, d.w.sure, d.p == sel ? C.red : trip.tint(d.p) ?? m.colorOf(d.p), d.face);
     }
     if (mine != null) {
       c.drawRRect(_shape(mine.p, _at(mine) + shift, mine.r + 4 * scale), Paint()..style = PaintingStyle.stroke..strokeWidth = 2.6 * scale..color = C.red);

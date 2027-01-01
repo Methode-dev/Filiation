@@ -248,4 +248,38 @@ void main() {
     await screens.settle(t);
     await screens.shoot(t, 'contexte-vie');
   });
+
+  for (final look in ['lin', 'nuit']) {
+    testWidgets('croisements entre branches, $look', (t) async {
+      final st = await screens.start(t, const Size(1440, 900));
+      st.setLook(st.lookFor(dark: look == 'nuit'));
+      st.show(ViewKind.trip);
+      await screens.settle(t);
+      final trip = tripOf(t);
+      await t.tap(find.text('Croisements'));
+      await screens.settle(t);
+      await screens.shoot(t, 'croisements-$look');
+      expect(trip.crossings, isNotEmpty);
+      final c = trip.crossings.first;
+      await t.tap(find.text('${c.spot.name}, ${c.from == c.to ? 'en ${c.from}' : 'de ${c.from} à ${c.to}'}').first);
+      await screens.settle(t);
+      expect((trip.cross, trip.year), (c, c.best));
+      expect(find.textContaining('ne prouve pas une rencontre').evaluate().length + find.textContaining('ne veut pas dire').evaluate().length, 1);
+      await screens.shoot(t, 'croisement-$look');
+      // Une modification de l'arbre garde le croisement ouvert.
+      st.edit('note', (e) => e.rec(st.root.id).add('NOTE', 'x'));
+      await screens.settle(t);
+      expect(trip.cross?.spot.name, c.spot.name);
+      await t.tap(find.text('Tous les croisements'));
+      await screens.settle(t);
+      await t.tap(find.byTooltip('Nombre de branches'));
+      await screens.settle(t);
+      await t.tap(find.text('2 branches : père et mère').last);
+      await screens.settle(t);
+      expect(trip.depth, 1);
+      await t.tap(find.text('Retour à l’année'));
+      await screens.settle(t);
+      expect(trip.crossMode, isFalse);
+    });
+  }
 }

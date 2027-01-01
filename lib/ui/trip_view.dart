@@ -9,6 +9,7 @@ import '../i18n.dart';
 import '../model/travels.dart';
 import '../model/tree.dart';
 import 'context_view.dart';
+import 'crossing_view.dart';
 import 'panel.dart';
 import 'person_card.dart';
 import 'scenes/trip_scene.dart';
@@ -199,7 +200,8 @@ class _Bars extends CustomPainter {
 /// Le panneau quand aucune fiche n'est ouverte : qui vivait où.
 class TripPanel extends StatefulWidget {
   final Trip trip;
-  const TripPanel(this.trip, {super.key});
+  final void Function(Rect)? onFrame;
+  const TripPanel(this.trip, {super.key, this.onFrame});
   @override
   State<TripPanel> createState() => _TripPanelState();
 }
@@ -225,6 +227,7 @@ class _TripPanelState extends State<TripPanel> {
       listenable: trip,
       builder: (_, __) {
         if (!trip.ready) return Text(tr('Chargement des lieux…', 'Loading places…'), style: small);
+        if (trip.crossMode) return CrossingsPanel(trip, onFrame: widget.onFrame);
         final by = <Spot, List<(Person, Presence)>>{};
         for (final x in trip.now) {
           (by[x.$2.spot] ??= []).add(x);
@@ -248,6 +251,7 @@ class _TripPanelState extends State<TripPanel> {
                   st.filter.direct = true;
                   st.applyFilter();
                 }),
+            Btn(icon: Icons.join_inner, label: tr('Croisements', 'Crossings'), tip: tr('Où deux branches ont vécu en même temps', 'Where two branches lived at the same time'), onTap: () => trip.showCrossings(true)),
           ]),
           if (places.isEmpty)
             Padding(

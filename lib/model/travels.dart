@@ -15,7 +15,10 @@ class Spot {
 
   /// Département français (« 59 »), ou pays (« BE ») ailleurs ; vide si inconnu.
   final String zone;
-  const Spot(this.name, this.lat, this.lon, this.zone);
+
+  /// Habitants aujourd'hui.
+  final int population;
+  const Spot(this.name, this.lat, this.lon, this.zone, [this.population = 0]);
 }
 
 /// Un événement daté et localisé, vu depuis une personne.
@@ -83,7 +86,7 @@ class Travels {
     if (pin == null && town == null) return null;
     final lat = pin?.$1 ?? town!.lat, lon = pin?.$2 ?? town!.lon;
     return _spots.putIfAbsent('${lat.toStringAsFixed(2)}/${lon.toStringAsFixed(2)}',
-        () => Spot(town?.name ?? shortPlace(place), lat, lon, town == null ? '' : town.country == 'FR' ? town.area : town.country));
+        () => Spot(town?.name ?? shortPlace(place), lat, lon, town == null ? '' : town.country == 'FR' ? town.area : town.country, town?.population ?? 0));
   }
 
   List<Trace> _trace(Person p) {

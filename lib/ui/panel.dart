@@ -112,7 +112,7 @@ class SidePanelState extends State<SidePanel> {
                           : st.view == ViewKind.frame
                               ? FramePanel(st, widget.frame, widget.onExport)
                               : switch (tab) {
-                                  PanelTab.lines when st.view == ViewKind.trip && widget.trip != null => TripPanel(widget.trip!),
+                                  PanelTab.lines when st.view == ViewKind.trip && widget.trip != null => TripPanel(widget.trip!, onFrame: widget.onPlace),
                                   PanelTab.lines => _lines(),
                                   PanelTab.filter => FilterPanel(st),
                                   PanelTab.sources => _sources(),

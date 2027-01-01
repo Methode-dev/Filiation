@@ -12,9 +12,11 @@ import 'package:flutter/scheduler.dart';
 
 import '../i18n.dart';
 import '../model/context.dart';
+import '../model/crossings.dart';
 import '../model/travels.dart';
 import '../model/tree.dart';
 import 'state.dart';
+import 'theme.dart';
 
 class Trip extends ChangeNotifier {
   final AppState st;
@@ -107,6 +109,7 @@ class Trip extends ChangeNotifier {
     if (!on && !hideLiving) return pause();
     if (!ready || hideLiving) return;
     final key = (st.tree, st.revision, st.gazetteer, only, st.selected);
+    final edited = (_seen as (Object, int, Object?, Object?, Object?)?)?.$2 != st.revision;
     if (_seen == key) return;
     _seen = key;
     unawaited(st.book.load(st.gazetteer!.zones));
@@ -117,6 +120,7 @@ class Trip extends ChangeNotifier {
       _year = travels.of[p]!.first.year;
     }
     _who = p;
+    if (edited) _recross();
     _show();
   }
 
@@ -136,10 +140,72 @@ class Trip extends ChangeNotifier {
   void setSpan(int n) {
     span = n;
     st.prefs.set('tripSpan', n);
+    _recross();
     _show();
   }
 
   void refresh() => _show();
+
+  // ------------------------------------------------------------- croisements
+
+  /// Vrai quand le panneau montre les croisements.
+  bool crossMode = false;
+  Crossing? cross;
+  late int depth = switch (st.prefs.data['tripBranches']) { final int n when n >= 1 && n <= 4 => n, _ => 3 };
+  Crossings? _net;
+  List<Crossing>? _crossings;
+  Object? _netOf, _crossingsOf;
+
+  Crossings get net {
+    final key = (st.tree, st.root, depth);
+    if (_net == null || _netOf != key) {
+      _netOf = key;
+      _net = Crossings(st.root, depth);
+      _crossings = null;
+    }
+    return _net!;
+  }
+
+  List<Crossing> get crossings {
+    final n = net, t = travels, key = (t, span);
+    if (_crossings == null || _crossingsOf != key) {
+      _crossingsOf = key;
+      _crossings = n.find(t, span);
+    }
+    return _crossings!;
+  }
+
+  void showCrossings(bool on) {
+    crossMode = on;
+    cross = null;
+    notifyListeners();
+  }
+
+  void setDepth(int n) {
+    depth = n;
+    cross = null;
+    st.prefs.set('tripBranches', n);
+    notifyListeners();
+  }
+
+  void openCrossing(Crossing? c) {
+    pause();
+    cross = c;
+    if (c == null) return notifyListeners();
+    // Un filtre pourrait cacher l'une des deux branches.
+    if (st.highlightLabel != null) st.clearFilter();
+    c.best == _year ? notifyListeners() : setYear(c.best);
+  }
+
+  /// Après une modification, le même croisement s'il existe encore.
+  void _recross() {
+    final c = cross;
+    if (c == null) return;
+    cross = crossings.where((x) => x.spot.name == c.spot.name && x.a.number == c.a.number && x.b.number == c.b.number && x.from <= c.to && x.to >= c.from).firstOrNull;
+  }
+
+  /// La couleur d'une personne quand deux branches sont comparées.
+  Color? tint(Person p) => cross == null ? null : switch (net.side(p, cross!)) { 1 => C.lines[0], 2 => C.lines[1], 3 => C.wool, _ => C.other.withValues(alpha: .5) };
 
   // ---------------------------------------------------------------- histoire
 
