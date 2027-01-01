@@ -8,6 +8,7 @@ import '../gedcom/node.dart';
 import '../i18n.dart';
 import 'bond.dart';
 import 'line.dart';
+import 'proof.dart' show proofParentTag, proofTag;
 import 'refs.dart';
 import 'research.dart';
 import 'witness.dart';
@@ -597,6 +598,8 @@ class TreeEdit {
     }
   }
 
+  bool has(String id) => _at.containsKey(id);
+
   GedNode rec(String id) {
     final i = _at[id]!;
     if (_fresh.add(id)) _roots[i] = _roots[i].clone();
@@ -631,7 +634,7 @@ class TreeEdit {
       for (final c in n.children) {
         if (name.isNotEmpty && isWitness(c) && c.pointer == id) writeWho(c, name: name, v7: _v7);
       }
-      n.children.removeWhere((c) => c.pointer == id);
+      n.children.removeWhere((c) => c.pointer == id || (c.tag == proofTag && c.child(proofParentTag)?.pointer == id));
       n.children.forEach(strip);
     }
 
@@ -788,9 +791,10 @@ class TreeEdit {
   /// date de naissance, par exemple, reste comme un fait supplémentaire.
   void merge(String keepId, String dropId) {
     // Les actes où la fiche écartée est nommée désignent maintenant l'autre.
-    bool named(GedNode n) => (isWitness(n) && n.pointer == dropId) || n.children.any(named);
+    bool points(GedNode n) => (isWitness(n) || n.tag == proofParentTag) && n.pointer == dropId;
+    bool named(GedNode n) => points(n) || n.children.any(named);
     void repoint(GedNode n) {
-      if (isWitness(n) && n.pointer == dropId) n.value = '@$keepId@';
+      if (points(n)) n.value = '@$keepId@';
       n.children.forEach(repoint);
     }
 
@@ -802,7 +806,7 @@ class TreeEdit {
     void absorb(GedNode twin, GedNode c) {
       if (twin.value.isEmpty || twin.value == 'Y') twin.value = c.value;
       for (final d in c.children) {
-        final several = d.tag == 'SOUR' || d.tag == 'NOTE' || isWitness(d);
+        final several = d.tag == 'SOUR' || d.tag == 'NOTE' || d.tag == proofTag || isWitness(d);
         if (!twin.children.any((k) => several ? flat(k) == flat(d) : k.tag == d.tag)) twin.children.add(d.clone());
       }
     }
@@ -852,7 +856,14 @@ class TreeEdit {
           a.children.add(c.clone());
           if (c.tag == 'CHIL') _link(c.pointer!, 'FAMC', fams[i]);
         }
-        delete(fams.removeAt(j));
+        final from = fams.removeAt(j);
+        for (final c in rec(fams[i]).all('CHIL').toList()) {
+          final kid = _at.containsKey(c.pointer) ? rec(c.pointer!) : null;
+          final was = kid?.all('FAMC').where((n) => n.pointer == from).firstOrNull, now = kid?.all('FAMC').where((n) => n.pointer == fams[i]).firstOrNull;
+          if (was == null || now == null) continue;
+          now.children.addAll([for (final x in was.all(proofTag)) if (!now.children.any((k) => flat(k) == flat(x))) x.clone()]);
+        }
+        delete(from);
       }
     }
   }

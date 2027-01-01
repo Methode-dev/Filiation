@@ -3,6 +3,7 @@ import 'dart:math';
 
 import 'package:filiation/gedcom/node.dart';
 import 'package:filiation/i18n.dart';
+import 'package:filiation/model/proof.dart';
 import 'package:filiation/model/tree.dart';
 import 'package:filiation/share/ledger.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -178,5 +179,31 @@ void main() {
       expect(state(all[1].tree), state(all[0].tree), reason: 'graine $seed');
       expect(state(all[2].tree), state(all[0].tree), reason: 'graine $seed');
     }
+  });
+
+  test('deux preuves posées en même temps sur le même lien restent toutes les deux', () {
+    final o = example(), a = Device('aa', o), b = Device('bb', o);
+    final root = a.tree.persons['I1']!, link = (root, root.father!);
+    final s = a.tree.sources.keys.take(2).toList();
+    a.edit((e) => writeProof(e, link, role: ProofRole.proves, source: s[0], quality: 3, by: 'Anne'));
+    b.edit((e) => writeProof(e, (b.tree.persons['I1']!, b.tree.persons['I1']!.father!), role: ProofRole.contradicts, source: s[1], by: 'Paul'));
+    a.hear(b);
+    b.hear(a);
+    expect(state(a.tree), state(b.tree));
+    final me = a.tree.persons['I1']!;
+    expect({for (final p in Proofs.of(a.tree).proofs((me, me.father!))) p.by}, {'Anne', 'Paul'});
+    expect(Proofs.of(a.tree).state((me, me.father!)), LinkState.contested);
+    expect(a.last!.disputes, isEmpty);
+    // La même preuve jugée autrement par chacun : le désaccord se signale.
+    void judge(Device d, ProofRole r) => d.edit((e) {
+          final p = d.tree.persons['I1']!, l = (p, p.father!), old = Proofs.of(d.tree).proofs(l).firstWhere((x) => x.by == 'Anne');
+          writeProof(e, l, old: old, role: r, source: s[0], quality: 3, by: 'Anne');
+        });
+    judge(a, ProofRole.supports);
+    judge(b, ProofRole.contradicts);
+    a.hear(b);
+    b.hear(a);
+    expect(state(a.tree), state(b.tree));
+    expect(a.last!.disputes, hasLength(1));
   });
 }

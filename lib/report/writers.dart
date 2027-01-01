@@ -15,6 +15,7 @@ import '../gedcom/date.dart';
 import '../gedcom/node.dart';
 import '../i18n.dart';
 import '../model/line.dart';
+import '../model/proof.dart' show proofParentTag, proofTag;
 import '../model/tree.dart';
 import '../model/witness.dart';
 import 'report.dart';
@@ -399,6 +400,8 @@ FamilyTree partialTree(FamilyTree t, Set<Person> keep, Set<Person> mask) {
       if (p != null && !p.maybeLiving) writeWho(c, name: p.name, v7: v7);
     }
     n.children.removeWhere((c) => gone.contains(c.pointer));
+    // Une preuve cite le parent par son nom : elle ne part pas sans lui.
+    n.children.removeWhere((c) => c.tag == proofTag && (gone.contains(c.child(proofParentTag)?.pointer) || masked.contains(c.child(proofParentTag)?.pointer)));
     n.children.forEach(strip);
   }
 

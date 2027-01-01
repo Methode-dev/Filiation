@@ -10,6 +10,7 @@ import '../i18n.dart';
 import 'search.dart';
 import 'tree.dart';
 import 'line.dart';
+import 'proof.dart' show proofParentTag, proofTag;
 import 'bond.dart';
 import 'research.dart';
 import 'witness.dart';
@@ -646,6 +647,11 @@ class _Merger {
     final k = c.theirs.persons[child]!;
     final said = {for (final p in f.partners) if (ids[p.id] != null && f.stated(k, p) != null) ids[p.id]!: f.stated(k, p)};
     if (said.isNotEmpty) writeBonds(e, to, ids[child]!, said);
+    // Et ses preuves, si le parent est repris.
+    final link = e.rec(ids[child]!).all('FAMC').where((n) => n.pointer == to).firstOrNull;
+    for (final x in k.node.all('FAMC').where((n) => n.pointer == f.id).expand((n) => n.all(proofTag))) {
+      if (link != null && ids.containsKey(x.child(proofParentTag)?.pointer)) link.children.add(copy(x));
+    }
   }
 
   /// Un lien refusé peut laisser derrière lui des proches sans attache : ils

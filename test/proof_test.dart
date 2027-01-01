@@ -1,108 +1,155 @@
-import 'dart:io';
-
 import 'package:filiation/gedcom/node.dart';
 import 'package:filiation/i18n.dart';
-import 'package:filiation/model/compare.dart';
-import 'package:filiation/model/search.dart';
+import 'package:filiation/model/proof.dart';
 import 'package:filiation/model/tree.dart';
-import 'package:filiation/report/report.dart';
 import 'package:filiation/report/writers.dart';
-import 'package:filiation/ui/state.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:path/path.dart' as p;
 
-FamilyTree tree(String cite, {String version = '5.5.1', String more = ''}) => FamilyTree(parseGedcom('0 HEAD\n1 GEDC\n2 VERS $version\n'
-    '0 @A@ INDI\n1 NAME Jean /Roux/\n1 BIRT\n2 DATE 1850\n$cite\n1 DEAT Y\n0 @S@ SOUR\n1 TITL Registre de Cluny\n1 REPO @R@\n2 CALN 5 MI 12\n0 @R@ REPO\n1 NAME Archives de Saône-et-Loire\n$more\n0 TRLR'));
-FamilyTree again(FamilyTree t) => FamilyTree(parseGedcom(writeGedcom(t.roots)));
-Citation cited(FamilyTree t) => t.persons['A']!.birth!.citations.single;
-const image = '0 @M@ OBJE\n1 FILE arbre - médias/acte.jpg';
-const full = '2 SOUR @S@\n3 PAGE acte 4\n3 QUAY 3\n3 DATA\n4 DATE 1851\n4 TEXT ligne une\n5 CONT ligne deux Dubreuil\n3 OBJE @M@';
+FamilyTree tree(String body) => FamilyTree(parseGedcom('0 HEAD\n1 GEDC\n2 VERS 5.5.1\n$body\n0 TRLR\n'));
+String who(String id, {String name = '', String sex = 'M', String? c, List<String> s = const [], String more = ''}) =>
+    '0 @$id@ INDI\n1 NAME ${name.isEmpty ? '$id /Test/' : name}\n1 SEX $sex\n$more${c == null ? '' : '1 FAMC @$c@\n'}${s.map((f) => '1 FAMS @$f@\n').join()}';
+String fam(String id, String h, String w, List<String> c, [String more = '']) => '0 @$id@ FAM\n1 HUSB @$h@\n1 WIFE @$w@\n${c.map((x) => '1 CHIL @$x@\n').join()}$more';
+const sources = '0 @S1@ SOUR\n1 TITL Registre\n0 @S2@ SOUR\n1 TITL Table\n';
+String cited([String more = '']) => '1 BIRT\n2 DATE 1800\n2 SOUR @S1@\n3 PAGE vue 4\n$more';
+
+/// Racine R, parents P et M ; A et B parents de P, C et D parents de M.
+String family({String r = '', String p = '', String married = ''}) =>
+    '${who('R', c: 'F1', more: r)}${who('P', c: 'F2', s: ['F1'], more: p)}${who('M', sex: 'F', c: 'F3', s: ['F1'])}'
+    '${who('A', s: ['F2'])}${who('B', sex: 'F', s: ['F2'])}${who('C', s: ['F3'])}${who('D', sex: 'F', s: ['F3'])}'
+    '${fam('F1', 'P', 'M', ['R'], married)}${fam('F2', 'A', 'B', ['P'])}${fam('F3', 'C', 'D', ['M'])}$sources';
+
+extension on FamilyTree {
+  Link l(String a, String b) => (persons[a]!, persons[b]!);
+  LinkState st(String a, String b) => Proofs.of(this).state(l(a, b));
+  FamilyTree say(String a, String b, ProofRole role, {int? q = 3, String source = 'S1', String page = '', String remark = '', bool known = false, String passage = ''}) =>
+      edit((e) => writeProof(e, l(a, b), role: role, quality: q, source: source, page: page, remark: remark, known: known, passage: passage));
+  FamilyTree get again => FamilyTree(parseGedcom(writeGedcom(roots)));
+}
 
 void main() {
-  TestWidgetsFlutterBinding.ensureInitialized();
   setUp(() => isFrench = true);
 
-  test('lecture : image, transcription, fiabilité, dépôt et cote', () {
-    final t = tree(full, more: image), c = cited(t);
-    expect((c.quality, c.quote, c.page), (3, 'ligne une\nligne deux Dubreuil', 'acte 4'));
-    expect(t.mediaOf(c).single.file, 'arbre - médias/acte.jpg');
-    expect(t.sources['S']!.where, 'Archives de Saône-et-Loire, 5 MI 12');
-    expect(cited(tree('2 SOUR @S@\n3 QUAY 9')).quality, isNull);
-    expect(cited(tree('2 SOUR Livre de raison\n3 TEXT né à Cluny')).quote, 'né à Cluny');
+  test('sans acte, puis à relire dès qu’un acte est cité', () {
+    expect(tree(family()).st('R', 'P'), LinkState.none);
+    final t = tree(family(r: cited()));
+    expect((t.st('R', 'P'), t.st('R', 'M')), (LinkState.review, LinkState.review));
+    expect(tree(family(r: '1 OCCU Meunier\n2 SOUR @S1@\n')).st('R', 'P'), LinkState.none, reason: 'un métier ne dit rien des parents');
+    expect(tree(family(married: '1 MARR\n2 SOUR @S1@\n')).st('P', 'A'), LinkState.review, reason: 'le mariage nomme souvent les parents');
   });
 
-  test('transcription : écrite, changée, retirée sans toucher au reste', () {
-    FamilyTree write(FamilyTree t, String text) => again(t.edit((e) => writeQuote(e.rec('A').child('BIRT')!.child('SOUR')!, text)));
-    expect(cited(write(tree('2 SOUR @S@'), 'un\ndeux')).quote, 'un\ndeux');
-    expect(cited(write(tree('2 SOUR @S@\n3 TEXT ancien'), 'neuf')).quote, 'neuf');
-    final gone = cited(write(tree(full, more: image), ''));
-    expect(gone.quote, isNull);
-    expect(gone.node.child('DATA')!.text('DATE'), '1851');
-    expect(cited(write(write(tree('2 SOUR @S@'), 'un'), '')).node.children, isEmpty);
+  test('un acte relu qui ne dit rien n’est plus à relire', () {
+    final t = tree(family(r: cited())).say('R', 'P', ProofRole.silent, page: 'vue 4');
+    expect((t.st('R', 'P'), t.st('R', 'M')), (LinkState.none, LinkState.review));
   });
 
-  test('dépôt : réutilisé, créé, retiré', () {
-    for (final version in ['5.5.1', '7.0']) {
-      final t = tree('2 SOUR @S@', version: version, more: '0 @S2@ SOUR\n1 TITL Autre');
-      final same = again(t.edit((e) => e.keptAt('S2', 'archives de saône-et-loire', '1 J 3')));
-      expect(same.roots.where((r) => r.tag == 'REPO').length, 1);
-      expect(same.sources['S2']!.where, 'Archives de Saône-et-Loire, 1 J 3');
-      final other = again(t.edit((e) => e.keptAt('S2', 'Mairie de Cluny', '')));
-      expect((other.sources['S2']!.where, other.sources['S']!.repository), ('Mairie de Cluny', 'Archives de Saône-et-Loire'));
-      final alone = again(t.edit((e) => e.keptAt('S2', '', 'boîte 4')));
-      expect((alone.sources['S2']!.repository, alone.sources['S2']!.callNumber), (null, 'boîte 4'));
-      expect(again(t.edit((e) => e.keptAt('S', '', ''))).sources['S']!.where, isNull);
+  test('prouver le père ne change pas la mère', () {
+    final t = tree(family(r: cited())).say('R', 'P', ProofRole.proves, page: 'vue 4').again;
+    expect((t.st('R', 'P'), t.st('R', 'M')), (LinkState.proven, LinkState.review));
+  });
+
+  test('la fiabilité décide entre prouvé et appuyé', () {
+    final t = tree(family());
+    for (final (q, want) in [(3, LinkState.proven), (2, LinkState.proven), (1, LinkState.supported), (0, LinkState.supported), (null, LinkState.supported)]) {
+      expect(t.say('R', 'P', ProofRole.proves, q: q).st('R', 'P'), want, reason: '$q');
     }
+    expect(t.say('R', 'P', ProofRole.supports).st('R', 'P'), LinkState.supported);
+    // La fiabilité corrigée sur la citation compte, pas celle du jour de la preuve.
+    final c = tree(family(r: '1 BIRT\n2 SOUR @S1@\n3 PAGE vue 4\n3 QUAY 1\n')).say('R', 'P', ProofRole.proves, page: 'vue 4');
+    expect(c.st('R', 'P'), LinkState.supported);
   });
 
-  test('filtre des sources imprécises et recherche dans les transcriptions', () {
-    Set<String> loose(FamilyTree t) => {
-          for (final q in SearchIndex(t).filter(PeopleFilter()..gaps.add(Gap.proof), lineOf: const {}, direct: (_) => true)) q.id
-        };
-    expect(loose(tree('2 SOUR @S@')), {'A'});
-    expect(loose(tree('2 SOUR @S@\n3 PAGE 4')), isEmpty);
-    expect(loose(tree('2 SOUR @S@\n3 OBJE @M@', more: image)), isEmpty);
-    expect(SearchIndex(tree(full, more: image)).find('dubreuil').single.id, 'A');
+  test('une contradiction l’emporte, puis s’écarte sans disparaître', () {
+    var t = tree(family()).say('R', 'P', ProofRole.proves).say('R', 'P', ProofRole.contradicts, source: 'S2');
+    expect(t.st('R', 'P'), LinkState.contested);
+    final bad = Proofs.of(t).proofs(t.l('R', 'P')).last;
+    t = t.edit((e) => setAside(e, bad, 'Homonyme né la même année')).again;
+    expect(t.st('R', 'P'), LinkState.proven);
+    expect(Proofs.of(t).proofs(t.l('R', 'P')).last.aside, 'Homonyme né la même année');
   });
 
-  test('fusion : la preuve complète une citation déjà présente', () {
-    final bare = tree('2 SOUR @S@\n3 PAGE acte 4');
-    for (final version in ['5.5.1', '7.0']) {
-      final other = tree(full, version: version, more: version == '7.0' ? image.replaceAll(' - médias', '') : image);
-      final x = again(bare.edit(Comparison(bare, other).applyTo)), c = cited(x);
-      expect((c.quality, c.quote), (3, 'ligne une\nligne deux Dubreuil'));
-      expect(p.basename(x.mediaOf(c).single.file), 'acte.jpg');
-      expect(Comparison(x, other).isEmpty, isTrue, reason: version);
+  test('les champs survivent à l’enregistrement', () {
+    final t = tree(family()).say('R', 'P', ProofRole.proves, page: 'vue 12', remark: 'Deux lignes\net une arobase @', passage: 'fils de P Test').again;
+    final p = Proofs.of(t).proofs(t.l('R', 'P')).single;
+    expect((p.title, p.page, p.remark, p.passage, p.quality), ('Registre', 'vue 12', 'Deux lignes\net une arobase @', 'fils de P Test', 3));
+    expect(t.persons['R']!.father!.id, 'P', reason: 'un logiciel qui ignore la balise lit toujours le lien');
+    final gone = t.edit((e) => dropProof(e, p));
+    expect(writeGedcom(gone.roots), writeGedcom(tree(family()).roots));
+  });
+
+  test('un chemin vaut son maillon le plus faible', () {
+    final t = tree(family(p: cited())).say('R', 'P', ProofRole.proves);
+    final all = Proofs.of(t), way = all.paths(t.persons['R']!, t.persons['A']!).single;
+    expect([for (final l in way) l.$2.id], ['P', 'A']);
+    expect(all.weakest(way), LinkState.review);
+    expect(all.paths(t.persons['A']!, t.persons['R']!).single.length, 2, reason: 'dans les deux sens');
+    final across = all.paths(t.persons['A']!, t.persons['C']!);
+    expect(across, isEmpty, reason: 'sans ancêtre commun');
+  });
+
+  /// Implexe : A est le père de P et de M.
+  String implex() => '${who('R', c: 'F1')}${who('P', c: 'F2', s: ['F1'])}${who('M', sex: 'F', c: 'F3', s: ['F1'])}${who('A', c: 'F4', s: ['F2', 'F3'])}${who('B', sex: 'F', s: ['F2'])}${who('D', sex: 'F', s: ['F3'])}${who('Y')}${who('Z', sex: 'F')}'
+      '${fam('F1', 'P', 'M', ['R'])}${fam('F2', 'A', 'B', ['P'])}${fam('F3', 'A', 'D', ['M'])}${fam('F4', 'Y', 'Z', ['A'])}$sources';
+
+  test('deux chemins sont montrés, et un ancêtre commun ne dépend d’aucun seul', () {
+    final t = tree(implex()), all = Proofs.of(t), i = Impact(t.persons['R']!);
+    expect(all.paths(t.persons['R']!, t.persons['A']!).length, 2);
+    expect(i.of([t.l('R', 'P')]), 2, reason: 'P et B ; A, Y et Z restent reliés par M');
+    expect(i.of([t.l('P', 'A')]), 0);
+    expect(i.of([t.l('P', 'A'), t.l('M', 'A')]), 3, reason: 'A, Y, Z');
+    expect(i.of([t.l('R', 'P'), t.l('R', 'M')]), 7);
+    // Frère et sœur se rejoignent par l'ancêtre commun.
+    expect(all.paths(t.persons['P']!, t.persons['M']!).map((w) => w.length), [2]);
+  });
+
+  test('un acte porte deux ou quatre liens', () {
+    final t = tree(family()), l = wanted(Proofs.of(t), t.persons['R']!);
+    final birth = l.firstWhere((w) => w.tag == 'BIRT' && w.owner.id == 'R'), marriage = l.firstWhere((w) => w.tag == 'MARR' && w.owner.id == 'F1');
+    expect((birth.links.length, birth.impact), (2, 6));
+    expect((marriage.links.length, marriage.impact), (4, 4));
+    expect(l.first, birth);
+    for (var i = 1; i < l.length; i++) {
+      expect(l[i - 1].impact, greaterThanOrEqualTo(l[i].impact));
     }
+    // Connu de la famille : plus une urgence, mais pas prouvé.
+    var k = t;
+    for (final x in ['P', 'M']) {
+      k = k.say('R', x, ProofRole.supports, source: '', known: true, q: null);
+    }
+    expect(k.st('R', 'P'), LinkState.supported);
+    expect(wanted(Proofs.of(k), k.persons['R']!).where((w) => w.tag == 'BIRT' && w.owner.id == 'R'), isEmpty);
   });
 
-  test('rapport et export d’une branche', () {
-    final t = tree(full, more: image), a = t.persons['A']!;
-    final text = ReportBuilder(a, ReportOptions()).build(ReportKind.person).blocks.whereType<Para>().map((b) => b.plain).join('\n');
-    expect(text, contains('Source : Registre de Cluny, Archives de Saône-et-Loire, 5 MI 12, acte 4 (acte original)'));
-    expect(text, contains('ligne deux Dubreuil'));
-    final part = again(partialTree(t, {a}, {}));
-    expect(part.mediaOf(cited(part)), hasLength(1));
+  test('la transcription qui nomme le parent passe devant', () {
+    const text = 'L’an 1800, baptisé Pierre, fils légitime de Jean Claude Le Roux, meunier, et de Marie Dupré';
+    Person p(String n) => tree(who('X', name: n)).persons['X']!;
+    expect(Proofs.passage(text, p('Jean-Claude /Le Roux/')), contains('Jean Claude Le Roux'));
+    expect(Proofs.passage(text, p('Marie /Dupre/')), contains('Marie Dupré'));
+    expect(Proofs.passage(text, p('Marie /Le Roux/')), isNull);
+    expect(Proofs.passage(text, p('/Dupré/')), isNull, reason: 'un nom seul ne suffit pas');
   });
 
-  test('image copiée à côté de l’arbre, puis comptée et déplacée', () async {
-    final dir = Directory.systemTemp.createTempSync('filiation preuve ');
-    addTearDown(() => dir.deleteSync(recursive: true));
-    final ged = File(p.join(dir.path, 'arbre.ged'))..writeAsStringSync(writeGedcom(tree('2 SOUR @S@\n3 OBJE\n4 FILE Z:/vieux/acte.jpg').roots));
-    final scan = File(p.join(dir.path, 'ailleurs', 'acte.jpg'))
-      ..parent.createSync()
-      ..writeAsStringSync('x');
-    final st = AppState(Prefs(File(p.join(dir.path, 'reglages.json'))));
-    await st.open(ged.path);
-    expect(st.mediaCount, (0, 1));
-    expect(st.addMediaRoot(scan.parent.path), 1);
-    st.writeMediaPaths();
-    expect(st.tree.mediaOf(cited(st.tree)).single.file, 'ailleurs/acte.jpg');
-    final links = await st.copyMedia([scan.path]);
-    st.edit('image', (e) => e.rec('A').child('BIRT')!.child('SOUR')!.add('OBJE', '@${st.newMedia(e, links.values.single)}@'));
-    final all = st.tree.mediaOf(cited(st.tree));
-    expect(all.length, 2);
-    expect(File(st.mediaPath(all.last)!).readAsStringSync(), 'x');
-    await st.flush();
+  test('suppression, réunion et copie réduite suivent les preuves', () {
+    final t = tree(family()).say('R', 'P', ProofRole.proves).say('R', 'M', ProofRole.proves, source: 'S2');
+    expect(t.edit((e) => e.delete('S1')).st('R', 'P'), LinkState.none);
+    final d = t.edit((e) => e.delete('P'));
+    expect(writeGedcom(d.roots).split(proofTag).length, 2, reason: 'il reste celle de la mère');
+    final m = tree('${family()}${who('P2', s: ['F9'])}${fam('F9', 'P2', 'M', ['R2'])}${who('R2', c: 'F9')}').say('R2', 'P2', ProofRole.proves).edit((e) => e.merge('P', 'P2'));
+    expect((m.st('R2', 'P'), m.families.containsKey('F9')), (LinkState.proven, false));
+    final twins = tree('${family()}${who('R2', c: 'F1')}').say('R2', 'P', ProofRole.proves).edit((e) => e.merge('R', 'R2'));
+    expect(twins.st('R', 'P'), LinkState.proven);
+    final masked = partialTree(t, {...t.persons.values}, {t.persons['P']!});
+    expect((masked.st('R', 'P'), masked.st('R', 'M')), (LinkState.none, LinkState.proven));
+  });
+
+  test('1 000 personnes : la liste se calcule sans attente', () {
+    final b = StringBuffer();
+    for (var n = 1; n < 1024; n++) {
+      b.write(who('I$n', sex: n.isEven ? 'M' : 'F', c: n < 512 ? 'F$n' : null, s: n > 1 ? ['F${n ~/ 2}'] : const [], more: n % 3 == 0 ? cited() : ''));
+      if (n < 512) b.write(fam('F$n', 'I${2 * n}', 'I${2 * n + 1}', ['I$n']));
+    }
+    final t = tree('$b$sources'), sw = Stopwatch()..start();
+    final l = wanted(Proofs.of(t), t.persons['I1']!);
+    expect(l.length, 511 + 510 ~/ 2);
+    expect(sw.elapsedMilliseconds, lessThan(150));
   });
 }
