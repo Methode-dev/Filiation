@@ -35,7 +35,7 @@ Comparaison du plan de stabilisation avec le dépôt, à partir de la 0.11.0, le
 | 27 | Mineur | Quand deux branches se rejoignent, un ancêtre pouvait être compté dans deux lignées. | D | Corrigé |
 | 28 | Mineur | Un rapport bien enregistré était annoncé comme un échec si aucun programme ne pouvait l'ouvrir. | D | Corrigé |
 | 29 | Mineur | Le message d'un fichier illisible et les titres des outils de l'assistant restaient en français dans l'application anglaise. Une même chose portait parfois deux noms, comme « métier » et « profession ». | D | Corrigé |
-| 30 | Majeur | Une personne qui découvre Filiation ne recevait aucune explication au premier lancement. Signalé à l'essai de la rc.1. | Essais | Corrigé : l'accueil dit par où commencer, et une fenêtre « Premiers pas » s'ouvre une fois avec le premier arbre. |
+| 30 | Majeur | Une personne qui découvre Filiation ne recevait aucune explication au premier lancement. Signalé à l'essai de la rc.1. | Essais | Corrigé : l'accueil dit par où commencer, et une fenêtre « Premiers pas » s'ouvre une fois avec le premier arbre. Elle reste accessible à l'accueil et dans le menu. |
 | 31 | Majeur | Le menu dépassait l'écran en 1080p. Signalé à l'essai de la rc.1. | Essais | Corrigé : il tient sur deux colonnes, sans défiler, même agrandi à 150 %. |
 | 32 | Mineur | Sur Mac, une version candidate aurait été refusée par le contrôle de mise à jour. | Essais | Corrigé dans la rc.1 |
 

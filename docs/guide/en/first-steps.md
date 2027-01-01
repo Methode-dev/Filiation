@@ -12,7 +12,7 @@ If your tree is already in another program, export it as GEDCOM, then click “O
 
 Otherwise, click “Start a tree”. Enter yourself, or the person whose ancestors you are looking for, then click “Create tree”. Filiation asks where to keep the file: your Documents folder will do.
 
-When your first tree opens, a “First steps” window sums up the basics. It is also in the menu, under “Help”. To look around first, “See an example” on the start screen opens an invented family.
+When your first tree opens, a “First steps” window sums up the basics. It is also on the start screen, and in the menu under “Help”. To look around first, “See an example” on the start screen opens an invented family.
 
 ## 2. Add a parent
 

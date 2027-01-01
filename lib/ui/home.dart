@@ -72,8 +72,9 @@ class Home extends StatelessWidget {
                           const SizedBox(height: 34),
                           Text(tr('Vos données restent sur cet ordinateur, dans un fichier GEDCOM que tout logiciel de généalogie sait lire.', 'Your data stays on this computer, in a GEDCOM file any genealogy program can read.'), style: small),
                           const SizedBox(height: 10),
-                          Wrap(spacing: 8, children: [
+                          Wrap(spacing: 8, runSpacing: 8, children: [
                             Btn(label: isFrench ? 'English' : 'Français', onTap: () => st.setLanguage(!isFrench)),
+                            Btn(label: tr('Premiers pas', 'First steps'), onTap: () => showFirstSteps(context, st)),
                             Btn(label: tr('Guide illustré', 'Illustrated guide'), onTap: () => launchUrl(guidePage())),
                             Btn(label: tr('Thème', 'Theme'), onTap: () => showThemes(context, st)),
                             Btn(label: tr('Mises à jour', 'Updates'), onTap: () => showUpdates(context, st)),

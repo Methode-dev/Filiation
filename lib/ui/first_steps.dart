@@ -36,7 +36,8 @@ Future<void> showFirstSteps(BuildContext context, AppState st) {
     (Icons.person_add_alt, tr('Ajoutez un parent', 'Add a parent'), tr('Sur la fiche, le bouton « Ajouter » crée un père, une mère, un conjoint ou un enfant.', 'On the card, the “Add” button creates a father, mother, partner or child.')),
     (Icons.filter_center_focus, tr('Double-cliquez pour changer de centre', 'Double-click to change the centre'), tr('L’arbre se redessine autour de cette personne.', 'The tree is redrawn around that person.')),
     (Icons.menu, tr('Ouvrez le menu pour le reste', 'Open the menu for the rest'), tr('Saisir un acte, imprimer, revenir à une sauvegarde. Il est en haut du panneau de gauche.', 'Enter a record, print, go back to a backup. It is at the top of the left panel.')),
-    st.path == null
+    // À l'accueil, aucun arbre n'est ouvert : c'est du vôtre qu'il s'agit.
+    st.isOpen && st.path == null
         ? (Icons.science_outlined, tr('Essayez sans crainte', 'Try things freely'), tr('Cette famille est inventée. $undo annule chaque modification.', 'This family is invented. $undo undoes each change.'))
         : (Icons.save_outlined, tr('Rien à enregistrer', 'Nothing to save'), tr('Chaque modification s’écrit dans votre fichier. $undo l’annule.', 'Each change is written to your file. $undo undoes it.')),
   ];
@@ -56,10 +57,10 @@ Future<void> showFirstSteps(BuildContext context, AppState st) {
                             const SizedBox(width: 16),
                             Expanded(child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [Text(title, style: strong), const SizedBox(height: 2), Text(text)])),
                           ])),
-                    Text(tr('Vous retrouverez ces conseils dans le menu, sous « Aide ».', 'You will find these tips again in the menu, under “Help”.'), style: small),
+                    Text(tr('Vous retrouverez ces conseils à l’accueil, et dans le menu sous « Aide ».', 'You will find these tips again on the start screen, and in the menu under “Help”.'), style: small),
                   ]))),
               actions: [
                 TextButton(onPressed: () => unawaited(launchUrl(guidePage(first: true))), child: Text(tr('Guide illustré', 'Illustrated guide'))),
-                FilledButton(onPressed: () => Navigator.pop(ctx), child: Text(tr('Commencer', 'Get started'))),
+                FilledButton(onPressed: () => Navigator.pop(ctx), child: Text(st.isOpen ? tr('Commencer', 'Get started') : tr('Fermer', 'Close'))),
               ]));
 }

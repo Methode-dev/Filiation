@@ -1418,6 +1418,19 @@ void main() {
     expect(find.text('Ajoutez un parent'), findsOneWidget);
     await t.tap(find.text('Commencer'));
     await screens.settle(t);
+    // À l'accueil aussi, même quand des arbres ont déjà été ouverts.
+    st.prefs.opened('${dir.path}/arbre.ged');
+    st.close();
+    await screens.settle(t);
+    await screens.shoot(t, 'accueil-habitue');
+    expect(find.textContaining('Vous découvrez Filiation'), findsNothing);
+    await t.tap(find.text('Premiers pas'));
+    await screens.settle(t);
+    await screens.shoot(t, 'premiers-pas-accueil');
+    expect(find.text('Rien à enregistrer'), findsOneWidget);
+    expect(find.textContaining('inventée'), findsNothing);
+    await t.tap(find.text('Fermer'));
+    await screens.settle(t);
     // Une personne qui se servait déjà de Filiation ne les voit pas.
     for (final seen in ['0.11.0', null]) {
       final p = Prefs(null);
