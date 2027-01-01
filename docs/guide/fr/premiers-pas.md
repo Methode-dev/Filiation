@@ -12,6 +12,8 @@ Si votre arbre est déjà dans un autre logiciel, exportez-le en GEDCOM, puis cl
 
 Sinon, cliquez sur « Commencer un arbre ». Saisissez-vous, ou la personne dont vous cherchez les ancêtres, puis cliquez sur « Créer l'arbre ». Filiation demande où ranger le fichier : le dossier Documents convient.
 
+Au premier arbre ouvert, une fenêtre « Premiers pas » résume les gestes de base. Elle se retrouve dans le menu, sous « Aide ». Pour regarder d'abord, « Voir un exemple », à l'accueil, ouvre une famille inventée.
+
 ## 2. Ajouter un parent
 
 Cliquez sur une personne. Sa fiche s'ouvre à gauche, et un fil rouge la relie à la personne centrale.

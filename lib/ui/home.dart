@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:path/path.dart' as p;
+import 'package:url_launcher/url_launcher.dart';
 
 import '../i18n.dart';
 import 'import_view.dart';
@@ -7,6 +8,7 @@ import 'scenes/scene.dart';
 import 'settings.dart';
 import 'share_view.dart';
 import 'state.dart';
+import 'first_steps.dart';
 import 'theme.dart';
 import 'update_bar.dart';
 import 'workspace.dart';
@@ -49,6 +51,11 @@ class Home extends StatelessWidget {
                             Btn(label: tr('Rejoindre un arbre partagé', 'Join a shared tree'), onTap: () => showShare(context, st)),
                             Btn(label: tr('Voir un exemple', 'See an example'), onTap: st.openExample),
                           ]),
+                          if (recents.isEmpty) ...[
+                            const SizedBox(height: 22),
+                            Text(tr('Vous découvrez Filiation ? « Voir un exemple » ouvre une famille inventée, à explorer sans risque. « Commencer un arbre » part de vous, ou de la personne dont vous cherchez les ancêtres.',
+                                'New to Filiation? “See an example” opens an invented family you can explore safely. “Start a tree” begins with you, or with the person whose ancestors you are looking for.'), style: const TextStyle(height: 1.45)),
+                          ],
                           if (recents.isNotEmpty) ...[
                             Section(tr('Ouverts récemment', 'Recently opened')),
                             for (final r in recents)
@@ -67,6 +74,7 @@ class Home extends StatelessWidget {
                           const SizedBox(height: 10),
                           Wrap(spacing: 8, children: [
                             Btn(label: isFrench ? 'English' : 'Français', onTap: () => st.setLanguage(!isFrench)),
+                            Btn(label: tr('Guide illustré', 'Illustrated guide'), onTap: () => launchUrl(guidePage())),
                             Btn(label: tr('Thème', 'Theme'), onTap: () => showThemes(context, st)),
                             Btn(label: tr('Mises à jour', 'Updates'), onTap: () => showUpdates(context, st)),
                           ]),

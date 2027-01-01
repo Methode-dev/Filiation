@@ -1,6 +1,8 @@
 /// Le menu principal, rangé par groupes titrés.
 library;
 
+import 'dart:math' as math;
+
 import 'package:flutter/material.dart';
 
 import '../i18n.dart';
@@ -24,19 +26,35 @@ class MainMenu extends StatelessWidget {
     final box = context.findRenderObject() as RenderBox, over = Overlay.of(context).context.findRenderObject() as RenderBox;
     final at = box.localToGlobal(Offset(0, box.size.height + 6), ancestor: over) & Size(box.size.width, 0);
     final all = groups();
+    // Sur deux colonnes, tout tient sur un écran 1080p agrandi à 150 %.
+    final scale = MediaQuery.textScalerOf(context).scale(14) / 14, wide = 640 * scale <= over.size.width - 40;
     final picked = await showMenu<MenuLine>(
         context: context,
         position: RelativeRect.fromRect(at, Offset.zero & over.size),
-        constraints: const BoxConstraints.tightFor(width: 340),
-        items: [
-          for (final (i, (title, lines)) in all.indexed) ...[
-            if (i > 0) const PopupMenuDivider(height: 13),
-            if (title.isNotEmpty) _Heading(title),
-            for (final l in lines) PopupMenuItem(value: l, height: 36, enabled: l.onTap != null, child: _line(l)),
-          ]
-        ]);
+        constraints: BoxConstraints.tightFor(width: wide ? 640 * scale : math.min(340 * scale, over.size.width - 16)),
+        items: [_Board(wide ? _columns(all) : _column(all))]);
     picked?.onTap?.call();
   }
+
+  Widget _item(MenuLine l) => PopupMenuItem(value: l, height: 34, enabled: l.onTap != null, child: _line(l));
+
+  Widget _column(List<(String, List<MenuLine>)> all) => Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+        for (final (i, (title, lines)) in all.indexed) ...[
+          if (i > 0) const PopupMenuDivider(height: 13),
+          if (title.isNotEmpty) _Heading(title),
+          for (final l in lines) _item(l),
+        ]
+      ]);
+
+  /// Le premier groupe sur toute la largeur, les deux suivants à gauche, le reste à droite.
+  Widget _columns(List<(String, List<MenuLine>)> all) => Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+        Row(children: [for (final (i, l) in all.first.$2.indexed) Expanded(flex: i == 0 ? 11 : 9, child: _item(l))]),
+        const PopupMenuDivider(height: 13),
+        Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
+          Expanded(flex: 11, child: FocusTraversalGroup(child: _column(all.sublist(1, 3)))),
+          Expanded(flex: 9, child: FocusTraversalGroup(child: _column(all.sublist(3)))),
+        ]),
+      ]);
 
   Widget _line(MenuLine l) {
     final on = l.onTap != null;
@@ -52,6 +70,23 @@ class MainMenu extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) => Builder(builder: (ctx) => Btn(icon: Icons.menu, tip: tr('Menu', 'Menu'), onTap: () => _open(ctx)));
+}
+
+/// Le menu entier : `showMenu` ne sait empiler que des lignes.
+class _Board extends PopupMenuEntry<MenuLine> {
+  final Widget child;
+  const _Board(this.child);
+  @override
+  double get height => 34;
+  @override
+  bool represents(MenuLine? value) => false;
+  @override
+  State<_Board> createState() => _BoardState();
+}
+
+class _BoardState extends State<_Board> {
+  @override
+  Widget build(BuildContext context) => widget.child;
 }
 
 class _Heading extends PopupMenuEntry<MenuLine> {

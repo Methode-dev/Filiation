@@ -18,6 +18,7 @@ import 'ui/state.dart';
 import 'ui/theme.dart';
 import 'ui/update_bar.dart';
 import 'update.dart';
+import 'ui/first_steps.dart';
 import 'ui/workspace.dart';
 
 Future<void> main(List<String> args) async {
@@ -44,6 +45,7 @@ Future<void> main(List<String> args) async {
   }
   final seen = state.prefs.data['version'] as String?;
   final fresh = newsSince(seen, known: !state.mustChooseLook);
+  state.greet = mustGreet(state.prefs, seen, known: !state.mustChooseLook);
   if (seen != appVersion) state.prefs.set('version', appVersion);
   runApp(FiliationApp(state, news: fresh));
   unawaited(state.updater.place?.cleanUp());

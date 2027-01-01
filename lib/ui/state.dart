@@ -106,6 +106,9 @@ const _mime = {
 class AppState extends ChangeNotifier {
   final Prefs prefs;
   final updater = Updater();
+
+  /// Les premiers gestes restent à montrer, dès qu'un arbre s'ouvre.
+  bool greet = false;
   late final assistant = Assistant(this);
   late final share = Share(this);
   late final book = ContextBook(prefs.file);

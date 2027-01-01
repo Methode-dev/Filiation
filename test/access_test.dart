@@ -1,4 +1,5 @@
 import 'package:filiation/motion.dart';
+import 'package:filiation/ui/first_steps.dart';
 import 'package:filiation/ui/assistant_view.dart';
 import 'package:filiation/ui/conditions_view.dart';
 import 'package:filiation/ui/context_view.dart';
@@ -75,6 +76,7 @@ final Map<String, void Function(BuildContext, AppState, WorkspaceState)> windows
   'vidéo': (c, st, ws) => showFilm(c, ws.trip),
   'comparaison': (c, st, _) => showPair(c, st, st.root.father!, st.root.mother!),
   'signes': (c, st, ws) => ws.legend(),
+  'premiers pas': (c, st, _) => showFirstSteps(c, st),
 };
 
 /// Ce que le lecteur d'écran trouverait sans nom.

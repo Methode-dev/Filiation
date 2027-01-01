@@ -28,6 +28,7 @@ import 'scenes/time_scene.dart';
 import 'scenes/tree_scene.dart';
 import 'scenes/trip_scene.dart';
 import 'film_dialog.dart';
+import 'first_steps.dart';
 import 'main_menu.dart';
 import 'settings.dart';
 import 'deed_view.dart';
@@ -131,6 +132,7 @@ class WorkspaceState extends State<Workspace> with TickerProviderStateMixin {
     st.refused.addListener(_refused);
     st.notice.addListener(_notice);
     if (st.notice.value != null) WidgetsBinding.instance.addPostFrameCallback((_) => _notice());
+    if (st.greet) WidgetsBinding.instance.addPostFrameCallback((_) => mounted ? showFirstSteps(context, st) : null);
   }
 
   void _notice() {
@@ -218,6 +220,7 @@ class WorkspaceState extends State<Workspace> with TickerProviderStateMixin {
               ]))
       ]);
 
+  /// L'annulation en haut, puis l'arbre et l'impression à gauche, le reste à droite.
   Widget _menu() => MainMenu(() => [
         ('', [
           MenuLine(Icons.undo, st.undoLabel == null ? tr('Annuler', 'Undo') : tr('Annuler : ${st.undoLabel}', 'Undo: ${st.undoLabel}'), st.undoLabel == null ? null : st.undo, keys: _cmd('Z')),
@@ -245,6 +248,7 @@ class WorkspaceState extends State<Workspace> with TickerProviderStateMixin {
           MenuLine(Icons.language, isFrench ? 'English' : 'Français', () => st.setLanguage(!isFrench)),
         ]),
         (tr('Aide', 'Help'), [
+          MenuLine(Icons.school_outlined, tr('Premiers pas', 'First steps'), () => showFirstSteps(context, st)),
           MenuLine(Icons.keyboard_outlined, tr('Signes et raccourcis', 'Signs and shortcuts'), legend),
           MenuLine(Icons.auto_awesome_outlined, tr('Nouveautés', 'What’s new'), () => showNews(context, news.take(3).toList())),
           MenuLine(Icons.system_update_alt, tr('Mises à jour', 'Updates'), () => showUpdates(context, st)),

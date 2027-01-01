@@ -5,6 +5,7 @@ import 'dart:math';
 // ignore: depend_on_referenced_packages
 import 'package:file_selector_platform_interface/file_selector_platform_interface.dart';
 import 'package:filiation/import/heredis.dart';
+import 'package:filiation/ui/first_steps.dart';
 import 'package:filiation/ui/export_dialog.dart';
 import 'package:filiation/ui/home.dart';
 import 'package:filiation/ui/import_view.dart';
@@ -1388,6 +1389,43 @@ void main() {
     st.setLook(defaultLook);
   });
 
+  testWidgets('premier arbre d’un débutant : les premiers gestes, une seule fois', (t) async {
+    final dir = Directory.systemTemp.createTempSync('filiation debutant ');
+    addTearDown(() => dir.deleteSync(recursive: true));
+    final file = File('${dir.path}/reglages.json');
+    expect(mustGreet(Prefs(file), null, known: false), isTrue);
+    expect(mustGreet(Prefs(file), appVersion, known: true), isTrue, reason: 'pas encore montrés');
+    final st = await screens.start(t, const Size(1280, 860), open: false);
+    await screens.shoot(t, 'accueil-debutant');
+    expect(find.textContaining('Vous découvrez Filiation'), findsOneWidget);
+    st.greet = true;
+    await t.runAsync(st.openExample);
+    await screens.settle(t);
+    await screens.shoot(t, 'premiers-pas');
+    expect(find.text('Cliquez sur une personne'), findsOneWidget);
+    expect(st.prefs.data['premiers-pas'], isTrue);
+    await t.tap(find.text('Commencer'));
+    await screens.settle(t);
+    expect(find.byType(AlertDialog), findsNothing);
+    // Ensuite, seulement à la demande.
+    await t.runAsync(st.openExample);
+    await screens.settle(t);
+    expect(find.byType(AlertDialog), findsNothing);
+    await t.tap(find.byIcon(Icons.menu));
+    await screens.settle(t);
+    await t.tap(find.text('Premiers pas'));
+    await screens.settle(t);
+    expect(find.text('Ajoutez un parent'), findsOneWidget);
+    await t.tap(find.text('Commencer'));
+    await screens.settle(t);
+    // Une personne qui se servait déjà de Filiation ne les voit pas.
+    for (final seen in ['0.11.0', null]) {
+      final p = Prefs(null);
+      expect(mustGreet(p, seen, known: true), isFalse);
+      expect(p.data['premiers-pas'], isTrue);
+    }
+  });
+
   testWidgets('premier lancement, petite fenêtre', (t) async {
     final dir = Directory.systemTemp.createTempSync('filiation-theme');
     addTearDown(() => dir.deleteSync(recursive: true));
@@ -1605,12 +1643,34 @@ void main() {
 
     await open();
     await screens.shoot(t, 'menu');
+    // Un écran 1080p agrandi à 150 % : environ 640 points de haut, sans défiler.
+    for (final l in ['Retour à l’accueil', 'Exporter un rapport ou une image', 'Mises à jour']) {
+      expect(t.getBottomLeft(find.text(l)).dy, lessThan(620), reason: l);
+    }
     for (final g in ['Arbre', 'Imprimer et partager', 'Réglages', 'Aide']) {
       expect(find.text(g), findsOneWidget);
     }
     await t.tap(find.text('Annuler'));
     await screens.settle(t);
     expect(find.text('Aide'), findsOneWidget, reason: 'une ligne grisée ne fait rien');
+    // Au clavier : Tab parcourt les deux colonnes, Entrée choisit.
+    final reached = <String>{};
+    for (var i = 0; i < 24; i++) {
+      await t.sendKeyEvent(LogicalKeyboardKey.tab);
+      await t.pump();
+      final c = FocusManager.instance.primaryFocus?.context;
+      if (c == null) continue;
+      void read(Element e) => e.widget is Text ? reached.add((e.widget as Text).data ?? '') : e.visitChildren(read);
+      (c as Element).visitChildren(read);
+      if (reached.contains('Mises à jour')) break;
+    }
+    expect(reached, containsAll(['Ouvrir un GEDCOM', 'Imprimer un arbre', 'Thème', 'Premiers pas', 'Mises à jour']));
+    await t.sendKeyEvent(LogicalKeyboardKey.enter);
+    await screens.settle(t);
+    expect(find.text('Filiation $appVersion'), findsOneWidget);
+    await t.tap(find.text('Fermer'));
+    await screens.settle(t);
+    await open();
     await t.tap(find.text('Signes et raccourcis'));
     await screens.settle(t);
     expect(find.byType(AlertDialog), findsOneWidget);
