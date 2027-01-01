@@ -6,6 +6,12 @@ import 'i18n.dart';
 import 'update.dart';
 
 const news = <(String, List<(String, String)>)>[
+  ('0.9.8', [
+    ('La fiche d’une personne est plus lisible : la famille en haut, les faits sur deux lignes. Un clic sur un fait ouvre sa source et permet de le modifier.', 'A person’s card is easier to read: family first, events on two lines. Click an event to open its source and edit it.'),
+    ('Le thème peut suivre le mode clair ou sombre de l’ordinateur, avec votre choix pour chacun.', 'The theme can follow your computer’s light or dark mode, with your choice for each.'),
+    ('« En vie après » n’oublie plus les personnes dont le décès est incertain ou sans date.', '“Alive after” no longer leaves out people whose death is uncertain or undated.'),
+    ('Les filtres acceptent les références, comme ID_LAV_005.', 'Filters accept references, such as ID_LAV_005.'),
+  ]),
   ('0.9.7', [
     ('Chaque personne a une référence, comme ID_LAV_005, à retrouver dans la recherche.', 'Each person has a reference, such as ID_LAV_005, that you can search.'),
     ('Les propositions aussi : P_N_004 pour une naissance, P_M_002 pour un mariage.', 'So do proposals: P_N_004 for a birth, P_M_002 for a marriage.'),

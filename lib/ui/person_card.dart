@@ -236,6 +236,13 @@ class PersonCard extends StatelessWidget {
                   tip: tr('L’ascendance et les numéros Sosa passeront par ces parents', 'Ancestors and Sosa numbers will go through these parents'),
                   onTap: () => st.edit(tr('Lignée suivie', 'Line followed'), (e) => followLine(e, p.id, f.id)))),
       ],
+      if (p.siblings.isNotEmpty)
+        _More(
+            key: const ValueKey('fratrie'),
+            title: count(p.siblings.length, tr('frère ou sœur', 'sibling'), tr('frères et sœurs', 'siblings')),
+            inset: 0,
+            open: short && p.siblings.length <= 3,
+            children: [for (final q in p.siblings) PersonRow(st, q)]),
       for (final (i, f) in p.families.indexed) ...[
         if (f.other(p) != null) ...[
           caption([p.families.length > 1 ? tr('Union ${i + 1}', 'Union ${i + 1}') : tr('Union', 'Union'), f.marriage?.date?.short].nonNulls.where((x) => x.isNotEmpty).join(', ')),
@@ -248,12 +255,6 @@ class PersonCard extends StatelessWidget {
               open: p.families.fold(0, (n, x) => n + x.children.length) <= 4,
               children: [for (final c in [...f.children]..sort(byBirth)) PersonRow(st, c, tie: f.bond(c, p).child(c))]),
       ],
-      if (p.siblings.isNotEmpty)
-        _More(
-            key: const ValueKey('fratrie'),
-            title: count(p.siblings.length, tr('frère ou sœur', 'sibling'), tr('frères et sœurs', 'siblings')),
-            open: short && p.siblings.length <= 3,
-            children: [for (final q in p.siblings) PersonRow(st, q)]),
     ];
   }
 
@@ -588,8 +589,9 @@ class _Chevron extends StatelessWidget {
 class _More extends StatefulWidget {
   final String title;
   final bool open;
+  final double inset;
   final List<Widget> children;
-  const _More({super.key, required this.title, required this.open, required this.children});
+  const _More({super.key, required this.title, required this.open, this.inset = 20, required this.children});
   @override
   State<_More> createState() => _MoreState();
 }
@@ -598,7 +600,7 @@ class _MoreState extends State<_More> {
   late bool open = widget.open;
   @override
   Widget build(BuildContext context) => Padding(
-      padding: const EdgeInsets.only(left: 20),
+      padding: EdgeInsets.only(left: widget.inset),
       child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
         Semantics(
             button: true,
