@@ -72,6 +72,10 @@ They are the name, background, panel, text and accent. A colour without enough c
 > 3. Poser le tag `vX.Y.Z` sur ce commit et l'envoyer. GitHub Actions crée la release avec les fichiers Windows et Linux déjà compilés sur `main`.
 > 4. Sur un Mac, lancer `tool/release_macos.sh vX.Y.Z`. Le script compile le tag et dépose l'archive avec [`gh`](https://cli.github.com), ou montre le fichier à ajouter si `gh` n'est pas connecté.
 
+A candidate is numbered `1.0.0-rc.1`. Its tag creates a pre-release, which Filiation never offers by itself. Testers install it by hand, with [these instructions](TESTEURS.md).
+
+> Une candidate porte un numéro comme `1.0.0-rc.1`. Son tag crée une version provisoire, que Filiation ne propose jamais de lui-même. Les testeurs l'installent à la main, avec [ces consignes](TESTEURS.md).
+
 ## Video · Vidéo
 
 `lib/video/film.dart` draws each frame and `lib/video/encoder.dart` hands them to the system: AVAssetWriter on macOS (`macos/Runner/VideoEncoder.swift`), Media Foundation on Windows (`windows/runner/video_encoder.cpp`), the installed `ffmpeg` program on Linux. No library is added. `tool/essai_video.cpp` checks the Windows encoder during the GitHub build.

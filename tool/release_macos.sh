@@ -21,7 +21,11 @@ mkdir -p "$out"
   flutter build macos --release
 )
 app="$tmp/src/build/macos/Build/Products/Release/Filiation.app"
-version=$(/usr/libexec/PlistBuddy -c 'Print CFBundleShortVersionString' "$app/Contents/Info.plist")
+# Info.plist n'accepte que des chiffres : « 1.0.0-rc.1 » y devient « 1.0.0.1 ».
+short=$(/usr/libexec/PlistBuddy -c 'Print CFBundleShortVersionString' "$app/Contents/Info.plist")
+version=$(sed -nE 's/^version: ([^+ ]+).*/\1/p' "$tmp/src/pubspec.yaml")
+grep -aqF "$version" "$app/Contents/Frameworks/App.framework/Versions/A/App" || { echo "Le programme compilé ne porte pas la version $version."; exit 1; }
+[ "$short" = "$(echo "$version" | tr -cd '0-9.' | tr -s .)" ] || { echo "Info.plist porte $short, l'application $version."; exit 1; }
 [ "v$version" = "$tag" ] || { echo "L'application porte la version $version, pas $tag."; exit 1; }
 archs=$(lipo -archs "$app/Contents/MacOS/Filiation")
 [[ $archs == *x86_64* && $archs == *arm64* ]] || { echo "Architectures incomplètes : $archs"; exit 1; }

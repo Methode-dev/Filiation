@@ -72,8 +72,7 @@ class Installation {
     if (r.exitCode != 0) throw InstallException(tr('l’archive ne s’ouvre pas', 'the archive does not open'));
     final it = Installation(fresh, system);
     if (!File(it.executable).existsSync()) throw InstallException(tr('le programme manque dans l’archive', 'the program is missing from the archive'));
-    // macOS n'accepte que des chiffres : « 1.0.0-rc.1 » y devient « 1.0.0 ».
-    if (await it._version() != (_mac ? version.split('-').first : version)) throw InstallException(tr('l’archive ne contient pas la version attendue', 'the archive does not hold the expected version'));
+    if (await it._version() != (_mac ? plistVersion(version) : version)) throw InstallException(tr('l’archive ne contient pas la version attendue', 'the archive does not hold the expected version'));
     if (_mac && (await Process.run('/usr/bin/codesign', ['--verify', '--deep', '--strict', fresh])).exitCode != 0) throw InstallException(tr('la signature de l’archive est invalide', 'the archive signature is invalid'));
     try {
       archive.deleteSync();
@@ -81,6 +80,10 @@ class Installation {
       // Un antivirus peut encore la lire ; elle partira avec le dossier de travail.
     }
   }
+
+  /// Le numéro que Flutter écrit dans Info.plist, qui n'accepte que des chiffres :
+  /// « 1.0.0-rc.1 » y devient « 1.0.0.1 ».
+  static String plistVersion(String version) => version.replaceAll(RegExp(r'[^\d.]'), '').split('.').where((s) => s.isNotEmpty).join('.');
 
   /// Flutter n'écrit pas version.json sous Windows : la compilation l'ajoute
   /// à l'archive (voir compilation.yml).

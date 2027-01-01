@@ -152,5 +152,7 @@ jobs:
           if gh release view "$GITHUB_REF_NAME" >/dev/null 2>&1; then
             gh release upload "$GITHUB_REF_NAME" $files --clobber
           else
-            gh release create "$GITHUB_REF_NAME" $files --verify-tag --title "Filiation ${GITHUB_REF_NAME#v}" --notes-file "notes/$GITHUB_REF_NAME.md"
+            # Une candidate ne doit arriver que chez ceux qui la choisissent.
+            case "$GITHUB_REF_NAME" in *-rc.*) test='--prerelease --latest=false' ;; *) test= ;; esac
+            gh release create "$GITHUB_REF_NAME" $files $test --verify-tag --title "Filiation ${GITHUB_REF_NAME#v}" --notes-file "notes/$GITHUB_REF_NAME.md"
           fi

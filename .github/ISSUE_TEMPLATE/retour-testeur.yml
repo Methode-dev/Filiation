@@ -1,0 +1,44 @@
+name: Retour de testeur · Tester feedback
+description: Pour raconter un essai de la version candidate · To tell us about trying the candidate
+title: "[Essai] "
+body:
+  - type: markdown
+    attributes:
+      value: |
+        **Cette page est publique.** N'y joignez ni votre arbre, ni une capture où figure une personne en vie.
+        **This page is public.** Do not attach your tree, or a screenshot showing a living person.
+  - type: input
+    id: version
+    attributes:
+      label: Version de Filiation · Filiation version
+      description: Dans le menu, sous « Mises à jour » · In the menu, under “Updates”
+      placeholder: 1.0.0-rc.1
+    validations: { required: true }
+  - type: dropdown
+    id: systeme
+    attributes:
+      label: Système · System
+      options: [Windows, macOS, Linux]
+    validations: { required: true }
+  - type: input
+    id: origine
+    attributes:
+      label: Logiciel d'où vient l'arbre, et nombre de personnes · Program the tree comes from, and number of people
+      placeholder: Heredis, 3 000
+  - type: textarea
+    id: donnees
+    attributes:
+      label: Avez-vous retrouvé toutes vos données ? · Did you find all your data again?
+  - type: textarea
+    id: echec
+    attributes:
+      label: Qu'avez-vous cru faire sans que ça marche ? · What did you think you were doing that did not work?
+      description: Ce que vous avez fait, ce que vous attendiez, ce qui s'est passé · What you did, what you expected, what happened
+  - type: textarea
+    id: faux
+    attributes:
+      label: Un résultat vous a-t-il semblé faux ? · Did any result seem wrong?
+  - type: textarea
+    id: confiance
+    attributes:
+      label: Confieriez-vous votre arbre à Filiation ? · Would you trust Filiation with your tree?

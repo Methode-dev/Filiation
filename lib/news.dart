@@ -6,6 +6,14 @@ import 'i18n.dart';
 import 'update.dart';
 
 const news = <(String, List<(String, String)>)>[
+  ('1.0.0-rc.1', [
+    ('Version d’essai : travaillez sur une copie de votre arbre et gardez l’original.', 'Trial version: work on a copy of your tree and keep the original.'),
+    ('Rien de nouveau à apprendre : cette version corrige et consolide ce qui existe.', 'Nothing new to learn: this version corrects and strengthens what is there.'),
+    ('Dans le doute, une personne sans date est tenue pour en vie et masquée dans les exports qui le demandent.', 'When in doubt, a person without dates counts as living and is hidden in exports that ask for it.'),
+    ('Les anciens fichiers, comme ceux codés en ANSEL, gardent tous leurs accents.', 'Older files, such as those encoded in ANSEL, keep all their accents.'),
+    ('Filiation s’utilise avec un texte agrandi et au clavier.', 'Filiation works with enlarged text and from the keyboard.'),
+    ('Un guide illustré explique chaque fonction. Il est en ligne, sur la page du projet.', 'An illustrated guide explains each function. It is online, on the project page.'),
+  ]),
   ('0.11.0', [
     ('La fiche dit si un acte prouve chaque lien de parenté. C’est vous qui en décidez.', 'A card tells whether a record proves each parent link. You are the one who decides.'),
     ('« À consolider », dans le Journal, classe les actes à trouver selon le nombre d’ancêtres qui en dépendent.', '“To strengthen”, in the Journal, ranks the records to find by how many ancestors depend on them.'),

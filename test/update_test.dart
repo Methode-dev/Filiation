@@ -2,6 +2,7 @@ import 'dart:convert';
 
 import 'dart:io';
 
+import 'package:filiation/install.dart';
 import 'package:filiation/update.dart';
 import 'package:flutter_test/flutter_test.dart';
 
@@ -33,6 +34,20 @@ void main() {
       expect(RegExp(rule).firstMatch('version: $v+23')![1], v);
     }
   });
+  test('Mac : le numéro attendu est celui que Flutter écrit', () {
+    for (final (v, plist) in [('1.0.0', '1.0.0'), ('1.0.0-rc.1', '1.0.0.1'), ('0.11.0', '0.11.0')]) {
+      expect(Installation.plistVersion(v), plist);
+    }
+  });
+  test('une version candidate est publiée comme provisoire', () {
+    final yml = File('.github/workflows/compilation.yml').readAsStringSync();
+    final rule = RegExp(r'case "\$GITHUB_REF_NAME" in .*esac').firstMatch(yml)![0]!;
+    for (final (tag, flags) in [('v1.0.0-rc.1', '--prerelease --latest=false'), ('v1.0.0', ''), ('v1.0.1', '')]) {
+      final r = Process.runSync('bash', ['-c', '$rule; echo "\$test"'], environment: {'GITHUB_REF_NAME': tag});
+      expect('${r.stdout}'.trim(), flags, reason: tag);
+    }
+    expect(yml, contains(r'$files $test --verify-tag'));
+  }, skip: Platform.isWindows);
   test('lecture d’une release', () {
     final r = Release.parse(release(), 'macos')!;
     expect((r.version, r.name, r.sha256), ('0.2.0', 'Filiation-macos.zip', 'abc'));

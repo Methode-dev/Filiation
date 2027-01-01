@@ -95,7 +95,7 @@ void main() {
   // La compilation Windows s'en sert, puis ferme et relance le programme.
   final real = Platform.environment['MAJ_ARCHIVE'], app = Platform.environment['MAJ_APP'];
   test('prépare une vraie archive', () async {
-    final it = Installation(app!, Platform.isWindows ? 'windows' : 'linux')..prepare();
+    final it = Installation(app!, Platform.operatingSystem)..prepare();
     await it.unpack(File(real!).copySync(p.join(it.work.path, p.basename(real))), appVersion);
     expect(File(Installation(it.fresh, it.system).executable).existsSync(), isTrue);
   }, skip: real == null || app == null);

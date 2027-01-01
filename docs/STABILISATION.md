@@ -45,7 +45,7 @@ Chaque correction a un test. Les défauts 2, 3, 4, 6, 8, 19 à 23 et 27 ont d'ab
 | A1 Format | Numéro dans l'en-tête, [liste des balises](FORMAT.md), lecture seule d'un format plus récent, balises inconnues conservées. | Rien. |
 | A2 Aller-retour | Vingt-deux sortes de modification enregistrées, relues, annulées et rétablies. Vieux codages, calendriers, dates illisibles, longues notes, liens cassés, boucles de parenté, médias absents. | Relecture des exports par Gramps, Heredis et Geneanet, avec la liste de ce qu'ils ne reprennent pas. |
 | A3 Pannes | Arrêt brutal pendant l'enregistrement, disque plein sur un vrai volume, fichier ou dossier protégé, chaque copie de secours restaurée. | Fichier verrouillé par un autre programme sous Windows, à essayer sur un vrai PC. |
-| A4 Partage | Versions mélangées, doublons de OneDrive, dossier incomplet, journal coupé, horloges fausses. | Essai avec deux vrais ordinateurs et OneDrive. |
+| A4 Partage | Versions mélangées, doublons de OneDrive, dossier incomplet, journal coupé, horloges fausses. | OneDrive essayé par le responsable du projet. Les autres services restent à essayer. |
 | A5 Mise à jour | Arbres partagés écrits par les vraies 0.10.0 et 0.11.0, ouverts par la nouvelle version : mêmes personnes, liens, sources et médias, copie avant la première écriture. | Passage de l'application installée, sur les trois systèmes. |
 
 ### Numéros de version sous Windows
@@ -100,9 +100,18 @@ Le guide a ses propres pages et ses propres images dans chaque langue, pour que 
 
 Ce qui manque : une personne qui découvre Filiation doit suivre « Premiers pas » sans aide, et chaque hésitation être corrigée. La page « Venir d'un autre logiciel » décrit ce que le programme lit ; elle n'a pas été confrontée à de vrais exports de Gramps ou de Geneanet, ni à un vrai arbre Heredis.
 
+## Version candidate
+
+Les consignes aux testeurs sont dans [TESTEURS](TESTEURS.md), avec un formulaire de retour sur GitHub. La compilation marque une candidate comme provisoire : Filiation ne la propose à personne, et les liens de téléchargement du README restent sur la dernière version normale.
+
+| Version | Publiée | Retours | Bloquants trouvés |
+| --- | --- | --- | --- |
+| 1.0.0-rc.1 | pas encore | | |
+
 ## Ce qui dépend de personnes ou de matériel
 
-- Trois à cinq testeurs avec leur propre arbre, et une personne qui découvre Filiation pour « Premiers pas ».
+- Trois personnes utilisent déjà Filiation. Les 14 jours d'essai se comptent à partir de la dernière version candidate, une fois installée chez elles.
+- L'import d'un vrai arbre Heredis et l'essai de « Premiers pas » par une personne qui découvre Filiation : le responsable du projet s'en charge.
 - Un ordinateur sans outils de développement pour chaque système.
 - Gramps, Heredis et un compte Geneanet pour relire les exports.
 - Un certificat Apple et un certificat Windows pour supprimer les alertes de sécurité, tous deux payants.
