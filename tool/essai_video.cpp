@@ -1,7 +1,5 @@
 // Writes a short film with Filiation's encoder, then reads it back:
 // the top must be red, the bottom blue, and no frame may be missing.
-#include <propvarutil.h>
-
 #include <cstdio>
 #include <vector>
 
