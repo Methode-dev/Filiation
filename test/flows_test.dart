@@ -491,6 +491,7 @@ void main() {
 
     st.select(now());
     await screens.settle(t);
+    await tap(find.descendant(of: find.byType(PersonCard), matching: find.text('Décès')));
     await t.ensureVisible(find.textContaining('Le dix mars'));
     await screens.settle(t);
     await screens.shoot(t, 'preuve-fiche');
@@ -757,7 +758,8 @@ void main() {
     final p = st.tree.persons.values.firstWhere((p) => p.research.isEmpty && p.families.isEmpty && p.isDead && p.birth != null);
     st.select(p);
     await screens.settle(t);
-    await tap(find.byTooltip('Noter une recherche').last);
+    await tap(find.descendant(of: find.byType(PersonCard), matching: find.widgetWithText(Btn, 'Ajouter')));
+    await tap(find.text('Recherche à noter'));
     await t.enterText(find.widgetWithText(TextField, 'Que cherchez-vous ?'), 'Acte de baptême');
     await t.enterText(find.widgetWithText(TextField, 'Registre, livre ou site'), 'Baptêmes de Cluny');
     await tap(find.widgetWithText(Btn, 'Trouvé').last);
@@ -798,6 +800,68 @@ void main() {
       expect(find.text(q), i == 3 ? findsOneWidget : findsNothing, reason: q);
     }
     await screens.shoot(t, 'journal-reference');
+    await t.pumpWidget(const SizedBox());
+  });
+
+  testWidgets('fiche riche : famille en haut, faits repliés, recensements groupés', (t) async {
+    final dir = Directory.systemTemp.createTempSync('filiation-fiche');
+    addTearDown(() => dir.deleteSync(recursive: true));
+    List<String> ev(String tag, String d, String pl) => ['1 $tag', '2 DATE $d', '2 PLAC $pl, 71', '2 SOUR Registre de $pl', '3 PAGE vue 112', '3 DATA', '4 TEXT Par devant nous, le $d.'];
+    final file = File('${dir.path}/a.ged')
+      ..writeAsStringSync([
+        '0 HEAD', '1 CHAR UTF-8', //
+        '0 @A@ INDI', '1 NAME Jean Baptiste Marie /Lavergne/', '1 SEX M', '1 FAMC @F0@', '1 FAMS @F1@', '1 FAMS @F2@', ...ev('BIRT', '12 MAR 1844', 'Cluny'), '2 ASSO @P@', '3 RELA witness',
+        for (final y in [1851, 1856, 1861, 1866, 1872, 1876, 1881, 1886, 1891]) ...ev('CENS', '$y', y < 1870 ? 'Cluny' : 'Tournus'),
+        '1 OCCU Tonnelier', '2 DATE 1866', '1 OCCU Négociant en vins', '2 DATE 1881', ...ev('DEAT', '4 NOV 1899', 'Tournus'), '1 NOTE ${'Un carnet de comptes est resté dans la famille. ' * 8}', '1 _TODO Contrat de mariage', '2 STAT OPEN',
+        '0 @P@ INDI', '1 NAME Pierre /Lavergne/', '1 SEX M', '1 FAMS @F0@', '0 @M@ INDI', '1 NAME Anne /Sabatier/', '1 SEX F', '1 FAMS @F0@',
+        '0 @W1@ INDI', '1 NAME Louise /Mercadier/', '1 SEX F', '1 FAMS @F1@', '0 @W2@ INDI', '1 NAME Rose /Thibault/', '1 SEX F', '1 FAMS @F2@',
+        for (var i = 1; i <= 7; i++) ...['0 @K$i@ INDI', '1 NAME Enfant$i /Lavergne/', '1 BIRT', '2 DATE ${1867 + i * 2}', '1 FAMC @F${i < 4 ? 1 : 2}@'],
+        '0 @F0@ FAM', '1 HUSB @P@', '1 WIFE @M@', '1 CHIL @A@', '0 @F1@ FAM', '1 HUSB @A@', '1 WIFE @W1@', ...ev('MARR', '8 MAY 1868', 'Cluny'), for (var i = 1; i < 4; i++) '1 CHIL @K$i@',
+        '0 @F2@ FAM', '1 HUSB @A@', '1 WIFE @W2@', ...ev('MARR', '3 FEB 1875', 'Tournus'), for (var i = 4; i < 8; i++) '1 CHIL @K$i@', '0 TRLR'
+      ].join('\n'));
+    final st = await screens.start(t, const Size(1280, 1500), open: false);
+    await t.runAsync(() => st.open(file.path));
+    st.select(st.tree.persons['A']);
+    await screens.settle(t);
+    await screens.shoot(t, 'fiche-riche');
+    Future<void> tap(Finder f) async {
+      await t.ensureVisible(f);
+      await screens.settle(t);
+      await t.tap(f);
+      await screens.settle(t);
+    }
+
+    Finder card(String s) => find.descendant(of: find.byType(PersonCard), matching: find.text(s));
+    double y(Finder f) => t.getTopLeft(f.first).dy;
+    expect(y(card('Pierre Lavergne')), lessThan(y(card('Vie'))), reason: 'les parents avant la vie');
+    expect(y(card('Décès')), lessThan(1500), reason: 'toute la vie tient à l’écran');
+    expect(find.textContaining('Par devant nous'), findsNothing);
+    expect(card('1851 à 1891, Cluny puis Tournus'), findsOneWidget);
+    expect(card('Recensement'), findsNothing);
+    // Un fait s'ouvre, montre sa preuve, puis mène à sa modification.
+    await tap(card('Naissance'));
+    expect(find.textContaining('Par devant nous'), findsOneWidget);
+    expect(find.descendant(of: find.byType(PersonCard), matching: find.textContaining('Cluny, 71')), findsOneWidget);
+    await screens.shoot(t, 'fiche-riche-ouverte');
+    await tap(card('Modifier ce fait'));
+    expect(find.byType(AlertDialog), findsOneWidget);
+    await tap(find.text('Annuler'));
+    await tap(card('Naissance'));
+    await tap(card('9 recensements'));
+    expect(card('1856'), findsOneWidget);
+    await tap(card('1856'));
+    expect(find.textContaining('Par devant nous'), findsOneWidget);
+    await screens.shoot(t, 'fiche-riche-groupe');
+    // Une rubrique ouverte le reste sur les autres fiches.
+    await tap(card('Chercher en ligne'));
+    expect(find.text('Geneanet'), findsOneWidget);
+    await screens.shoot(t, 'fiche-riche-bas');
+    st.select(st.tree.persons['P']);
+    await screens.settle(t);
+    expect(find.text('Geneanet'), findsOneWidget);
+    await tap(card('Chercher en ligne'));
+    expect(find.text('Geneanet'), findsNothing);
+    await screens.shoot(t, 'fiche-courte');
     await t.pumpWidget(const SizedBox());
   });
 
@@ -1024,6 +1088,13 @@ void main() {
     final dead = all.firstWhere((p) => !p.maybeLiving && p.isDead), alive = all.firstWhere((p) => p.maybeLiving);
     st.select(dead);
     await screens.settle(t);
+    expect(find.text('Chercher en ligne'), findsOneWidget);
+    if (find.text('Geneanet').evaluate().isEmpty) {
+      await t.ensureVisible(find.text('Chercher en ligne'));
+      await screens.settle(t);
+      await t.tap(find.text('Chercher en ligne'));
+      await screens.settle(t);
+    }
     await screens.shoot(t, 'fiche-liens');
     expect(find.text('Geneanet'), findsOneWidget);
     st.select(alive);

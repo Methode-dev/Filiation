@@ -62,9 +62,9 @@ If you already use Geneanet, Généatique, Gramps or another genealogy program, 
 
 > Si vous utilisez déjà Geneanet, Généatique, Gramps ou un autre logiciel de généalogie, exportez-y votre arbre au format GEDCOM. C'est le format qu'ils ont en commun, et le nom du fichier finit par `.ged`. Dans Filiation, choisissez « Ouvrir un fichier GEDCOM ».
 
-If you are starting from nothing, choose “Start a tree” and enter the first person. You then add parents, partners and children from each person's card, with “Add a relative”.
+If you are starting from nothing, choose “Start a tree” and enter the first person. You then add parents, partners and children from each person's card, with “Add”. Click an event in their life to see its record and sources.
 
-> Si vous partez de zéro, choisissez « Commencer un arbre » et saisissez la première personne. Vous ajoutez ensuite parents, conjoints et enfants depuis chaque fiche, avec « Ajouter un proche ».
+> Si vous partez de zéro, choisissez « Commencer un arbre » et saisissez la première personne. Vous ajoutez ensuite parents, conjoints et enfants depuis chaque fiche, avec « Ajouter ». Cliquez sur un fait de leur vie pour voir l'acte et ses sources.
 
 ## Explore · Explorer
 
