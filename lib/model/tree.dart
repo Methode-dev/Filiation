@@ -149,6 +149,9 @@ abstract class Rec {
       .nonEmpty;
 }
 
+/// Dit si une image jointe montre la personne (Y) ou non (N).
+const portraitTag = '_PORTRAIT';
+
 class Media {
   /// Position du lien dans la fiche de la personne.
   final int index;
@@ -156,7 +159,13 @@ class Media {
   final String? recordId;
   final String file;
   final String? title;
-  Media(this.ownerId, this.index, this.recordId, this.file, this.title);
+
+  /// Choix de l'utilisateur : portrait ou non. Nul tant qu'il n'a rien dit.
+  final bool? portrait;
+  Media(this.ownerId, this.index, this.recordId, this.file, this.title, [this.portrait]);
+
+  /// Un acte joint à la fiche se reconnaît souvent à son nom.
+  bool get looksLikeRecord => RegExp(r'(^| )(acte|actes|registre|recensement|livret|matricule|certificat|census|certificate|register|parish record)( |$)').hasMatch(fold('${title ?? ''} ${file.split(RegExp(r'[/\\]')).last}').replaceAll(RegExp(r'[^a-z0-9]+'), ' '));
   bool get isImage => RegExp(r'\.(jpe?g|png|gif|webp|bmp)$', caseSensitive: false).hasMatch(file);
   String get label => title ?? file.split(RegExp(r'[/\\]')).last;
 }
@@ -464,8 +473,35 @@ class FamilyTree {
     final file = rec?.child('FILE');
     if (rec == null || file == null || file.value.trim().isEmpty) return null;
     return Media(owner, index, n.pointer, file.value.trim(),
-        n.text('TITL') ?? file.text('TITL') ?? rec.text('TITL'));
+        n.text('TITL') ?? file.text('TITL') ?? rec.text('TITL'), switch (n.text(portraitTag)) { 'Y' => true, 'N' => false, _ => null });
   }
+
+  /// Fichiers cités comme preuve quelque part : des actes, pas des portraits.
+  late final Set<String> scans = () {
+    final out = <String>{};
+    void see(GedNode n, bool source) {
+      if (source && n.tag == 'OBJE') {
+        final m = _media(n, '', -1);
+        if (m != null) out.add(m.file);
+      }
+      for (final c in n.children) {
+        see(c, source || c.tag == 'SOUR');
+      }
+    }
+
+    for (final r in roots) {
+      see(r, r.tag == 'SOUR');
+    }
+    return out;
+  }();
+
+  /// Images où l'on peut voir la personne, la meilleure d'abord.
+  List<Media> portraits(Rec who) => [
+        for (final m in who.media)
+          if (m.portrait == true && m.isImage) m,
+        for (final m in who.media)
+          if (m.portrait == null && m.isImage && !m.looksLikeRecord && !scans.contains(m.file)) m,
+      ];
 
   late final Map<String, int> placeCounts = () {
     final m = <String, int>{};

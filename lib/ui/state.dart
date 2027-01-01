@@ -994,13 +994,11 @@ class AppState extends ChangeNotifier {
     _found.clear();
   }
 
-  /// Portrait d'une personne : sa première image lisible.
+  /// Portrait d'une personne : sa première image lisible, actes exclus.
   String? portrait(Person who) {
-    for (final m in who.media) {
-      if (m.isImage) {
-        final f = mediaPath(m);
-        if (f != null) return f;
-      }
+    for (final m in tree.portraits(who)) {
+      final f = mediaPath(m);
+      if (f != null) return f;
     }
     return null;
   }

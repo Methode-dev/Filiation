@@ -32,12 +32,12 @@ class TripYear extends StatelessWidget {
             return Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
               Text('${trip.year}', key: const Key('annee'), style: TextStyle(fontSize: 76, height: 1, fontWeight: FontWeight.w800, letterSpacing: -2, shadows: halo, fontFeatures: const [FontFeature.tabularFigures()])),
               const SizedBox(height: 4),
-              Text(
+              ConstrainedBox(constraints: const BoxConstraints(maxWidth: 460), child: Text(
                   n == 0
                       ? tr('Personne n’est localisé cette année-là', 'Nobody is located that year')
                       : tr('${count(n, 'personne', 'personnes')} : ${count(sure, 'prouvée', 'prouvées')}, ${count(maybe, 'probable', 'probables')}, $lost au lieu inconnu',
                           '${count(n, 'person', 'people')}: $sure proven, $maybe probable, $lost at an unknown place'),
-                  style: TextStyle(fontWeight: FontWeight.w600, shadows: halo)),
+                  style: TextStyle(fontWeight: FontWeight.w600, shadows: halo))),
             ]);
           }));
 }

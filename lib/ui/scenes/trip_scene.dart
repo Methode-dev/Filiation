@@ -36,7 +36,7 @@ class TripScene extends Scene {
   @override
   double get maxSy => 900;
   @override
-  EdgeInsets get margin => const EdgeInsets.fromLTRB(50, 90, 90, 40);
+  EdgeInsets get margin => const EdgeInsets.fromLTRB(50, 150, 90, 40);
 
   /// Agrandit points et textes, pour une vidéo.
   double scale = 1;
@@ -96,26 +96,41 @@ class TripScene extends Scene {
     for (final x in trip.now) {
       (by[x.$2.spot] ??= []).add(x);
     }
+    // Les visages demandent de la place : de près, et pour peu de monde.
     final small = (sx > 300 ? 5.0 : 4.0) * scale, big = 15.0 * scale;
-    double reach(int n, double r) => r * 1.95 * sqrt(n) + r;
+    final faces = <Person, ui.Image>{};
+    if (sx >= 110) {
+      for (final l in by.values) {
+        final seen = {for (final (p, _) in l) if (trip.face(p) case final f?) p: f};
+        if (seen.length <= 30) faces.addAll(seen);
+      }
+    }
+    // Chaque point prend sa part de surface autour du centre, les visages d'abord.
+    double area(Person p) => pow(1.95 * (faces.containsKey(p) ? big : small), 2).toDouble();
+    double reach(List<(Person, Presence)> l) => sqrt(l.fold(0.0, (n, x) => n + area(x.$1))) + small;
     final groups = <_Group>[];
     for (final e in by.entries.toList()..sort((a, b) => b.value.length != a.value.length ? b.value.length - a.value.length : a.key.name.compareTo(b.key.name))) {
-      final o = world(e.key) * sx;
-      final near = groups.where((g) => (g.at - o).distance < reach(g.who.length, small) + reach(e.value.length, small)).firstOrNull;
-      near == null ? groups.add(_Group(o, e.key, [...e.value])) : near.add(e.value);
+      final o = world(e.key) * sx, r = reach(e.value);
+      final near = groups.where((g) => (g.at - o).distance < g.reach + r).firstOrNull;
+      (near ?? (groups..add(_Group(o, e.key))).last)
+        ..add(e.value)
+        ..reach = reach((near ?? groups.last).who);
     }
     final out = <Dot>[], names = <(Offset, String, int)>[];
     for (final g in groups) {
-      g.who.sort((a, b) => b.$2.sure.index != a.$2.sure.index ? b.$2.sure.index - a.$2.sure.index : a.$1.id.compareTo(b.$1.id));
-      // Les visages demandent de la place : de près, et pour peu de monde.
-      final faces = sx >= 110 && g.who.length <= 30 ? {for (final (p, _) in g.who) p: trip.face(p)} : const <Person, ui.Image?>{};
-      final r = faces.values.any((f) => f != null) ? big : small;
+      int rank((Person, Presence) x) => (faces.containsKey(x.$1) ? 10 : 0) + x.$2.sure.index;
+      g.who.sort((a, b) => rank(a) != rank(b) ? rank(b) - rank(a) : a.$1.id.compareTo(b.$1.id));
+      var sum = 0.0, d = 0.0, r = small;
       for (final (j, (p, w)) in g.who.indexed) {
-        final d = r * 1.95 * sqrt(j), a = j * 2.39996, f = faces[p];
-        out.add(Dot(p, w, g.at + Offset(cos(a), sin(a)) * d, f == null ? small : big, f));
+        final f = faces[p], a = j * 2.39996;
+        r = f == null ? small : big;
+        if (j > 0) sum += area(p);
+        d = sqrt(sum) + (f == null && faces.containsKey(g.who.first.$1) ? big - small : 0);
+        out.add(Dot(p, w, g.at + Offset(cos(a), sin(a)) * d, r, f));
       }
-      final more = g.others == 0 ? '' : tr(g.others == 1 ? ' et 1 autre lieu' : ' et ${g.others} autres lieux', g.others == 1 ? ' and 1 other place' : ' and ${g.others} other places');
-      names.add((g.at + Offset(0, r * 1.95 * sqrt(g.who.length - 1.0) + r + 11 * scale), '${g.spot.name}$more', g.who.length));
+      final n = g.places - 1;
+      final more = n < 1 ? '' : tr(n == 1 ? ' et 1 autre lieu' : ' et $n autres lieux', n == 1 ? ' and 1 other place' : ' and $n other places');
+      names.add((g.at + Offset(0, d + r + 11 * scale), '${g.spot.name}$more', g.who.length));
     }
     dots = out;
     _names = names;
@@ -267,11 +282,12 @@ class TripScene extends Scene {
 class _Group {
   final Offset at;
   final Spot spot;
-  final List<(Person, Presence)> who;
-  int others = 0;
-  _Group(this.at, this.spot, this.who);
+  final who = <(Person, Presence)>[];
+  int places = 0;
+  double reach = 0;
+  _Group(this.at, this.spot);
   void add(List<(Person, Presence)> l) {
     who.addAll(l);
-    others++;
+    places++;
   }
 }

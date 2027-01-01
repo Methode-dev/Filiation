@@ -871,8 +871,18 @@ Future<void> showMedia(BuildContext context, AppState st, Media m, {String? text
                       st.edit(tr('Portrait choisi', 'Portrait chosen'), (e) {
                         final kids = e.rec(m.ownerId).children;
                         final first = kids.indexWhere((n) => n.tag == 'OBJE');
-                        kids.insert(first, kids.removeAt(m.index));
+                        for (final k in kids.where((n) => n.tag == 'OBJE' && n.text(portraitTag) == 'Y')) {
+                          k.setText(portraitTag, '');
+                        }
+                        kids.insert(first, kids.removeAt(m.index)..setText(portraitTag, 'Y'));
                       });
+                      Navigator.pop(ctx);
+                    }),
+              if (f != null && m.isImage && st.tree.persons[m.ownerId] != null && st.portrait(st.tree.persons[m.ownerId]!) == f)
+                Btn(
+                    label: tr('Ce n’est pas un portrait', 'This is not a portrait'),
+                    onTap: () {
+                      st.edit(tr('Image écartée des portraits', 'Image no longer a portrait'), (e) => e.rec(m.ownerId).children[m.index].setText(portraitTag, 'N'));
                       Navigator.pop(ctx);
                     }),
               if (m.ownerId.isNotEmpty) Btn(
