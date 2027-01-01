@@ -73,7 +73,7 @@ jobs:
           foreach ($d in 'msvcp140.dll', 'vcruntime140.dll', 'vcruntime140_1.dll') { Copy-Item "$($crt.FullName)/$d" Filiation }
           Copy-Item LICENSE Filiation/LICENSE.txt
           # Flutter ne l'écrit pas sous Windows ; sans lui, Filiation refuse la mise à jour.
-          $v = (Select-String '^version: ([0-9.]+)' pubspec.yaml).Matches[0].Groups[1].Value
+          $v = (Select-String '^version: ([^+\s]+)' pubspec.yaml).Matches[0].Groups[1].Value
           [IO.File]::WriteAllText("$PWD/Filiation/data/flutter_assets/version.json", "{`"app_name`":`"filiation`",`"version`":`"$v`"}")
           Compress-Archive Filiation ${{ matrix.archive }}
       # L'encodeur de Filiation écrit un film, relu ensuite image par image.

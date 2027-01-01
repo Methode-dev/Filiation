@@ -72,7 +72,8 @@ class Installation {
     if (r.exitCode != 0) throw InstallException(tr('l’archive ne s’ouvre pas', 'the archive does not open'));
     final it = Installation(fresh, system);
     if (!File(it.executable).existsSync()) throw InstallException(tr('le programme manque dans l’archive', 'the program is missing from the archive'));
-    if (await it._version() != version) throw InstallException(tr('l’archive ne contient pas la version attendue', 'the archive does not hold the expected version'));
+    // macOS n'accepte que des chiffres : « 1.0.0-rc.1 » y devient « 1.0.0 ».
+    if (await it._version() != (_mac ? version.split('-').first : version)) throw InstallException(tr('l’archive ne contient pas la version attendue', 'the archive does not hold the expected version'));
     if (_mac && (await Process.run('/usr/bin/codesign', ['--verify', '--deep', '--strict', fresh])).exitCode != 0) throw InstallException(tr('la signature de l’archive est invalide', 'the archive signature is invalid'));
     try {
       archive.deleteSync();
@@ -95,10 +96,18 @@ class Installation {
   /// Met la nouvelle version en place. [copy] quand elle est en train de tourner.
   void swap({bool copy = false}) {
     if (!File(Installation(fresh, system).executable).existsSync()) throw InstallException('nouvelle version absente');
+    // La copie, longue, se fait avant de toucher à l'ancienne version : un disque
+    // plein ou une coupure la laissent entière. Il ne reste ensuite que des renommages.
+    var ready = fresh;
+    if (copy) {
+      ready = p.join(work.path, 'pret');
+      _delete(ready);
+      _copy(fresh, ready);
+    }
     Directory(_backup).createSync();
     final pairs = _mac
-        ? [(fresh, target)]
-        : [for (final e in Directory(fresh).listSync(followLinks: false)) (e.path, p.join(target, p.basename(e.path)))];
+        ? [(ready, target)]
+        : [for (final e in Directory(ready).listSync(followLinks: false)) (e.path, p.join(target, p.basename(e.path)))];
     final aside = <(String, String)>[], placed = <String>[];
     try {
       for (final (from, to) in pairs) {
@@ -108,7 +117,7 @@ class Installation {
           aside.add((old, to));
         }
         placed.add(to);
-        copy ? _copy(from, to) : _rename(from, to);
+        _rename(from, to);
       }
     } catch (_) {
       for (final to in placed) {

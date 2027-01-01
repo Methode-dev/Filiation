@@ -4,30 +4,40 @@ Comparaison du plan de stabilisation avec le dépôt, à partir de la 0.11.0, le
 
 ## Défauts connus
 
-| N° | Gravité | Défaut | Constat | Lot |
+| N° | Gravité | Défaut | Lot | État |
 | --- | --- | --- | --- | --- |
-| 1 | Bloquant | Une personne sans aucune date, ni chez elle ni chez ses proches, est tenue pour décédée. Son nom reste dans un export qui masque les vivants. | Essayé | B |
-| 2 | Bloquant | Deux fiches du même numéro dans un fichier : la première n'apparaît pas, et disparaît du fichier si l'arbre est partagé. | Essayé | A2 |
-| 3 | Bloquant | Fichiers ANSEL : les lettres et accents hors de la liste connue sont effacés (« ő » devient « o »), puis perdus à l'enregistrement. | Essayé | A2 |
-| 4 | Bloquant | Fichiers Macintosh et MS-DOS (`MACINTOSH`, `IBMPC`) : les accents sont mal lus, puis enregistrés faux. | Essayé | A2 |
-| 5 | Bloquant | L'export GEDCOM accepte le fichier de l'arbre ouvert comme destination : une branche peut remplacer l'arbre entier. | Lu | A3 |
-| 6 | Bloquant | Partage entre la 0.10 et la 0.11 : deux corrections de la même preuve donnent deux arbres différents, et la 0.10 ne signale aucun conflit. | Essayé | A4 |
-| 7 | Majeur | Les coordonnées de l'auteur du fichier (`SUBM`) restent dans un export qui masque les vivants. | Essayé | B |
-| 8 | Majeur | Un fichier en lecture seule est remplacé sans avertir, et un lien symbolique devient un fichier ordinaire. | Essayé | A3 |
-| 9 | Majeur | Les exports et l'import d'un autre logiciel écrivent directement sur la destination : une coupure laisse un fichier tronqué. | Lu | A3 |
-| 10 | Mineur | Une tabulation à la place de l'espace après une balise empêche de lire la valeur. Le texte est conservé. | Essayé | A2 |
+| 1 | Bloquant | Une personne sans aucune date, ni chez elle ni chez ses proches, est tenue pour décédée. Son nom reste dans un export qui masque les vivants. | B | Ouvert |
+| 2 | Bloquant | Deux fiches du même numéro dans un fichier : la première n'apparaissait pas, et disparaissait du fichier si l'arbre était partagé. | A2 | Corrigé : la seconde reçoit un nouveau numéro, et Filiation le dit. |
+| 3 | Bloquant | Fichiers ANSEL : des lettres et accents étaient effacés, puis perdus à l'enregistrement. | A2 | Corrigé |
+| 4 | Bloquant | Fichiers Macintosh et MS-DOS : accents mal lus, puis enregistrés faux. | A2 | Corrigé |
+| 5 | Bloquant | L'export GEDCOM acceptait le fichier de l'arbre ouvert comme destination. | A3 | Corrigé |
+| 6 | Bloquant | Partage avec la 0.10 : deux corrections de la même preuve donnaient deux arbres, et la mise à jour de cet appareil aurait imposé sa version aux autres. | A4 | Corrigé pour la mise à jour. Tant qu'un appareil reste en 0.10, il ne signale pas la contradiction ; les autres l'affichent comme ancien. |
+| 7 | Majeur | Les coordonnées de l'auteur du fichier (`SUBM`) restent dans un export qui masque les vivants. | B | Ouvert |
+| 8 | Majeur | Un fichier en lecture seule était remplacé sans avertir, et un lien symbolique devenait un fichier ordinaire. | A3 | Corrigé |
+| 9 | Majeur | Les exports, l'import et les réglages étaient écrits directement : une coupure laissait un fichier tronqué. | A3 | Corrigé, sauf la vidéo. Des réglages abîmés sont mis de côté. |
+| 10 | Mineur | Une tabulation après une balise empêchait de lire la valeur. | A2 | Corrigé |
+| 11 | Bloquant | Créer un arbre, ou importer celui d'un autre logiciel, par-dessus un arbre existant n'en gardait pas de copie. | A3 | Corrigé |
+| 12 | Majeur | Une coupure pendant l'écriture du journal de partage rendait la suite illisible. | A4 | Corrigé |
+| 13 | Majeur | Versions candidates : Windows et macOS auraient refusé l'archive « 1.0.0-rc.1 », et une version candidate n'aurait jamais proposé la 1.0.0. | A5 | Corrigé, à vérifier à la première compilation |
+| 14 | Majeur | Mise à jour sous Windows : une coupure ou un disque plein pendant la copie pouvait laisser l'application incomplète. | A5 | Corrigé : la copie se fait avant de toucher à l'ancienne version. Le risque se limite à l'instant des renommages. |
 
-Chaque correction arrivera avec un test qui échoue sans elle.
+Chaque correction a un test. Les défauts 2, 3, 4, 6 et 8 ont d'abord été reproduits ; les autres ont été vus dans le code.
 
 ## Lot A : ne jamais perdre de données
 
-| Point | Ce qui existe | Ce qui manque |
+| Point | Ce qui est fait | Ce qui manque |
 | --- | --- | --- |
-| A1 Format | Fait sur la branche `stabilisation-a` : numéro dans l'en-tête, [liste des balises](FORMAT.md), lecture seule d'un format plus récent, balises inconnues conservées. | Rien. |
-| A2 Aller-retour | Aller-retour de l'arbre d'exemple en 5.5.1 et 7, textes longs, preuves, registres, liens, lignées, journal, témoins. | Une comparaison pour chaque type de donnée à partir d'un vrai fichier, les défauts 2, 3, 4 et 10, la relecture par Gramps, Heredis et Geneanet. |
-| A3 Pannes | Écriture à côté puis remplacement, copie avant la première modification, refus d'écraser un fichier changé ailleurs, nouvel essai après un échec, 100 annulations. | Arrêt forcé pendant l'enregistrement, disque plein, fichier verrouillé sous Windows, défauts 5, 8 et 9, annulation de chaque type de modification. |
-| A4 Partage | Conflits signalés, suppressions retenues, journal coupé, ordinateurs clonés, trois appareils au hasard. | Versions mélangées (défaut 6), horloges décalées, doublons créés par OneDrive, dossier incomplet pour chaque fichier. |
-| A5 Mise à jour | Remplacement de l'application, avec retour à l'ancienne si une étape échoue. | 0.10 et 0.11 vers 1.0.0 sur les trois systèmes, coupure pendant la mise à jour. |
+| A1 Format | Numéro dans l'en-tête, [liste des balises](FORMAT.md), lecture seule d'un format plus récent, balises inconnues conservées. | Rien. |
+| A2 Aller-retour | Vingt-deux sortes de modification enregistrées, relues, annulées et rétablies. Vieux codages, calendriers, dates illisibles, longues notes, liens cassés, boucles de parenté, médias absents. | Relecture des exports par Gramps, Heredis et Geneanet, avec la liste de ce qu'ils ne reprennent pas. |
+| A3 Pannes | Arrêt brutal pendant l'enregistrement, disque plein sur un vrai volume, fichier ou dossier protégé, chaque copie de secours restaurée. | Fichier verrouillé par un autre programme sous Windows, à essayer sur un vrai PC. |
+| A4 Partage | Versions mélangées, doublons de OneDrive, dossier incomplet, journal coupé, horloges fausses. | Essai avec deux vrais ordinateurs et OneDrive. |
+| A5 Mise à jour | Arbres partagés écrits par les vraies 0.10.0 et 0.11.0, ouverts par la nouvelle version : mêmes personnes, liens, sources et médias, copie avant la première écriture. | Passage de l'application installée, sur les trois systèmes. |
+
+### Numéros de version sous Windows
+
+L'archive Windows porte son numéro dans `version.json`, écrit pendant la compilation, et Filiation refuse une archive dont le numéro n'est pas celui annoncé. La compilation reprend maintenant le numéro entier, suffixe compris. macOS n'accepte que des chiffres : « 1.0.0-rc.1 » y devient « 1.0.0 », ce que Filiation admet. De la 0.10 ou de la 0.11 vers la 1.0.0, rien ne change.
+
+Une version candidate ne se propose pas d'elle-même, puisque GitHub la marque comme provisoire. Les testeurs installent chaque candidate à la main, puis reçoivent la 1.0.0 normalement.
 
 ## Lot B : protéger les vivants
 

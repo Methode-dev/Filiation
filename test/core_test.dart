@@ -82,6 +82,36 @@ void main() {
       expect(() => parseGedcom('<html>'), throwsA(isA<GedcomFormatException>()));
       expect(() => parseGedcom(''), throwsA(isA<GedcomFormatException>()));
     });
+    String name(String charset, List<int> given) => parseGedcom(decodeGedcom(Uint8List.fromList([...ascii.encode('0 HEAD\n1 CHAR $charset\n0 @I1@ INDI\n1 NAME '), ...given, ...ascii.encode(' /X/\n0 TRLR\n')])))[1].text('NAME')!.replaceAll(' /X/', '');
+    test('vieux codages : aucun caractère perdu', () {
+      expect(name('ANSEL', [0xE2, 0x65, 0xEE, 0x6F, 0xF1, 0x61, 0xE4, 0x65]), 'éőąẽ');
+      expect(name('ANSEL', [0xE2, 0x71]), 'q\u0301', reason: 'sans lettre composée, l’accent reste');
+      expect(name('ANSEL', [0x41, 0xBB, 0x42]), 'A»B', reason: 'un octet inconnu reste visible');
+      expect(name('ANSEL', [0xE3, 0xE2, 0x65]), 'ê\u0301', reason: 'deux accents');
+      expect(name('MACINTOSH', [0x5A, 0x6F, 0x8E, 0x8D, 0x8F]), 'Zoéçè');
+      expect(name('IBMPC', [0x5A, 0x6F, 0x82, 0x87, 0x8A]), 'Zoéçè');
+      expect(name('IBMPC', [0x5A, 0x6F, 0xE9, 0xE7, 0xE8]), 'Zoéçè', reason: 'un fichier Windows qui s’annonce mal');
+      expect(name('IBM WINDOWS', [0xE9]), 'é');
+      expect(name('ANSEL', utf8.encode('Zoé')), 'Zoé', reason: 'de l’UTF-8 qui s’annonce mal');
+    });
+    test('UTF-8 avec une ligne venue d’ailleurs', () {
+      final b = [...utf8.encode('\uFEFF0 HEAD\n1 CHAR UTF-8\n1 NOTE Zoé\n1 NOTE Ren'), 0xE9, 0x0A];
+      expect(decodeGedcom(Uint8List.fromList(b)), endsWith('Zoé\n1 NOTE René\n'));
+      expect(decodeGedcom(Uint8List.fromList(b.sublist(3))), endsWith('Zoé\n1 NOTE René\n'));
+    });
+    test('tabulation après la balise, année en tête d’une suite de note', () {
+      final r = parseGedcom('0 HEAD\n1 NOTE\tUn mot\n1850 mariage\n99999999999999999999 x\n1 CHAR UTF-8');
+      expect(r.first.text('NOTE'), 'Un mot\n1850 mariage\n99999999999999999999 x');
+      expect(r.first.text('CHAR'), 'UTF-8');
+    });
+    test('deux fiches du même numéro restent toutes les deux', () {
+      const t = '0 HEAD\n0 @I1@ INDI\n1 NAME Ana /X/\n0 @I1@ INDI\n1 NAME Bob /X/\n0 @I1_2@ INDI\n1 NAME Cid /X/\n0 TRLR\n';
+      final twins = <String>[], a = parseGedcom(t, renamed: twins);
+      expect(FamilyTree(a).persons.values.map((p) => p.given), unorderedEquals(['Ana', 'Bob', 'Cid']));
+      expect(twins, ['I1']);
+      expect(a.map((r) => r.xref), parseGedcom(t).map((r) => r.xref), reason: 'même numéro sur chaque appareil');
+      expect(writeGedcom(parseGedcom(writeGedcom(a))), writeGedcom(a));
+    });
     test('encodages', () {
       const t = '0 HEAD\n1 CHAR X\n0 @I1@ INDI\n1 NAME Zoé /Lefèvre/';
       expect(decodeGedcom(Uint8List.fromList(utf8.encode(t))), t);

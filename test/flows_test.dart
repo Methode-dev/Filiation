@@ -2,7 +2,10 @@ import 'dart:async';
 import 'dart:io';
 import 'dart:math';
 
+// ignore: depend_on_referenced_packages
+import 'package:file_selector_platform_interface/file_selector_platform_interface.dart';
 import 'package:filiation/import/heredis.dart';
+import 'package:filiation/ui/export_dialog.dart';
 import 'package:filiation/ui/home.dart';
 import 'package:filiation/ui/import_view.dart';
 import 'package:filiation/main.dart';
@@ -1706,4 +1709,35 @@ void main() {
     expect(find.textContaining('version plus récente de Filiation'), findsNWidgets(2), reason: 'le refus est dit');
     expect(st.tree, same(before));
   });
+
+  testWidgets('export : le fichier de l’arbre ouvert est refusé', (t) async {
+    final st = await screens.start(t, const Size(1280, 860), open: false);
+    final dir = Directory.systemTemp.createTempSync('export'), f = File('${dir.path}/arbre.ged');
+    addTearDown(() => dir.deleteSync(recursive: true));
+    f.writeAsBytesSync(File('assets/exemple.ged').readAsBytesSync());
+    final before = f.readAsBytesSync(), old = FileSelectorPlatform.instance;
+    FileSelectorPlatform.instance = _Chosen(f.path);
+    addTearDown(() => FileSelectorPlatform.instance = old);
+    await t.runAsync(() => st.open(f.path));
+    await screens.settle(t);
+    unawaited(openExport(t.element(find.byType(Workspace)), st, null));
+    await screens.settle(t);
+    await t.tap(find.text('L’arbre en GEDCOM').first);
+    await screens.settle(t);
+    await t.runAsync(() async {
+      await t.tap(find.widgetWithText(FilledButton, 'GEDCOM'));
+      await Future<void>.delayed(const Duration(milliseconds: 400));
+    });
+    await screens.settle(t);
+    expect(find.textContaining('Choisissez un autre nom'), findsOneWidget);
+    expect(f.readAsBytesSync(), before);
+  });
+}
+
+/// L'utilisateur choisit toujours ce fichier.
+class _Chosen extends FileSelectorPlatform {
+  final String path;
+  _Chosen(this.path);
+  @override
+  Future<FileSaveLocation?> getSaveLocation({List<XTypeGroup>? acceptedTypeGroups, SaveDialogOptions options = const SaveDialogOptions()}) async => FileSaveLocation(path);
 }

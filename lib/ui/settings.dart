@@ -7,6 +7,7 @@ import 'package:file_selector/file_selector.dart';
 import 'package:flutter/material.dart';
 import 'package:url_launcher/url_launcher.dart';
 
+import '../gedcom/store.dart';
 import '../i18n.dart';
 import '../news.dart';
 import '../update.dart';
@@ -37,7 +38,7 @@ class _ThemesState extends State<_Themes> {
     if (loc == null) return;
     final path = loc.path.toLowerCase().endsWith('.json') ? loc.path : '${loc.path}.json';
     try {
-      await File(path).writeAsString(C.look.toJson(as: tr('Mon thème', 'My theme')));
+      await writeTextSafely(path, C.look.toJson(as: tr('Mon thème', 'My theme')));
       message = tr('Modèle créé avec les couleurs actuelles : $path. Modifiez-le dans un éditeur de texte, puis importez-le.', 'Template created from the current colours: $path. Edit it in a text editor, then import it.');
     } on FileSystemException catch (e) {
       message = tr('Écriture impossible : ${e.message}', 'Could not write: ${e.message}');

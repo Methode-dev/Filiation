@@ -9,6 +9,7 @@ import 'package:path/path.dart' as p;
 import 'package:path_provider/path_provider.dart';
 import 'package:url_launcher/url_launcher.dart';
 
+import '../gedcom/format.dart';
 import '../gedcom/node.dart';
 import '../i18n.dart';
 import '../model/tree.dart';
@@ -243,6 +244,7 @@ class _ShareViewState extends State<ShareView> {
 
   Widget _status() {
     final (icon, text) = switch (s.state) {
+      ShareState.away when s.problem == newerText => (Icons.error_outline, tr('Un autre appareil utilise une version plus récente de Filiation. Mettez celle-ci à jour pour continuer à échanger. Vos modifications sont gardées ici.', 'Another device uses a newer version of Filiation. Update this one to keep exchanging. Your changes are kept here.')),
       ShareState.away => (Icons.cloud_off_outlined, tr('Le dossier partagé n’est pas accessible. Vos modifications partiront dès son retour.', 'The shared folder is not available. Your changes will go out as soon as it is back.')),
       ShareState.broken => (Icons.error_outline, s.problem ?? ''),
       ShareState.waiting => (Icons.hourglass_bottom, tr('Des modifications sont arrivées. Elles s’afficheront à la fermeture de cette fenêtre.', 'Changes have arrived. They will appear when you close this window.')),
@@ -259,6 +261,11 @@ class _ShareViewState extends State<ShareView> {
       if (others.isEmpty)
         Padding(padding: const EdgeInsets.only(top: 4), child: Text(tr('Aucune modification reçue pour l’instant. Un appareil apparaît ici après sa première modification.', 'No changes received yet. A device appears here after its first change.'), style: small)),
       for (final x in others) Padding(padding: const EdgeInsets.only(top: 7), child: Text.rich(TextSpan(children: [TextSpan(text: x.name, style: strong), TextSpan(text: '  ${tr(count(x.count, 'modification reçue', 'modifications reçues'), count(x.count, 'change received', 'changes received'))}, ${tr('la dernière', 'the latest')} ${_when(x.at)}', style: small)]))),
+      if (others.where((x) => x.old).map((x) => x.name).join(', ') case final names when names.isNotEmpty)
+        Padding(
+            padding: const EdgeInsets.only(top: 8),
+            child: Text(tr('Dernière modification faite avec une version de Filiation antérieure à la 1.0 : $names. Mettez cet appareil à jour si ce n’est pas fait, car il ne signale pas toutes les contradictions.',
+                'Last change made with a version of Filiation older than 1.0: $names. Update that device if you have not done so, because it does not report every conflict.'), style: small)),
       const SizedBox(height: 10),
       Text(
           [

@@ -116,17 +116,20 @@ class Entry {
   final DateTime at;
   final String by, label;
   final List<RecordChange> changes;
-  Entry({required this.device, required this.n, required this.turn, required this.seen, required this.at, required this.by, required this.label, required this.changes});
+
+  /// Règles de l'appareil qui l'a écrite ; 0 avant la 1.0.
+  final int rules;
+  Entry({this.rules = mergeRules, required this.device, required this.n, required this.turn, required this.seen, required this.at, required this.by, required this.label, required this.changes});
 
   bool knew(Entry o) => o.device == device ? o.n <= n : (seen[o.device] ?? 0) >= o.n;
   bool apart(Entry o) => !knew(o) && !o.knew(this);
 
-  String toLine() => jsonEncode({'n': n, 't': turn, 'seen': seen, 'at': at.toUtc().toIso8601String(), 'by': by, 'label': label, 'changes': changes});
+  String toLine() => jsonEncode({'n': n, 't': turn, 'seen': seen, 'at': at.toUtc().toIso8601String(), 'by': by, 'label': label, 'changes': changes, if (rules > 0) 'regles': rules});
   static Entry? fromLine(String device, String line) {
     try {
       final j = (jsonDecode(line) as Map).cast<String, dynamic>();
       return Entry(
-          device: device, n: j['n'] as int, turn: j['t'] as int, seen: (j['seen'] as Map).cast(), at: DateTime.parse(j['at'] as String), by: j['by'] as String, label: j['label'] as String, //
+          rules: j['regles'] as int? ?? 0, device: device, n: j['n'] as int, turn: j['t'] as int, seen: (j['seen'] as Map).cast(), at: DateTime.parse(j['at'] as String), by: j['by'] as String, label: j['label'] as String, //
           changes: [for (final c in j['changes'] as List) RecordChange.fromJson((c as Map).cast())]);
     } catch (_) {
       return null;
@@ -163,10 +166,16 @@ class Replay {
 }
 
 const _links = {'HUSB', 'WIFE', 'CHIL', 'FAMC', 'FAMS'};
-const _single = {'DATE', 'PLAC', 'TYPE', 'PAGE', 'QUAY', 'AGE', 'CAUS', 'PEDI', 'FILE', 'FORM', 'TITL', 'CALN', 'RELA', 'ROLE', 'MAP', 'LATI', 'LONG', 'DATA', '_ROLE', '_PARE', '_ASIDE', '_KNOWN', '_ACTS', '_IMGS', 'WWW', '_ID', '_EVEN', 'STAT'};
+
+/// La façon de réunir les journaux. Elle doit rester la même partout : deux
+/// règles différentes donnent deux arbres. 1 : de la 0.9.0 à la 0.10.0. 2 : depuis
+/// la 0.11.0, deux valeurs contraires d'une preuve ou d'un registre se signalent.
+const mergeRules = 2;
+const _single1 = {'DATE', 'PLAC', 'TYPE', 'PAGE', 'QUAY', 'AGE', 'CAUS', 'PEDI', 'FILE', 'FORM', 'TITL', 'CALN', 'RELA', 'ROLE', 'MAP', 'LATI', 'LONG', 'DATA'};
+const _single2 = {..._single1, '_ROLE', '_PARE', '_ASIDE', '_KNOWN', '_ACTS', '_IMGS', 'WWW', '_ID', '_EVEN', 'STAT'};
 
 /// Réunit deux corrections de la même ligne, ou null si elles se contredisent.
-GedNode? reconcile(GedNode was, GedNode a, GedNode b) {
+GedNode? reconcile(GedNode was, GedNode a, GedNode b, [int rules = mergeRules]) {
   final String value;
   if (a.value == was.value || a.value == b.value) {
     value = b.value;
@@ -193,19 +202,21 @@ GedNode? reconcile(GedNode was, GedNode a, GedNode b) {
       out.children.add(to.clone());
       continue;
     }
-    final both = reconcile(from, to, other), j = at(other);
+    final both = reconcile(from, to, other, rules), j = at(other);
     if (both == null || j < 0) return null;
     out.children[j] = both;
   }
   for (final (i, n) in mine.adds) {
     if (at(n) >= 0) continue;
-    if (_single.contains(n.tag) && out.child(n.tag) != null) return null;
+    if ((rules < 2 ? _single1 : _single2).contains(n.tag) && out.child(n.tag) != null) return null;
     out.children.insert(i.clamp(0, out.children.length), n.clone());
   }
   return out;
 }
 
 class _Book {
+  final int rules;
+  _Book([this.rules = mergeRules]);
   final Map<String, GedNode> records = {};
   final Set<String> own = {};
 
@@ -283,7 +294,7 @@ class _Book {
         _put(r, r.children.length, now);
         continue;
       }
-      final both = now.tag == 'SEX' ? now.clone() : reconcile(was, now, next!.$1);
+      final both = now.tag == 'SEX' ? now.clone() : reconcile(was, now, next!.$1, rules);
       if (both != null) {
         became['$key${flat(next!.$1)}'] = (both, by);
         r.children[j] = both;
@@ -301,7 +312,7 @@ class _Book {
 int _order(Entry a, Entry b) => a.turn != b.turn ? a.turn.compareTo(b.turn) : a.device != b.device ? a.device.compareTo(b.device) : a.n.compareTo(b.n);
 
 /// L'arbre commun, à partir de la version d'origine et de tous les journaux.
-Replay replay(List<GedNode> origin, Iterable<Entry> all) {
+Replay replay(List<GedNode> origin, Iterable<Entry> all, {int rules = mergeRules}) {
   final list = all.toList()..sort(_order);
   // Une fiche sur laquelle quelqu'un travaille encore ne disparaît pas.
   final touched = <String, List<Entry>>{}, spared = <Entry>{};
@@ -313,7 +324,7 @@ Replay replay(List<GedNode> origin, Iterable<Entry> all) {
   for (final e in list) {
     if (e.changes.any((c) => c.gone && (touched[c.id]?.any(e.apart) ?? false))) spared.add(e);
   }
-  final b = _Book();
+  final b = _Book(rules);
   final head = <GedNode>[], tail = <GedNode>[];
   for (final r in origin) {
     r.xref != null ? b.records[r.xref!] = r : (r.tag == 'TRLR' ? tail : head).add(r);

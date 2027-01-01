@@ -63,6 +63,17 @@ void main() {
     expect(read('app/data/flutter_assets/version.json'), contains('1.0.0'));
   }, skip: Platform.environment['USER'] == 'root');
 
+  test('la copie échoue avant de toucher à l’ancienne version', () async {
+    program('app', '1.0.0');
+    final it = linux()..prepare();
+    await it.unpack(await archive('2.0.0-rc.1'), '2.0.0-rc.1');
+    Process.runSync('chmod', ['000', p.join(it.fresh, 'data', 'flutter_assets', 'version.json')]);
+    final before = Directory(p.join(dir.path, 'app')).statSync().modified;
+    expect(() => it.swap(copy: true), throwsA(isA<FileSystemException>()));
+    expect(Directory(p.join(dir.path, 'app')).statSync().modified, before, reason: 'rien n’a bougé dans le dossier');
+    expect(read('app/filiation'), 'programme 1.0.0');
+  }, skip: Platform.environment['USER'] == 'root');
+
   test('archives refusées', () async {
     program('app', '1.0.0');
     final it = linux()..prepare();

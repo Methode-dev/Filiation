@@ -7,6 +7,7 @@ import 'package:flutter/foundation.dart';
 import 'package:flutter/services.dart';
 import 'package:path/path.dart' as p;
 
+import '../gedcom/store.dart';
 import '../i18n.dart';
 import '../model/context.dart';
 
@@ -68,7 +69,7 @@ class ContextBook extends ChangeNotifier {
     problem = null;
     try {
       file?.parent.createSync(recursive: true);
-      file?.writeAsStringSync(writeEras(next), flush: true);
+      if (file != null) writeTextSafelySync(file!, writeEras(next));
     } on FileSystemException catch (e) {
       problem = tr('La liste n’a pas pu être enregistrée : ${e.message}. Exportez-la pour ne pas la perdre.', 'The list could not be saved: ${e.message}. Export it so you do not lose it.');
     }

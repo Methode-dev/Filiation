@@ -15,6 +15,7 @@ import 'package:path/path.dart' as p;
 
 import '../gedcom/format.dart';
 import '../gedcom/node.dart';
+import '../gedcom/store.dart';
 import '../i18n.dart';
 import '../model/tree.dart';
 import '../ui/state.dart';
@@ -46,7 +47,8 @@ class SharedPlace {
   }
 }
 
-typedef Peer = ({String device, String name, DateTime at, int count});
+/// [old] : sa dernière modification vient d'une version antérieure à la 1.0.
+typedef Peer = ({String device, String name, DateTime at, int count, bool old});
 
 class Share extends ChangeNotifier {
   final AppState st;
@@ -79,7 +81,7 @@ class Share extends ChangeNotifier {
   String? get folder => _remote?.path;
   List<Peer> get peers => [
         for (final l in _known.entries)
-          if (l.value.isNotEmpty) (device: l.key, name: l.value.last.by, at: l.value.last.at.toLocal(), count: l.value.length)
+          if (l.value.isNotEmpty) (device: l.key, name: l.value.last.by, at: l.value.last.at.toLocal(), count: l.value.length, old: l.value.last.rules == 0)
       ]..sort((a, b) => b.at.compareTo(a.at));
 
   Map<String, dynamic> get _all => {...?(st.prefs.data['partages'] as Map?)?.cast<String, dynamic>()};
@@ -143,7 +145,7 @@ class Share extends ChangeNotifier {
     final device = _word(4), cache = _cacheOf(id, device);
     await Directory(p.join(cache.path, _logs)).create(recursive: true);
     await File(p.join(cache.path, _origin)).writeAsBytes(origin, flush: true);
-    st.prefs.set('partages', {..._all, path: {'dossier': remote.path, 'id': id, 'appareil': device, 'nom': called.trim().nonEmpty ?? device, 'vu': <String, int>{}}});
+    st.prefs.set('partages', {..._all, path: {'dossier': remote.path, 'id': id, 'appareil': device, 'nom': called.trim().nonEmpty ?? device, 'vu': <String, int>{}, 'regles': mergeRules}});
     if (st.path == path) await attach();
   }
 
@@ -188,7 +190,7 @@ class Share extends ChangeNotifier {
 
   void _detach() {
     _timer?.cancel();
-    _fresh = false;
+    _fresh = _moving = false;
     _pictured = null;
     arriving = {};
     checked = null;
@@ -220,14 +222,27 @@ class Share extends ChangeNotifier {
       _base = parseGedcom(decodeGedcom(await File(p.join(_cache!.path, _origin)).readAsBytes()));
       for (final f in Directory(p.join(_cache!.path, _logs)).listSync().whereType<File>()) {
         final d = _deviceOf(f.path);
-        if (d != null) _known[d] = readLog(d, await f.readAsString());
+        if (d == null) continue;
+        final text = utf8.decode(await f.readAsBytes(), allowMalformed: true), l = _known[d] = readLog(d, text);
+        // Une coupure a laissé une ligne incomplète : la suivante s'y collerait.
+        final whole = [for (final e in l) '${e.toLine()}\n'].join();
+        if (text.isNotEmpty && (!text.endsWith('\n') || '\n'.allMatches(text).length != l.length)) await writeTextSafely(f.path, whole);
       }
       // Ce que contenait l'arbre à son dernier enregistrement. Tout écart vient
       // d'ici : une fermeture brusque, ou un autre logiciel.
       final seen = ((_set['vu'] as Map?) ?? const {}).cast<String, int>();
       if (seen.entries.any((e) => (_known[e.key]?.length ?? 0) < e.value)) throw const FormatException();
-      final then = replay(_base, [for (final l in _known.entries) ...l.value.take(seen[l.key] ?? 0)]);
-      _common = then.roots;
+      final had = [for (final l in _known.entries) ...l.value.take(seen[l.key] ?? 0)];
+      _common = replay(_base, had).roots;
+      if (_set['regles'] != mergeRules) {
+        // L'arbre vient peut-être d'une version qui réunissait autrement. Sans
+        // cela, l'écart passerait pour un choix fait ici et s'imposerait aux autres.
+        final before = replay(_base, had, rules: 1).roots, now = st.tree.roots;
+        if (changesBetween(before, now).length < changesBetween(_common, now).length) {
+          _common = before;
+          _fresh = _moving = true;
+        }
+      }
       state = ShareState.ready;
     } catch (_) {
       state = ShareState.broken;
@@ -243,8 +258,11 @@ class Share extends ChangeNotifier {
   /// À appeler une fois l'arbre écrit sur le disque, avec ce qui était connu avant.
   Map<String, int> get mark => _vector;
   void saved(Map<String, int> mark) {
-    if (state == ShareState.off || state == ShareState.broken || mapEquals(mark, (_set['vu'] as Map?)?.cast<String, int>())) return;
+    if (state == ShareState.off || state == ShareState.broken) return;
+    final ruled = _moving || _set['regles'] == mergeRules;
+    if (ruled && mapEquals(mark, (_set['vu'] as Map?)?.cast<String, int>())) return;
     _set['vu'] = mark;
+    if (!_moving) _set['regles'] = mergeRules;
     _keep();
   }
 
@@ -285,6 +303,9 @@ class Share extends ChangeNotifier {
   }
 
   bool _fresh = false;
+
+  /// L'arbre d'ici n'est pas encore passé aux règles actuelles.
+  bool _moving = false;
   (FamilyTree, DateTime)? _pictured;
   final Set<String> _from = {};
 
@@ -337,7 +358,7 @@ class Share extends ChangeNotifier {
       same++;
     }
     _known[old] = mine.sublist(0, same);
-    await File(p.join(_cache!.path, _logs, '$old.jsonl')).writeAsString([for (final e in _known[old]!) '${e.toLine()}\n'].join(), flush: true);
+    await writeTextSafely(p.join(_cache!.path, _logs, '$old.jsonl'), [for (final e in _known[old]!) '${e.toLine()}\n'].join());
     _set
       ..['coffre'] ??= old
       ..['appareil'] = _word(4)
@@ -368,13 +389,14 @@ class Share extends ChangeNotifier {
         continue;
       }
       final l = readLog(d, text), old = _known[d] ?? const <Entry>[];
+      if (l.any((e) => e.rules > mergeRules)) throw FileSystemException(newerText);
       // La taille et la date arrivent parfois avant le contenu. Un journal
       // incomplet n'est donc pas tenu pour lu : il le sera au prochain passage.
       final whole = l.isNotEmpty && l.length >= old.length && text.split('\n').where((x) => x.trim().isNotEmpty).length == l.length;
       whole ? _stamps[d] = stamp : late.add(d);
       // Un journal ne fait que s'allonger : plus court, il est en cours d'arrivée.
       if (l.length <= old.length || (old.isNotEmpty && l[old.length - 1].toLine() != old.last.toLine())) continue;
-      await File(p.join(_cache!.path, _logs, '$d.jsonl')).writeAsString([for (final e in l) '${e.toLine()}\n'].join(), flush: true);
+      await writeTextSafely(p.join(_cache!.path, _logs, '$d.jsonl'), [for (final e in l) '${e.toLine()}\n'].join());
       _known[d] = l;
       _from.add(l.last.by);
       news = true;
@@ -399,7 +421,7 @@ class Share extends ChangeNotifier {
     }
     final r = replay(_base, _known.values.expand((l) => l));
     final changes = changesBetween(st.tree.roots, r.roots);
-    _fresh = false;
+    _fresh = _moving = false;
     disputes = r.disputes;
     if (changes.isEmpty) {
       _common = st.tree.roots;

@@ -8,6 +8,8 @@ library;
 import 'dart:convert';
 import 'dart:typed_data';
 
+import 'charsets.dart';
+
 class GedNode {
   String tag;
   String? xref;
@@ -73,9 +75,13 @@ class GedcomFormatException implements Exception {
   String toString() => message;
 }
 
-final _line = RegExp(r'^\s*(\d+)\s+(?:@([^@\s][^@]*)@\s+)?([A-Za-z0-9_]+)(?: (.*))?$');
+// Une norme limite les niveaux à 99 : « 1850 mariage » est la suite d'une note.
+final _line = RegExp(r'^\s*(\d{1,2})\s+(?:@([^@\s][^@]*)@\s+)?([A-Za-z0-9_]+)(?:[ \t](.*))?$');
 
-List<GedNode> parseGedcom(String text) {
+/// [renamed] reçoit les numéros portés par plusieurs fiches. La première garde
+/// le sien ; les suivantes en reçoivent un autre, toujours le même, pour
+/// qu'aucune ne cache les autres.
+List<GedNode> parseGedcom(String text, {List<String>? renamed}) {
   final roots = <GedNode>[];
   final stack = <GedNode>[];
   if (text.startsWith('\uFEFF')) text = text.substring(1);
@@ -128,6 +134,18 @@ List<GedNode> parseGedcom(String text) {
   }
 
   roots.forEach(unescape);
+  final taken = <String>{}, twins = <GedNode>[];
+  for (final r in roots) {
+    if (r.xref != null && !taken.add(r.xref!)) twins.add(r);
+  }
+  for (final r in twins) {
+    var n = 2;
+    while (!taken.add('${r.xref}_$n')) {
+      n++;
+    }
+    renamed?.add(r.xref!);
+    r.xref = '${r.xref}_$n';
+  }
   return roots;
 }
 
@@ -193,21 +211,34 @@ String decodeGedcom(Uint8List bytes) {
 
   if (starts([0xFF, 0xFE]) || starts([0x30, 0x00])) return _utf16(bytes, Endian.little);
   if (starts([0xFE, 0xFF]) || starts([0x00, 0x30])) return _utf16(bytes, Endian.big);
-  if (starts([0xEF, 0xBB, 0xBF])) return utf8.decode(bytes, allowMalformed: true);
+  if (starts([0xEF, 0xBB, 0xBF])) return _mostlyUtf8(Uint8List.sublistView(bytes, 3));
 
   final head = latin1.decode(bytes.sublist(0, bytes.length < 4000 ? bytes.length : 4000));
   final charset = RegExp(r'^\s*1 CHAR\s+(.+?)\s*$', multiLine: true, caseSensitive: false)
           .firstMatch(head)?[1]
           ?.toUpperCase() ??
       '';
-  if (charset == 'ANSEL') return _ansel(bytes);
   // Beaucoup de fichiers annoncent un jeu de caractères et en utilisent un autre :
   // un texte accentué qui se lit comme de l'UTF-8 valide en est toujours.
   try {
     return utf8.decode(bytes);
   } on FormatException {
-    return _cp1252(bytes);
+    if (charset == 'ANSEL') return _ansel(bytes);
+    if (RegExp('UTF|UNICODE').hasMatch(charset)) return _mostlyUtf8(bytes);
+    final old = RegExp('MAC').hasMatch(charset) ? macRoman : RegExp(r'IBM ?PC|IBM$|DOS|OEM|850|437').hasMatch(charset) ? dosLatin : null;
+    return old != null && _lowAccents(bytes) ? _table(bytes, old) : _cp1252(bytes);
   }
+}
+
+/// Mac OS et MS-DOS rangent leurs minuscules accentuées avant 0xA6, Windows
+/// après 0xC0. Des logiciels Windows annonçaient pourtant « IBMPC ».
+bool _lowAccents(Uint8List b) {
+  var low = 0, high = 0;
+  for (final c in b) {
+    if (c >= 0x80 && c < 0xA6) low++;
+    if (c >= 0xC0) high++;
+  }
+  return low >= high;
 }
 
 String _utf16(Uint8List b, Endian e) {
@@ -226,38 +257,42 @@ const _cp = [
 String _cp1252(Uint8List b) =>
     String.fromCharCodes([for (final c in b) c >= 0x80 && c < 0xA0 ? _cp[c - 0x80] : c]);
 
-// ANSEL place l'accent avant la lettre. On compose les couples courants.
-const _anselMarks = {
-  0xE1: ['aeiouAEIOU', 'àèìòùÀÈÌÒÙ'],
-  0xE2: ['aeiouyAEIOUYcCnNsSzZ', 'áéíóúýÁÉÍÓÚÝćĆńŃśŚźŹ'],
-  0xE3: ['aeiouAEIOU', 'âêîôûÂÊÎÔÛ'],
-  0xE4: ['anoANO', 'ãñõÃÑÕ'],
-  0xE8: ['aeiouyAEIOUY', 'äëïöüÿÄËÏÖÜŸ'],
-  0xE9: ['cszrenCSZREN', 'čšžřěňČŠŽŘĚŇ'],
-  0xEA: ['aA', 'åÅ'],
-  0xF0: ['csCS', 'çşÇŞ'],
-};
-const _anselSingles = {
-  0xA1: 'Ł', 0xA2: 'Ø', 0xA3: 'Đ', 0xA4: 'Þ', 0xA5: 'Æ', 0xA6: 'Œ', //
-  0xB1: 'ł', 0xB2: 'ø', 0xB3: 'đ', 0xB4: 'þ', 0xB5: 'æ', 0xB6: 'œ',
-  0xB9: '£', 0xBA: 'ð', 0xC0: '°', 0xC3: '©', 0xCF: 'ß',
-};
+String _table(Uint8List b, String high) => String.fromCharCodes([for (final c in b) c < 0x80 ? c : high.codeUnitAt(c - 0x80)]);
 
 String _ansel(Uint8List b) {
   final out = StringBuffer();
   for (var i = 0; i < b.length; i++) {
-    final c = b[i];
-    final mark = _anselMarks[c];
-    if (mark != null && i + 1 < b.length) {
-      final base = String.fromCharCode(b[i + 1]);
-      final at = mark[0].indexOf(base);
-      out.write(at >= 0 ? mark[1][at] : base);
-      i++;
-    } else if (c < 0x80) {
-      out.writeCharCode(c);
-    } else {
-      out.write(_anselSingles[c] ?? '');
+    final marks = <(int, String, String)>[];
+    for (; i < b.length && anselMarks[b[i]] != null; i++) {
+      marks.add(anselMarks[b[i]]!);
     }
+    String one(int c) => c < 0x80 ? String.fromCharCode(c) : anselSingles[c] ?? String.fromCharCode(c);
+    // Un accent en fin de ligne n'a pas de lettre : il reste seul.
+    final alone = i >= b.length || b[i] == 10 || b[i] == 13;
+    var base = alone ? '' : one(b[i]);
+    final rest = StringBuffer();
+    for (final (mark, from, to) in marks) {
+      final at = base.isEmpty ? -1 : from.indexOf(base);
+      at >= 0 ? base = to[at] : rest.writeCharCode(mark);
+    }
+    out.write('$base$rest');
+    if (alone && i < b.length) out.writeCharCode(b[i]);
+  }
+  return out.toString();
+}
+
+/// Un texte en UTF-8 dont quelques lignes viennent d'un autre logiciel : elles
+/// seules sont lues autrement.
+String _mostlyUtf8(Uint8List b) {
+  final out = StringBuffer();
+  for (var from = 0; from < b.length;) {
+    final at = b.indexOf(10, from), to = at < 0 ? b.length : at + 1, line = Uint8List.sublistView(b, from, to);
+    try {
+      out.write(utf8.decode(line));
+    } on FormatException {
+      out.write(_cp1252(line));
+    }
+    from = to;
   }
   return out.toString();
 }

@@ -128,6 +128,17 @@ class WorkspaceState extends State<Workspace> with TickerProviderStateMixin {
     WorldMap.load().then((_) => mounted ? setState(() {}) : null);
     st.loadGazetteer();
     st.refused.addListener(_refused);
+    st.notice.addListener(_notice);
+    if (st.notice.value != null) WidgetsBinding.instance.addPostFrameCallback((_) => _notice());
+  }
+
+  void _notice() {
+    final text = st.notice.value;
+    if (text == null || !mounted) return;
+    st.notice.value = null;
+    ScaffoldMessenger.of(context)
+      ..clearSnackBars()
+      ..showSnackBar(SnackBar(content: Text(text), duration: const Duration(seconds: 20), showCloseIcon: true));
   }
 
   void _refused() => mounted ? say(context, newerText) : null;
@@ -135,6 +146,7 @@ class WorkspaceState extends State<Workspace> with TickerProviderStateMixin {
   @override
   void dispose() {
     st.refused.removeListener(_refused);
+    st.notice.removeListener(_notice);
     searchFocus.dispose();
     canvasFocus.dispose();
     options.dispose();

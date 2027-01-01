@@ -8,6 +8,7 @@ import 'package:path/path.dart' as p;
 
 import '../gedcom/format.dart';
 import '../gedcom/node.dart';
+import '../gedcom/store.dart';
 import '../i18n.dart';
 import '../import/foreign.dart';
 import '../model/checks.dart';
@@ -72,6 +73,11 @@ class Prefs {
       if (file?.existsSync() ?? false) data = jsonDecode(file!.readAsStringSync()) as Map<String, dynamic>;
     } catch (_) {
       data = {};
+      try {
+        file!.copySync('${file!.path}.abime'); // la prochaine écriture l'effacerait
+      } on FileSystemException {
+        // Illisible jusqu'au bout : rien à garder.
+      }
     }
   }
   List<String> get recents => [...?(data['recents'] as List?)?.cast<String>()];
@@ -84,7 +90,7 @@ class Prefs {
     data[key] = value;
     try {
       file?.parent.createSync(recursive: true);
-      file?.writeAsStringSync(jsonEncode(data));
+      if (file != null) writeTextSafelySync(file!, jsonEncode(data));
     } on FileSystemException {
       // Des réglages perdus ne doivent pas gêner le travail.
     }
@@ -400,7 +406,7 @@ class AppState extends ChangeNotifier {
   Future<void> open(String file) async {
     await flush();
     final bytes = await File(file).readAsBytes();
-    final t = await compute(_parse, bytes);
+    final (t, twins) = await compute(_read, bytes);
     await share.sync();
     await share.stop();
     final keep = (path, isExample);
@@ -422,13 +428,21 @@ class AppState extends ChangeNotifier {
     prefs.opened(file);
     await share.attach();
     notifyListeners();
+    if (twins > 0) {
+      notice.value = tr('${count(twins, 'fiche portait', 'fiches portaient')} le même numéro qu’une autre dans ce fichier. Elles ont reçu un nouveau numéro pour rester visibles. Vérifiez leurs liens de famille.',
+          '${count(twins, 'record', 'records')} had the same number as another in this file. They were given a new number so that they stay visible. Check their family links.');
+    }
     unawaited(share.sync());
   }
+
+  /// Ce qu'il faut dire une fois à l'utilisateur après l'ouverture.
+  final notice = ValueNotifier<String?>(null);
 
   /// Enregistre dans [file] un arbre repris d'un autre logiciel, puis l'ouvre.
   Future<void> adopt(String file, Imported from) async {
     await flush();
-    await File(file).writeAsString(writeGedcom(from.roots), flush: true);
+    if (File(file).existsSync()) await _setAside(file);
+    await writeTree(FamilyTree(from.roots), file);
     if (from.rootId != null) prefs.setRoot(file, from.rootId!);
     if (from.mediaFolder != null) prefs.set('medias', {...?(prefs.data['medias'] as Map?)?.cast<String, dynamic>(), file: [from.mediaFolder]});
     await open(file);
@@ -436,6 +450,22 @@ class AppState extends ChangeNotifier {
   }
 
   static List<GedNode> _parse(Uint8List b) => parseGedcom(decodeGedcom(b));
+  static (List<GedNode>, int) _read(Uint8List b) {
+    final twins = <String>[];
+    return (parseGedcom(decodeGedcom(b), renamed: twins), twins.length);
+  }
+
+  /// Vrai si [file] est le fichier de l'arbre ouvert, même écrit autrement.
+  bool owns(String file) {
+    final mine = path;
+    if (mine == null) return false;
+    if (p.equals(file, mine)) return true;
+    try {
+      return FileSystemEntity.identicalSync(File(file).resolveSymbolicLinksSync(), File(mine).resolveSymbolicLinksSync());
+    } on FileSystemException {
+      return false; // l'un des deux n'existe pas encore
+    }
+  }
 
   Future<void> openExample() async {
     await flush();
@@ -456,7 +486,7 @@ class AppState extends ChangeNotifier {
     await share.stop();
     path = file;
     isExample = false;
-    _backedUp = true;
+    _backedUp = false; // le fichier choisi pouvait déjà contenir un arbre
     _base = null;
     changedOutside = false;
     _stamp = null;
@@ -780,7 +810,8 @@ class AppState extends ChangeNotifier {
     notifyListeners();
   }
 
-  Directory? get _backupFolder => path == null ? null : Directory(p.join(p.dirname(path!), '${p.basenameWithoutExtension(path!)} - sauvegardes'));
+  static Directory _backupsOf(String file) => Directory(p.join(p.dirname(file), '${p.basenameWithoutExtension(file)} - sauvegardes'));
+  Directory? get _backupFolder => path == null ? null : _backupsOf(path!);
 
   /// Les copies de l'arbre ouvert, la plus récente d'abord. La date est celle
   /// du nom : une copie peut garder la date du fichier d'origine.
@@ -835,6 +866,18 @@ class AppState extends ChangeNotifier {
     if (_saving == job) _saving = null;
   }
 
+  /// Copie [target] dans le dossier des sauvegardes, sous la date du moment.
+  static Future<void> _setAside(String target) async {
+    final d = DateTime.now().toIso8601String().substring(0, 16).replaceAll('T', ' ').replaceAll(':', 'h');
+    final dir = _backupsOf(target), name = p.join(dir.path, '${p.basenameWithoutExtension(target)} $d');
+    await dir.create();
+    var copy = '$name.ged';
+    for (var i = 2; File(copy).existsSync(); i++) {
+      copy = '$name ($i).ged'; // deux copies dans la même minute
+    }
+    await File(target).copy(copy);
+  }
+
   Future<void> _write() async {
     if (locked) return;
     final target = path!;
@@ -846,14 +889,7 @@ class AppState extends ChangeNotifier {
       }
       if (!_backedUp && File(target).existsSync()) {
         // Première modification de la séance : l'original est mis de côté.
-        final d = DateTime.now().toIso8601String().substring(0, 16).replaceAll('T', ' ').replaceAll(':', 'h');
-        final dir = _backupFolder!, name = p.join(dir.path, '${p.basenameWithoutExtension(target)} $d');
-        await dir.create();
-        var copy = '$name.ged';
-        for (var i = 2; File(copy).existsSync(); i++) {
-          copy = '$name ($i).ged'; // deux copies dans la même minute
-        }
-        await File(target).copy(copy);
+        await _setAside(target);
         _backedUp = true;
       }
       final written = tree, mark = share.mark;
@@ -876,9 +912,7 @@ class AppState extends ChangeNotifier {
     final roots = [...t.roots], head = roots[0] = roots[0].clone();
     if (!isVersion7(roots)) head.setText('CHAR', 'UTF-8');
     head.setText(formatTag, '$treeFormat');
-    final tmp = File('$target.tmp');
-    await tmp.writeAsString(writeGedcom(roots), flush: true);
-    await tmp.rename(target);
+    await writeTextSafely(target, writeGedcom(roots));
   }
 
   Future<void> saveAs(String file) async {

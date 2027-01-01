@@ -8,6 +8,7 @@ import 'package:file_selector/file_selector.dart';
 import 'package:flutter/material.dart';
 import 'package:url_launcher/url_launcher.dart';
 
+import '../gedcom/store.dart';
 import '../i18n.dart';
 import '../model/context.dart';
 import '../model/travels.dart';
@@ -123,7 +124,7 @@ class ContextEditorState extends State<ContextEditor> {
     if (loc == null) return;
     final path = loc.path.toLowerCase().endsWith('.json') ? loc.path : '${loc.path}.json';
     try {
-      await File(path).writeAsString(writeEras(book.eras));
+      await writeTextSafely(path, writeEras(book.eras));
       _say(tr('Liste exportée : $path', 'List exported: $path'));
     } on FileSystemException catch (e) {
       _say(tr('Écriture impossible : ${e.message}', 'Could not write: ${e.message}'));

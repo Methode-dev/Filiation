@@ -6,6 +6,7 @@ import 'package:file_selector/file_selector.dart';
 import 'package:flutter/material.dart';
 import 'package:url_launcher/url_launcher.dart';
 
+import '../gedcom/store.dart';
 import '../i18n.dart';
 import '../model/layout.dart';
 import '../model/tree.dart';
@@ -61,11 +62,13 @@ class _ExportState extends State<_Export> {
       message = null;
     });
     try {
-      await File(path).writeAsBytes(await make());
+      if (widget.st.owns(path)) throw FileSystemException(tr('Choisissez un autre nom que celui de l’arbre ouvert', 'Choose another name than the open tree'));
+      await writeSafely(path, await make());
       message = tr('Enregistré : $path', 'Saved: $path');
       if (ext != 'ged') await launchUrl(Uri.file(path));
     } catch (e) {
-      message = tr('Export impossible : $e', 'Could not export: $e');
+      final why = e is FileSystemException ? e.message : '$e';
+      message = tr('Export impossible : $why', 'Could not export: $why');
     }
     if (mounted) setState(() => busy = false);
   }

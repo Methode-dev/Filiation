@@ -1,5 +1,6 @@
 import 'dart:io';
 
+import 'package:filiation/gedcom/format.dart';
 import 'package:filiation/gedcom/node.dart';
 import 'package:filiation/i18n.dart';
 import 'package:filiation/model/tree.dart';
@@ -18,6 +19,7 @@ AppState computer(String n) {
 }
 
 String state(FamilyTree t) => ([for (final r in t.roots) if (r.xref != null) '${r.xref} ${([for (final c in r.children) flat(c)]..sort()).join()}']..sort()).join('\n');
+List<GedNode> example() => parseGedcom(File('assets/exemple.ged').readAsStringSync());
 FamilyTree onDisk(AppState s) => FamilyTree(parseGedcom(decodeGedcom(File(s.path!).readAsBytesSync())));
 
 Future<(AppState, AppState)> pair() async {
@@ -201,5 +203,166 @@ void main() {
     }
     expect(cloudFolders(env: {'HOME': tmp.path}, system: 'macos').map((c) => c.$1).toSet(), {Cloud.icloud, Cloud.onedrive, Cloud.google, Cloud.dropbox});
     expect(cloudFolders(env: {'HOME': p.join(tmp.path, 'vide')}, system: 'macos'), isEmpty);
+  });
+
+  // ------------------------------------------------ versions mélangées, dossiers abîmés
+
+  String journal(String device) => p.join(cloud.path, 'Roy', 'journal', '$device.jsonl');
+  Map<String, dynamic> settings(AppState s) => ((s.prefs.data['partages'] as Map)[s.path] as Map).cast<String, dynamic>();
+
+  /// Réécrit un journal comme le ferait une version d'avant la 1.0.
+  void aged(File f) => f.writeAsStringSync(f.readAsStringSync().replaceAll(RegExp(r',"regles":\d+'), ''));
+
+  test('un arbre réuni par la 0.10 ne défait pas le travail des autres', () async {
+    final (a, b) = await pair();
+    a.edit('preuve', (e) => e.rec('I1').child('FAMC')!.add('_PROOF', '@S1@').add('_PARE', '@I2@'));
+    await meet([a, b]);
+    a.edit('écartée', (e) => e.rec('I1').child('FAMC')!.child('_PROOF')!.add('_ASIDE', 'homonyme'));
+    b.edit('écartée', (e) => e.rec('I1').child('FAMC')!.child('_PROOF')!.add('_ASIDE', 'autre acte'));
+    await meet([a, b]);
+    final good = state(a.tree), sent = {for (final x in b.share.peers) x.device: x.count};
+    expect(a.share.disputes, hasLength(1));
+    expect(state(b.tree), good);
+    // Le même appareil, resté en 0.10 : autres règles, et aucun réglage « regles ».
+    final file = b.path!, device = b.share.device, origin = parseGedcom(File(p.join(cloud.path, 'Roy', 'origine.ged')).readAsStringSync());
+    await b.close();
+    final logs = [for (final f in Directory(p.join(cloud.path, 'Roy', 'journal')).listSync().whereType<File>()) ...readLog(p.basenameWithoutExtension(f.path), f.readAsStringSync())];
+    final old = replay(origin, logs, rules: 1).roots;
+    expect(state(FamilyTree(old)), isNot(good));
+    File(file).writeAsStringSync(writeGedcom(old));
+    final all = (b.prefs.data['partages'] as Map).cast<String, dynamic>();
+    b.prefs.set('partages', {...all, file: {...(all[file] as Map)}..remove('regles')});
+    b.dispose();
+    // Mis à jour, il rejoint les autres sans rien leur imposer.
+    final again = computer('b');
+    await again.open(file);
+    await meet([again, a]);
+    expect(state(again.tree), good);
+    expect(state(a.tree), good);
+    expect(state(onDisk(again)), good);
+    expect(again.share.disputes, hasLength(1), reason: 'la contradiction est enfin signalée');
+    expect({for (final x in again.share.peers) x.device: x.count}, sent, reason: 'aucune modification inventée par $device');
+    expect(settings(again)['regles'], mergeRules);
+    // Une vraie modification faite juste avant la mise à jour part quand même.
+    note(again, 'I3', 'après');
+    await meet([again, a]);
+    expect(a.tree.persons['I3']!.note, contains('après'));
+    a.dispose();
+    again.dispose();
+  });
+
+  test('une modification faite en 0.10 sans réseau survit à la mise à jour', () async {
+    final (a, b) = await pair();
+    a.edit('preuve', (e) => e.rec('I1').child('FAMC')!.add('_PROOF', '@S1@').add('_PARE', '@I2@'));
+    await meet([a, b]);
+    a.edit('x', (e) => e.rec('I1').child('FAMC')!.child('_PROOF')!.add('_ASIDE', 'un'));
+    b.edit('x', (e) => e.rec('I1').child('FAMC')!.child('_PROOF')!.add('_ASIDE', 'deux'));
+    await meet([a, b]);
+    final file = b.path!, origin = parseGedcom(File(p.join(cloud.path, 'Roy', 'origine.ged')).readAsStringSync());
+    await b.close();
+    final logs = [for (final f in Directory(p.join(cloud.path, 'Roy', 'journal')).listSync().whereType<File>()) ...readLog(p.basenameWithoutExtension(f.path), f.readAsStringSync())];
+    File(file).writeAsStringSync(writeGedcom(FamilyTree(replay(origin, logs, rules: 1).roots).edit((e) => e.rec('I2').add('NOTE', 'dans le train')).roots));
+    final all = (b.prefs.data['partages'] as Map).cast<String, dynamic>();
+    b.prefs.set('partages', {...all, file: {...(all[file] as Map)}..remove('regles')});
+    b.dispose();
+    final again = computer('b');
+    await again.open(file);
+    await meet([again, a]);
+    expect(a.tree.persons['I2']!.note, contains('dans le train'));
+    expect(state(again.tree), state(a.tree));
+    expect(a.share.disputes, hasLength(1));
+    a.dispose();
+    again.dispose();
+  });
+
+  test('un appareil resté à une ancienne version est signalé', () async {
+    final (a, b) = await pair();
+    note(b, 'I1', 'mot');
+    await b.share.sync();
+    final device = b.share.device;
+    aged(File(journal(device)));
+    await a.share.sync();
+    expect(a.share.peers.singleWhere((x) => x.device == device).old, isTrue);
+    expect(a.tree.persons['I1']!.note, contains('mot'));
+    a.dispose();
+    b.dispose();
+  });
+
+  test('un journal écrit avec des règles plus récentes attend la mise à jour', () async {
+    final (a, b) = await pair();
+    note(b, 'I1', 'du futur');
+    await b.share.sync();
+    final f = File(journal(b.share.device));
+    f.writeAsStringSync(f.readAsStringSync().replaceAll('"regles":$mergeRules', '"regles":${mergeRules + 1}'));
+    final before = state(a.tree);
+    await a.share.sync();
+    expect(a.share.state, ShareState.away);
+    expect(a.share.problem, newerText);
+    expect(state(a.tree), before);
+    a.dispose();
+    b.dispose();
+  });
+
+  test('doublons créés par OneDrive, dossier incomplet : rien ne se perd', () async {
+    final (a, b) = await pair();
+    note(a, 'I1', 'un');
+    note(b, 'I2', 'deux');
+    await meet([a, b]);
+    final da = a.share.device, log = File(journal(da));
+    // OneDrive garde l'ancienne version sous le vrai nom et la bonne à côté.
+    final full = log.readAsStringSync();
+    log.copySync(journal('$da-PC-SALON'));
+    log.writeAsStringSync('');
+    File(p.join(cloud.path, 'Roy', 'partage-PC-SALON.json')).writeAsStringSync('{}');
+    File(p.join(cloud.path, 'Roy', 'journal', 'desktop.ini')).writeAsStringSync('[x]');
+    final want = state(b.tree);
+    await b.share.sync();
+    expect(state(b.tree), want, reason: 'un journal devenu vide ne retire rien');
+    await meet([a, b]);
+    expect(log.readAsStringSync(), full, reason: 'l’appareil remet son journal entier');
+    // Le dossier des journaux disparaît tout entier.
+    Directory(p.join(cloud.path, 'Roy', 'journal')).deleteSync(recursive: true);
+    note(b, 'I3', 'trois');
+    await meet([a, b]);
+    expect(state(a.tree), state(b.tree));
+    expect(a.tree.persons['I3']!.note, contains('trois'));
+    // La carte manque : on attend, sans rien écrire d'autre.
+    final card = File(p.join(cloud.path, 'Roy', 'partage.json')), kept = card.readAsStringSync();
+    card.deleteSync();
+    note(a, 'I4', 'quatre');
+    await a.share.sync();
+    expect(a.share.state, ShareState.away);
+    card.writeAsStringSync(kept);
+    await meet([a, b]);
+    expect(b.tree.persons['I4']!.note, contains('quatre'));
+    a.dispose();
+    b.dispose();
+  });
+
+  test('horloges fausses : l’ordre ne dépend pas de l’heure', () {
+    final o = example();
+    Entry e(String d, int n, int turn, DateTime at, String text, Map<String, int> seen) => Entry(
+        device: d, n: n, turn: turn, seen: seen, at: at, by: d, label: '', changes: changesBetween(o, FamilyTree(o).edit((x) => x.rec('I1').add('NOTE', text)).roots));
+    String run(DateTime x, DateTime y) => state(FamilyTree(replay(o, [e('aaaa', 1, 1, x, 'un', {}), e('bbbb', 1, 2, y, 'deux', {'aaaa': 1})]).roots));
+    expect(run(DateTime(1999), DateTime(2040)), run(DateTime(2040), DateTime(1999)));
+  });
+
+  test('coupure pendant l’écriture du journal : la suite reste lisible', () async {
+    final (a, b) = await pair();
+    note(a, 'I1', 'entier');
+    await a.share.sync();
+    final file = a.path!, mine = Directory(p.join(tmp.path, 'a', 'partages')).listSync(recursive: true).whereType<File>().firstWhere((f) => f.path.endsWith('${a.share.device}.jsonl'));
+    await a.close();
+    a.dispose();
+    mine.writeAsStringSync('{"n":2,"t":5,"see', mode: FileMode.append);
+    final again = computer('a');
+    await again.open(file);
+    expect(again.share.state, ShareState.ready);
+    note(again, 'I2', 'ensuite');
+    await meet([again, b]);
+    expect(b.tree.persons['I2']!.note, contains('ensuite'));
+    expect(state(again.tree), state(b.tree));
+    again.dispose();
+    b.dispose();
   });
 }

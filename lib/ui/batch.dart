@@ -6,6 +6,7 @@ import 'dart:io';
 import 'package:file_selector/file_selector.dart';
 import 'package:flutter/material.dart';
 
+import '../gedcom/store.dart';
 import '../i18n.dart';
 import '../model/tree.dart';
 import '../report/writers.dart';
@@ -94,9 +95,9 @@ class _ExportState extends State<_Export> {
     if (loc == null) return;
     final path = loc.path.toLowerCase().endsWith('.$ext') ? loc.path : '${loc.path}.$ext';
     try {
-      if (path == st.path) throw FileSystemException(tr('Choisissez un autre nom que celui de l’arbre ouvert', 'Choose another name than the open tree'));
+      if (st.owns(path)) throw FileSystemException(tr('Choisissez un autre nom que celui de l’arbre ouvert', 'Choose another name than the open tree'));
       if (table) {
-        await File(path).writeAsBytes(await writeReport(peopleTable(widget.who, st.sosa, hideLiving: hide), ReportFormat.csv));
+        await writeSafely(path, await writeReport(peopleTable(widget.who, st.sosa, hideLiving: hide), ReportFormat.csv));
       } else {
         await AppState.writeTree(partialTree(st.tree, widget.who.toSet(), hide ? {for (final p in widget.who) if (p.maybeLiving) p} : {}), path);
       }

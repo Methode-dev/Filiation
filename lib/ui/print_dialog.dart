@@ -1,4 +1,3 @@
-import 'dart:io';
 import 'dart:math';
 import 'dart:ui' as ui;
 
@@ -6,6 +5,7 @@ import 'package:file_selector/file_selector.dart';
 import 'package:flutter/material.dart';
 import 'package:url_launcher/url_launcher.dart';
 
+import '../gedcom/store.dart';
 import '../i18n.dart';
 import '../model/tree.dart';
 import '../report/print_tree.dart';
@@ -64,7 +64,7 @@ class PrintViewState extends State<PrintView> {
     final path = loc.path.toLowerCase().endsWith('.pdf') ? loc.path : '${loc.path}.pdf';
     setState(() => busy = true);
     try {
-      await File(path).writeAsBytes(await printPdf(plan, widget.fonts));
+      await writeSafely(path, await printPdf(plan, widget.fonts));
       message = tr('Enregistré : $path', 'Saved: $path');
       await launchUrl(Uri.file(path));
     } catch (e) {

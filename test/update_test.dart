@@ -17,6 +17,21 @@ void main() {
     expect(newer('0.1.0', '0.1.0'), isFalse);
     expect(newer('0.1.0', '0.2.0'), isFalse);
     expect(newer('n’importe quoi', '0.1.0'), isFalse);
+    // Une version candidate reçoit la suivante, puis la version finale.
+    expect(newer('v1.0.0', '1.0.0-rc.1'), isTrue);
+    expect(newer('1.0.0-rc.10', '1.0.0-rc.9'), isTrue);
+    expect(newer('1.0.0-rc.1', '1.0.0'), isFalse);
+    expect(newer('1.0.0-rc.1', '0.11.0'), isTrue);
+    for (final v in ['0.10.0', '0.11.0']) {
+      expect(newer('v1.0.0', v), isTrue);
+    }
+  });
+  test('Windows : le numéro écrit dans l’archive est celui que Filiation attend', () {
+    final yml = File('.github/workflows/compilation.yml').readAsStringSync();
+    final rule = RegExp(r"Select-String '(\^version:[^']+)' pubspec").firstMatch(yml)![1]!;
+    for (final v in ['1.0.0', '1.0.0-rc.1', '0.11.0']) {
+      expect(RegExp(rule).firstMatch('version: $v+23')![1], v);
+    }
   });
   test('lecture d’une release', () {
     final r = Release.parse(release(), 'macos')!;

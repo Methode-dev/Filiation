@@ -26,10 +26,14 @@ const _owner = 'Methode-dev';
 
 /// Vrai si [a] est plus récente que [b]. « 0.10.0 » passe après « 0.9.2 ».
 bool newer(String a, String b) {
-  List<int>? n(String v) => RegExp(r'^v?(\d+)\.(\d+)\.(\d+)$').firstMatch(v.trim())?.groups([1, 2, 3]).map((x) => int.parse(x!)).toList();
+  // « 1.0.0-rc.2 » passe après « 1.0.0-rc.1 » et avant « 1.0.0 ».
+  List<int>? n(String v) {
+    final m = RegExp(r'^v?(\d+)\.(\d+)\.(\d+)(?:-rc\.(\d+))?$').firstMatch(v.trim());
+    return m == null ? null : [for (var i = 1; i < 5; i++) int.parse(m[i] ?? '999999')];
+  }
   final x = n(a), y = n(b);
   if (x == null || y == null) return false;
-  for (var i = 0; i < 3; i++) {
+  for (var i = 0; i < 4; i++) {
     if (x[i] != y[i]) return x[i] > y[i];
   }
   return false;

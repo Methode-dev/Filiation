@@ -1,12 +1,12 @@
 /// Les preuves d'un lien, le chemin entre deux personnes et la liste à consolider.
 library;
 
-import 'dart:io';
 
 import 'package:file_selector/file_selector.dart';
 import 'package:flutter/material.dart';
 import 'package:url_launcher/url_launcher.dart';
 
+import '../gedcom/store.dart';
 import '../gedcom/date.dart';
 import '../i18n.dart';
 import '../model/proof.dart';
@@ -383,7 +383,7 @@ class _ChainState extends State<_Chain> {
     setState(() => busy = true);
     String said;
     try {
-      await File(path).writeAsBytes(await writeReport(r, ReportFormat.pdf));
+      await writeSafely(path, await writeReport(r, ReportFormat.pdf));
       said = tr('Enregistré : $path', 'Saved: $path');
       await launchUrl(Uri.file(path));
     } catch (e) {
