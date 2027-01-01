@@ -111,6 +111,9 @@ ThemeData appTheme() {
   );
 }
 
+/// Grossissement du texte demandé par l'ordinateur : 1 d'ordinaire, 2 à 200 %.
+double textGrowth(BuildContext c) => MediaQuery.textScalerOf(c).scale(14) / 14;
+
 TextStyle get small => TextStyle(fontSize: 13.5, height: 1.35, color: C.dim);
 const strong = TextStyle(fontWeight: FontWeight.w600);
 const h2 = TextStyle(fontSize: 26, height: 1.06, fontWeight: FontWeight.w800, letterSpacing: -.4);

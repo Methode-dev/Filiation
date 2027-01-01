@@ -417,6 +417,9 @@ class SceneViewState extends State<SceneView> with TickerProviderStateMixin {
     _goTo(Camera(w, cam.sx, cam.sy));
   }
 
+  @visibleForTesting
+  bool get moving => _morph.isAnimating || _pull.isAnimating || _move.isAnimating;
+
   void fitAll() => setState(() {
         _free = false;
         _goTo(scene.fit(size));
@@ -454,6 +457,14 @@ class SceneViewState extends State<SceneView> with TickerProviderStateMixin {
     _move.stop();
     _free = true;
     setState(() => scene.zoom(cam, f, at, size));
+  }
+
+  /// Ce qu'un lecteur d'écran dit du dessin : la vue, puis la personne choisie.
+  String get _spoken {
+    final st = widget.state, p = st.selected;
+    return p == null
+        ? tr('${st.view.label}, autour de ${st.root.name}. Les flèches passent d’une personne à l’autre.', '${st.view.label}, around ${st.root.name}. Arrow keys move from one person to the next.')
+        : [p.name, p.span, st.kinship.relation(p)].where((s) => s.isNotEmpty).join(', ');
   }
 
   Offset? _down;
@@ -505,6 +516,7 @@ class SceneViewState extends State<SceneView> with TickerProviderStateMixin {
             onExit: (_) => setState(() => hovered = null),
             child: GestureDetector(
               behavior: HitTestBehavior.opaque,
+              excludeFromSemantics: true, // les flèches et la fiche en tiennent lieu
               supportedDevices: const {PointerDeviceKind.mouse, PointerDeviceKind.touch, PointerDeviceKind.stylus},
               onPanStart: (_) {
                 _move.stop();
@@ -528,7 +540,12 @@ class SceneViewState extends State<SceneView> with TickerProviderStateMixin {
                 _lastTap = now;
                 _lastPerson = p;
               },
-              child: ClipRect(
+              child: Semantics(
+                container: true,
+                image: true,
+                liveRegion: true,
+                label: _spoken,
+                child: ClipRect(
                 child: RepaintBoundary(
                   child: AnimatedBuilder(
                     animation: Listenable.merge([_morph, _pull, _move, scene.redraw]),
@@ -544,6 +561,7 @@ class SceneViewState extends State<SceneView> with TickerProviderStateMixin {
                     ),
                   ),
                 ),
+              ),
               ),
             ),
           ),

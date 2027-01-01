@@ -11,6 +11,14 @@ import 'tree.dart';
 
 /// Forme sonore approximative d'un nom français (Maurel et Morelle se valent).
 String phonetic(String s) {
+  if (_sounds.length > 50000) _sounds.clear();
+  return _sounds[s] ??= _phonetic(s);
+}
+
+/// Les mêmes noms reviennent sans cesse dans un arbre.
+final Map<String, String> _sounds = {};
+
+String _phonetic(String s) {
   var t = fold(s).replaceAll(RegExp('[^a-z]'), '');
   const rules = [
     (r'^h', ''), (r'ph', 'f'), (r'(eau|au)x?', 'o'), (r'ai|ei|ey|ay|oe', 'e'), //

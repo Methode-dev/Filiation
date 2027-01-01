@@ -156,10 +156,10 @@ class _UpdatesState extends State<_Updates> {
           content: SizedBox(
               width: 430,
               child: Column(mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.start, children: [
-                Row(children: [
+                MergeSemantics(child: Row(children: [
                   Expanded(child: Text(tr('Vérifier les mises à jour au démarrage', 'Check for updates at startup'), style: strong)),
                   Switch(value: widget.st.checksUpdates, onChanged: (v) => setState(() => widget.st.setChecksUpdates(v))),
-                ]),
+                ])),
                 Text(tr('Filiation demande à GitHub le numéro de la dernière version. Rien de votre arbre n’est envoyé.', 'Filiation asks GitHub for the latest version number. Nothing from your tree is sent.'), style: small),
                 const SizedBox(height: 14),
                 Text(busy ? tr('Vérification…', 'Checking…') : answer ?? ''),

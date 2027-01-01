@@ -17,7 +17,9 @@ import 'state.dart';
 import 'theme.dart';
 import 'trip.dart';
 
-const tripBarHeight = 104.0;
+/// Hauteur de la barre des années. En grand texte, les boutons passent sous la frise.
+double tripBarHeight(BuildContext c) => _stacked(c) ? 92 + 62 * textGrowth(c) : 104;
+bool _stacked(BuildContext c) => textGrowth(c) > 1.3;
 
 /// L'année et le bilan, posés sur la carte sans gêner la souris.
 class TripYear extends StatelessWidget {
@@ -102,38 +104,46 @@ class TripBar extends StatelessWidget {
   const TripBar(this.trip, {super.key, this.onFilm});
   @override
   Widget build(BuildContext context) => Container(
-      height: tripBarHeight,
+      height: tripBarHeight(context),
       decoration: BoxDecoration(color: C.deep, border: Border(top: BorderSide(color: C.line))),
       padding: const EdgeInsets.fromLTRB(18, 8, 18, 6),
       child: ListenableBuilder(
           listenable: trip,
           builder: (_, __) => !trip.ready
               ? const SizedBox.shrink()
-              : Row(children: [
-                  Btn(
-                      icon: trip.playing ? Icons.pause : Icons.play_arrow,
-                      label: trip.playing ? tr('Pause', 'Pause') : tr('Lecture', 'Play'),
-                      on: true,
-                      onTap: trip.playing ? trip.pause : trip.play),
-                  const SizedBox(width: 16),
-                  Expanded(child: _Track(trip)),
-                  const SizedBox(width: 16),
-                  Column(mainAxisAlignment: MainAxisAlignment.center, crossAxisAlignment: CrossAxisAlignment.start, children: [
-                    Text(tr('Probable pendant', 'Probable for'), style: small),
-                    const SizedBox(height: 3),
-                    PopupMenuButton<int>(
-                        tooltip: tr('Combien d’années une trace rend une présence probable', 'How many years a trace makes a presence probable'),
-                        initialValue: trip.span,
-                        onSelected: trip.setSpan,
-                        itemBuilder: (_) => [for (final n in Trip.spans) PopupMenuItem(value: n, height: 36, child: Text(tr('$n ans', '$n years')))],
-                        child: Container(
-                            padding: const EdgeInsets.fromLTRB(11, 7, 6, 7),
-                            decoration: BoxDecoration(color: C.lift, borderRadius: BorderRadius.circular(6)),
-                            child: Row(mainAxisSize: MainAxisSize.min, children: [Text(tr('${trip.span} ans', '${trip.span} years'), style: strong), const Icon(Icons.expand_more, size: 18)]))),
-                  ]),
-                  const SizedBox(width: 12),
-                  Btn(icon: Icons.movie_outlined, label: tr('Vidéo', 'Video'), tip: tr('Exporter cette carte en vidéo', 'Export this map as a video'), onTap: onFilm),
-                ])));
+              : _stacked(context)
+                  ? Column(children: [Expanded(child: _Track(trip)), const SizedBox(height: 6), Row(children: [_play(), const SizedBox(width: 12), _span(context), const Spacer(), _film()])])
+                  : Row(children: [
+                      _play(),
+                      const SizedBox(width: 16),
+                      Expanded(child: _Track(trip)),
+                      const SizedBox(width: 16),
+                      Column(mainAxisAlignment: MainAxisAlignment.center, crossAxisAlignment: CrossAxisAlignment.start, children: [
+                        Text(tr('Probable pendant', 'Probable for'), style: small),
+                        const SizedBox(height: 3),
+                        _span(context),
+                      ]),
+                      const SizedBox(width: 12),
+                      _film(),
+                    ])));
+
+  Widget _play() => Btn(
+      icon: trip.playing ? Icons.pause : Icons.play_arrow,
+      label: trip.playing ? tr('Pause', 'Pause') : tr('Lecture', 'Play'),
+      on: true,
+      onTap: trip.playing ? trip.pause : trip.play);
+
+  Widget _film() => Btn(icon: Icons.movie_outlined, label: tr('Vidéo', 'Video'), tip: tr('Exporter cette carte en vidéo', 'Export this map as a video'), onTap: onFilm);
+
+  Widget _span(BuildContext context) => PopupMenuButton<int>(
+      tooltip: tr('Combien d’années une trace rend une présence probable', 'How many years a trace makes a presence probable'),
+      initialValue: trip.span,
+      onSelected: trip.setSpan,
+      itemBuilder: (_) => [for (final n in Trip.spans) PopupMenuItem(value: n, height: 36, child: Text(tr('$n ans', '$n years')))],
+      child: Container(
+          padding: const EdgeInsets.fromLTRB(11, 7, 6, 7),
+          decoration: BoxDecoration(color: C.lift, borderRadius: BorderRadius.circular(6)),
+          child: Row(mainAxisSize: MainAxisSize.min, children: [Text(tr('${trip.span} ans', '${trip.span} years'), style: strong), const Icon(Icons.expand_more, size: 18)])));
 }
 
 class _Track extends StatelessWidget {
@@ -142,8 +152,8 @@ class _Track extends StatelessWidget {
   static const _inset = 12.0;
   @override
   Widget build(BuildContext context) => LayoutBuilder(builder: (_, box) {
-        final a = trip.first, b = trip.last, w = box.maxWidth - 2 * _inset;
-        final step = [10, 20, 50, 100, 200].firstWhere((s) => w / ((b - a) / s) > 52, orElse: () => 500);
+        final a = trip.first, b = trip.last, w = box.maxWidth - 2 * _inset, k = max(1.0, textGrowth(context));
+        final step = [10, 20, 50, 100, 200].firstWhere((s) => w / ((b - a) / s) > 52 * k, orElse: () => 500);
         return Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
           Expanded(child: ExcludeSemantics(child: CustomPaint(painter: _Bars(trip.counts, trip.year - a, _inset)))),
           SizedBox(
@@ -168,10 +178,10 @@ class _Track extends StatelessWidget {
                         trip.setYear(v.round());
                       }))),
           SizedBox(
-              height: 17,
+              height: 17 * k,
               child: Stack(clipBehavior: Clip.none, children: [
                 for (var y = (a / step).ceil() * step; y <= b; y += step)
-                  Positioned(left: _inset + (y - a) / (b - a) * w - 20, width: 40, child: Text('$y', textAlign: TextAlign.center, style: small.copyWith(fontSize: 12)))
+                  Positioned(left: _inset + (y - a) / (b - a) * w - 20 * k, width: 40 * k, child: Text('$y', textAlign: TextAlign.center, style: small.copyWith(fontSize: 12)))
               ])),
         ]);
       });

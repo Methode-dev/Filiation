@@ -242,19 +242,20 @@ class Lineage {
 List<Lineage> lineages(Person root, {int wanted = 6}) {
   final taken = {root};
   final open = <Person, List<Person>>{};
+  final placed = <Person>{}; // tous ceux des branches ouvertes
 
   // Chaque ancêtre va à la première branche qui l'atteint, au plus court.
   List<List<Person>> split(List<Person> heads) {
     final owner = <Person, int>{};
     final queue = <Person>[];
     for (var i = 0; i < heads.length; i++) {
-      if (taken.contains(heads[i]) || owner.containsKey(heads[i])) continue;
+      if (taken.contains(heads[i]) || owner.containsKey(heads[i]) || placed.contains(heads[i])) continue;
       owner[heads[i]] = i;
       queue.add(heads[i]);
     }
     for (var i = 0; i < queue.length; i++) {
       for (final p in queue[i].lineParents) {
-        if (taken.contains(p) || owner.containsKey(p) || open.values.any((m) => m.contains(p))) continue;
+        if (taken.contains(p) || owner.containsKey(p) || placed.contains(p)) continue;
         owner[p] = owner[queue[i]]!;
         queue.add(p);
       }
@@ -269,7 +270,9 @@ List<Lineage> lineages(Person root, {int wanted = 6}) {
     final heads = p.lineParents;
     final parts = split(heads);
     for (var i = 0; i < heads.length; i++) {
-      if (parts[i].isNotEmpty) open[heads[i]] = parts[i];
+      if (parts[i].isEmpty) continue;
+      open[heads[i]] = parts[i];
+      placed.addAll(parts[i]);
     }
   }
 
@@ -278,7 +281,7 @@ List<Lineage> lineages(Person root, {int wanted = 6}) {
     final next = open.keys.where((p) => open[p]!.length > 1).fold<Person?>(
         null, (a, b) => a == null || open[b]!.length > open[a]!.length ? b : a);
     if (next == null) break;
-    open.remove(next);
+    placed.removeAll(open.remove(next)!);
     taken.add(next);
     expand(next);
   }

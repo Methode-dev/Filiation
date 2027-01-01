@@ -11,6 +11,10 @@ class MainFlutterWindow: NSWindow {
 
     RegisterGeneratedPlugins(registry: flutterViewController)
     VideoChannel.register(flutterViewController.engine.binaryMessenger)
+    FlutterMethodChannel(name: "filiation/system", binaryMessenger: flutterViewController.engine.binaryMessenger)
+      .setMethodCallHandler { call, result in
+        call.method == "calm" ? result(NSWorkspace.shared.accessibilityDisplayShouldReduceMotion) : result(FlutterMethodNotImplemented)
+      }
 
     super.awakeFromNib()
   }

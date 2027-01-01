@@ -1,4 +1,5 @@
 import 'dart:io';
+import 'dart:math';
 
 import 'package:file_selector/file_selector.dart';
 import 'package:flutter/material.dart';
@@ -349,7 +350,7 @@ class WorkspaceState extends State<Workspace> with TickerProviderStateMixin {
           Expanded(
               child: Stack(children: [
             Positioned.fill(
-                bottom: timed ? tripBarHeight : thread ? 78 : 0,
+                bottom: timed ? tripBarHeight(context) : thread ? threadBarHeight(context) : 0,
                 child: Listener(
                     onPointerDown: (_) => canvas ? canvasFocus.requestFocus() : null,
                     child: switch (st.view) {
@@ -369,12 +370,12 @@ class WorkspaceState extends State<Workspace> with TickerProviderStateMixin {
                   ])),
             if (timed) ...[
               Positioned(left: 24, top: 66, child: TripYear(trip)),
-              if (MediaQuery.sizeOf(context).height > 680) Positioned(left: 14, bottom: tripBarHeight + 14, child: IgnorePointer(child: TripLegend(trip))),
+              if (MediaQuery.sizeOf(context).height > 680) Positioned(left: 14, bottom: tripBarHeight(context) + 14, child: IgnorePointer(child: TripLegend(trip))),
               Positioned(left: 0, right: 0, bottom: 0, child: TripBar(trip, onFilm: () => showFilm(context, trip, view: scene.currentState?.seen))),
             ],
             if (canvas && !timed && !thread) Positioned(left: 20, bottom: 16, child: IgnorePointer(child: _status())),
             Positioned(left: 18, right: 18, top: 14, child: _bar()),
-            if (canvas || st.view.depthRange != null) Positioned(right: 18, bottom: timed ? tripBarHeight + 14 : thread ? 98 : 20, child: _controls(canvas)),
+            if (canvas || st.view.depthRange != null) Positioned(right: 18, bottom: timed ? tripBarHeight(context) + 14 : thread ? threadBarHeight(context) + 20 : 20, child: _controls(canvas)),
             if (thread) Positioned(left: 0, right: 0, bottom: 0, child: ThreadBar(st)),
           ])),
         ]))])));
@@ -468,12 +469,14 @@ class _Seam extends CustomPainter {
 }
 
 /// Le chemin entre la personne choisie et la personne centrale.
+double threadBarHeight(BuildContext c) => max(78, 34 + 46 * textGrowth(c));
+
 class ThreadBar extends StatelessWidget {
   final AppState st;
   const ThreadBar(this.st, {super.key});
   @override
   Widget build(BuildContext context) => Container(
-      height: 78,
+      height: threadBarHeight(context),
       decoration: BoxDecoration(color: C.deep, border: Border(top: BorderSide(color: C.red, width: 2))),
       child: ListView.separated(
           scrollDirection: Axis.horizontal,

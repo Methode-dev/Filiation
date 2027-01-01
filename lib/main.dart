@@ -9,6 +9,7 @@ import 'package:path_provider/path_provider.dart';
 
 import 'i18n.dart';
 import 'install.dart';
+import 'motion.dart';
 import 'news.dart';
 import 'ui/home.dart';
 import 'ui/scenes/scene.dart';
@@ -27,6 +28,7 @@ Future<void> main(List<String> args) async {
   }
   final dir = await getApplicationSupportDirectory();
   final state = AppState(Prefs(File(p.join(dir.path, 'reglages.json'))));
+  await readMotion();
   await prepareCloth();
   state.share.support = dir;
   // Après une mise à jour, l'arbre qui était ouvert revient.
@@ -106,6 +108,7 @@ class _FiliationAppState extends State<FiliationApp> with WidgetsBindingObserver
     widget.state.addListener(_announce);
     widget.state.updater.addListener(_announce);
     void back() {
+      unawaited(readMotion());
       widget.state.checkDisk();
       unawaited(widget.state.share.sync());
     }
@@ -160,6 +163,9 @@ class _FiliationAppState extends State<FiliationApp> with WidgetsBindingObserver
           locale: Locale(isFrench ? 'fr' : 'en'),
           supportedLocales: const [Locale('fr'), Locale('en')],
           localizationsDelegates: GlobalMaterialLocalizations.delegates,
+          builder: (context, child) => ValueListenableBuilder(
+              valueListenable: calmed,
+              builder: (_, calm, __) => MediaQuery(data: MediaQuery.of(context).copyWith(disableAnimations: calm || MediaQuery.disableAnimationsOf(context)), child: child!)),
           home: Column(children: [
             Expanded(child: widget.state.mustChooseLook ? FirstLook(widget.state) : widget.state.isOpen ? Workspace(widget.state) : Home(widget.state)),
             UpdateBar(widget.state),

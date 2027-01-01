@@ -4,6 +4,7 @@ import 'dart:math';
 import 'package:filiation/gedcom/date.dart';
 import 'package:filiation/gedcom/node.dart';
 import 'package:filiation/i18n.dart';
+import 'package:filiation/model/checks.dart';
 import 'package:filiation/model/context.dart';
 import 'package:filiation/model/crossings.dart';
 import 'package:filiation/model/kinship.dart';
@@ -259,6 +260,21 @@ void main() {
         final cut = {for (var c = 1 + r.nextInt(3); c > 0; c--) i.links[r.nextInt(i.links.length)]};
         expect(i.of(cut), up.length - reach(root, cut).length, reason: '$why, ${cut.map((l) => '${l.$1.id}-${l.$2.id}')}');
       }
+      // Les boucles signalées sont les vraies, et chaque ancêtre a une seule lignée.
+      bool looped(Person p) {
+        final seen = <Person>{}, todo = [...p.parents];
+        while (todo.isNotEmpty) {
+          final q = todo.removeLast();
+          if (q == p) return true;
+          if (seen.add(q)) todo.addAll(q.parents);
+        }
+        return false;
+      }
+
+      expect({for (final x in checkTree(t)) if (x.rule == Rule.ownAncestor) x.persons.single}, {for (final p in all) if (looped(p)) p}, reason: why);
+      final members = [for (final l in lineages(root)) ...l.members];
+      expect(members.toSet().length, members.length, reason: why);
+      expect(up.containsAll(members), isTrue, reason: why);
       // Un numéro Sosa pair est un père, et sa moitié son enfant.
       final by = {for (final e in sosa.entries) e.value: e.key};
       expect(by.length, sosa.length, reason: why);

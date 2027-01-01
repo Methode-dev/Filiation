@@ -148,7 +148,7 @@ class PersonCard extends StatelessWidget {
     final years = p.birthDate?.ordinal == null || p.deathDate?.ordinal == null ? null : (p.deathDate!.ordinal! - p.birthDate!.ordinal!).floor();
     return Column(key: ValueKey(p.id), crossAxisAlignment: CrossAxisAlignment.start, children: [
       Row(children: [
-        Btn(icon: Icons.close, label: tr('Fermer la fiche', 'Close record'), onTap: () => st.select(null)),
+        Btn(icon: Icons.close, label: textGrowth(context) > 1.3 ? tr('Fermer', 'Close') : tr('Fermer la fiche', 'Close record'), onTap: () => st.select(null)),
         const SizedBox(width: 8),
         Expanded(child: Align(alignment: Alignment.centerRight, child: RefTag(p.ref, about: tr('Référence de la fiche', 'Reference of this record'), quiet: true))),
         const SizedBox(width: 8),

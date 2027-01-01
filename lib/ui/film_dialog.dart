@@ -6,6 +6,7 @@ import 'dart:ui' as ui;
 
 import 'package:file_selector/file_selector.dart';
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:url_launcher/url_launcher.dart';
 
 import '../i18n.dart';
@@ -209,7 +210,7 @@ class FilmViewState extends State<FilmView> {
   @override
   Widget build(BuildContext context) => PopScope(
       canPop: done == null,
-      child: ConstrainedBox(
+      child: CallbackShortcuts(bindings: {const SingleActivator(LogicalKeyboardKey.escape): () => Navigator.maybePop(context)}, child: Focus(autofocus: true, skipTraversal: true, child: ConstrainedBox(
           constraints: const BoxConstraints(maxWidth: 1120, maxHeight: 720),
           child: Padding(
               padding: const EdgeInsets.all(22),
@@ -235,7 +236,7 @@ class FilmViewState extends State<FilmView> {
                     if (ready && !film.isEmpty && _wrongYears == null) Btn(icon: Icons.movie_outlined, label: tr('Créer la vidéo', 'Create the video'), on: true, onTap: _save),
                   ],
                 ]),
-              ]))));
+              ]))))));
 }
 
 class _Still extends CustomPainter {

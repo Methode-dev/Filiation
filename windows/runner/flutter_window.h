@@ -37,6 +37,9 @@ class FlutterWindow : public Win32Window {
                    flutter::MethodResult<flutter::EncodableValue>& result);
   VideoEncoder encoder_;
   std::unique_ptr<flutter::MethodChannel<flutter::EncodableValue>> video_;
+
+  // Tells Dart whether Windows asks for fewer animations.
+  std::unique_ptr<flutter::MethodChannel<flutter::EncodableValue>> system_;
 };
 
 #endif  // RUNNER_FLUTTER_WINDOW_H_

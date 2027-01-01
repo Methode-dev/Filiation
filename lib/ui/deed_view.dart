@@ -310,6 +310,7 @@ class _DeedViewState extends State<DeedView> {
       onPopInvokedWithResult: (did, _) => did ? null : _leave(),
       child: CallbackShortcuts(
           bindings: {
+            const SingleActivator(LogicalKeyboardKey.escape): () => Navigator.maybePop(context),
             SingleActivator(LogicalKeyboardKey.enter, meta: Platform.isMacOS, control: !Platform.isMacOS): () => _save(),
             SingleActivator(LogicalKeyboardKey.enter, meta: Platform.isMacOS, control: !Platform.isMacOS, shift: true): () => _save(next: true),
           },

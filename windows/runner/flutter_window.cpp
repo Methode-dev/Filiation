@@ -32,6 +32,18 @@ bool FlutterWindow::OnCreate() {
   video_->SetMethodCallHandler([this](const auto& call, auto result) {
     OnVideoCall(call, *result);
   });
+  system_ = std::make_unique<flutter::MethodChannel<flutter::EncodableValue>>(
+      flutter_controller_->engine()->messenger(), "filiation/system",
+      &flutter::StandardMethodCodec::GetInstance());
+  system_->SetMethodCallHandler([](const auto& call, auto result) {
+    if (call.method_name() != "calm") {
+      result->NotImplemented();
+      return;
+    }
+    BOOL animated = TRUE;
+    SystemParametersInfo(SPI_GETCLIENTAREAANIMATION, 0, &animated, 0);
+    result->Success(flutter::EncodableValue(animated == FALSE));
+  });
   SetChildContent(flutter_controller_->view()->GetNativeWindow());
 
   flutter_controller_->engine()->SetNextFrameCallback([&]() {

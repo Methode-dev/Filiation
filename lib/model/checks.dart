@@ -64,6 +64,7 @@ List<Issue> checkTree(FamilyTree t) {
 
   String versus(Event a, Event b) => '${a.symbol ?? a.label} ${a.date!.label}, ${b.symbol ?? b.label} ${b.date!.label}';
 
+  final loop = _looped(t);
   for (final p in t.persons.values) {
     final b = p.birth ?? p.baptism, d = p.death;
     final by = p.birthYear, dy = p.deathYear;
@@ -72,7 +73,7 @@ List<Issue> checkTree(FamilyTree t) {
     if (before(p.burial, d)) add(Rule.burialBeforeDeath, [p], versus(d!, p.burial!));
     if (by != null && dy != null && dy - by > 110) add(Rule.tooOld, [p], years(dy - by));
     if (by != null && !p.isDead && now.year - by > 110) add(Rule.noDeath, [p], tr('né${p.isFemale ? 'e' : ''} il y a ${now.year - by} ans, sans décès saisi', 'born ${now.year - by} years ago, no death recorded'));
-    if (_isOwnAncestor(p)) add(Rule.ownAncestor, [p], tr('figure parmi ses propres ancêtres', 'is among their own ancestors'));
+    if (loop.contains(p)) add(Rule.ownAncestor, [p], tr('figure parmi ses propres ancêtres', 'is among their own ancestors'));
     // Des parents adoptifs ou un remariage déclarés expliquent la seconde famille.
     if (p.parentFamilies.where((f) => !f.explained(p)).length > 1) add(Rule.severalParents, [p], tr('${p.parentFamilies.length} couples', '${p.parentFamilies.length} couples'));
     if (p.parentFamilies.isEmpty && p.families.isEmpty && p.company.isEmpty && t.persons.length > 1) add(Rule.alone, [p], '');
@@ -168,6 +169,28 @@ void _duplicates(FamilyTree t, void Function(Rule, List<Person>, String) add) {
       }
     }
   }
+}
+
+/// Ceux qui figurent parmi leurs propres ancêtres. On écarte d'abord, de proche
+/// en proche, qui n'a plus de parents puis qui n'a plus d'enfants : il ne reste
+/// presque personne à vérifier.
+Set<Person> _looped(FamilyTree t) {
+  final left = t.persons.values.toSet();
+  void peel(List<Person> Function(Person) up, List<Person> Function(Person) down) {
+    final n = {for (final p in left) p: up(p).where(left.contains).length};
+    final todo = [for (final e in n.entries) if (e.value == 0) e.key];
+    while (todo.isNotEmpty) {
+      final p = todo.removeLast();
+      left.remove(p);
+      for (final q in down(p)) {
+        if (left.contains(q) && (n[q] = n[q]! - 1) == 0) todo.add(q);
+      }
+    }
+  }
+
+  peel((p) => p.parents, (p) => p.children);
+  if (left.isNotEmpty) peel((p) => p.children, (p) => p.parents);
+  return left.where(_isOwnAncestor).toSet();
 }
 
 bool _isOwnAncestor(Person p) {
