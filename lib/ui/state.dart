@@ -438,8 +438,14 @@ class AppState extends ChangeNotifier {
   String? get redoLabel => _redo.lastOrNull?.$1;
 
   void edit(String label, void Function(TreeEdit e) change) {
-    final next = tree.edit(change);
+    // Les références déjà montrées s'écrivent d'abord : un nom corrigé ou une
+    // fiche retirée ne les change plus.
+    var next = tree.edit((e) {
+      tree.refs.write(e);
+      change(e);
+    });
     if (next.persons.isEmpty) return;
+    if (next.refs.unwritten.isNotEmpty) next = next.edit(next.refs.write);
     _undo.add((label, tree.roots));
     if (_undo.length > undoSteps) _undo.removeAt(0);
     _redo.clear();

@@ -10,7 +10,7 @@ import 'person_card.dart';
 import 'state.dart';
 import 'theme.dart';
 
-enum _Sort { sosa, name, birth, marriage, death, place, job }
+enum _Sort { sosa, ref, name, birth, marriage, death, place, job }
 
 class PeopleList extends StatefulWidget {
   final AppState state;
@@ -51,6 +51,7 @@ class _PeopleListState extends State<PeopleList> {
       final k = switch (sort) {
         _Sort.sosa => c<BigInt>(st.sosa[a], st.sosa[b]),
         _Sort.marriage => c<num>(_wed(a), _wed(b)),
+        _Sort.ref => c(a.ref, b.ref),
         _Sort.name => c(a.sortKey, b.sortKey),
         _Sort.birth => c<num>(a.birthDate?.ordinal, b.birthDate?.ordinal),
         _Sort.death => c<num>(a.deathDate?.ordinal, b.deathDate?.ordinal),
@@ -80,7 +81,7 @@ class _PeopleListState extends State<PeopleList> {
 
   /// Les colonnes les moins utiles cèdent la place dans une fenêtre étroite.
   Widget _table(double width) {
-    final places = width > 640, jobs = width > 820;
+    final places = width > 640, jobs = width > 820, refs = width > 980;
     final d = places ? 11 : 16;
     final st = widget.state, rows = _rows();
     picked.retainAll(st.tree.persons.keys.toSet());
@@ -97,7 +98,7 @@ class _PeopleListState extends State<PeopleList> {
                     onChanged: (v) => setState(() => query = v),
                     decoration: InputDecoration(
                         prefixIcon: Icon(Icons.search, size: 19, color: C.dim),
-                        hintText: tr('Nom, lieu, métier, 1780-1820', 'Name, place, job, 1780-1820')))),
+                        hintText: tr('Nom, lieu, métier, référence', 'Name, place, job, reference')))),
             Btn(icon: Icons.tune, label: tr('Filtrer', 'Filter'), on: !st.filter.isEmpty, onTap: widget.onFilter),
             Text(count(rows.length, tr('personne', 'person'), tr('personnes', 'people')), style: TextStyle(color: C.dim)),
           ]),
@@ -112,6 +113,7 @@ class _PeopleListState extends State<PeopleList> {
               padding: const EdgeInsets.fromLTRB(66, 0, 48, 0),
               child: Row(children: [
                 _head(_Sort.name, tr('Nom', 'Name'), 34),
+                if (refs) _head(_Sort.ref, tr('Référence', 'Reference'), 16),
                 _head(_Sort.sosa, 'Sosa', 11),
                 _head(_Sort.birth, '°', d),
                 _head(_Sort.marriage, 'x', d),
@@ -146,6 +148,7 @@ class _PeopleListState extends State<PeopleList> {
                               SexMark(p.sex, color: lineColor(st, p)),
                               const SizedBox(width: 12),
                               cell(p.surname.isEmpty ? p.name : '${p.surname} ${p.given}', 34, bold: true),
+                              if (refs) cell(p.ref, 16),
                               cell(st.sosa[p]?.toString() ?? '', 11),
                               cell(p.birthDate?.short ?? '', d),
                               cell(p.families.map((f) => f.marriage?.date?.short).nonNulls.join(', '), d),

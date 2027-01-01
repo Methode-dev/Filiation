@@ -317,17 +317,17 @@ Report peopleTable(Iterable<Person> who, Map<Person, BigInt> sosa, {required boo
   return Report(tr('Personnes', 'People'), '', [
     Grid([
       tr('Nom', 'Surname'), tr('Prénoms', 'Given names'), tr('Sexe', 'Sex'), 'Sosa', tr('Naissance', 'Birth'), tr('Lieu de naissance', 'Birthplace'), //
-      tr('Conjoints', 'Partners'), tr('Mariages', 'Marriages'), tr('Décès', 'Death'), tr('Lieu de décès', 'Place of death'), tr('Professions', 'Occupations'), tr('Père', 'Father'), tr('Mère', 'Mother')
+      tr('Conjoints', 'Partners'), tr('Mariages', 'Marriages'), tr('Décès', 'Death'), tr('Lieu de décès', 'Place of death'), tr('Professions', 'Occupations'), tr('Père', 'Father'), tr('Mère', 'Mother'), tr('Référence', 'Reference')
     ], [
       for (final p in who)
         if (hideLiving && p.maybeLiving)
-          [p.surname, tr('En vie', 'Living'), p.sex == 'U' ? '' : p.sex, '${sosa[p] ?? ''}', '', '', '', '', '', '', '', '', '']
+          [p.surname, tr('En vie', 'Living'), p.sex == 'U' ? '' : p.sex, '${sosa[p] ?? ''}', '', '', '', '', '', '', '', '', '', p.ref]
         else
           [
             p.surname, p.given, p.sex == 'U' ? '' : p.sex, '${sosa[p] ?? ''}', when(p.birthDate), p.birthPlace ?? '', //
             all(p.partners.map(named)),
             all(p.families.where((f) => !hideLiving || !f.partners.any((x) => x.maybeLiving)).map((f) => all([f.marriage?.date?.label, f.marriage?.place]))),
-            when(p.deathDate), (p.death ?? p.burial)?.place ?? '', all(p.occupations), p.father == null ? '' : named(p.father!), p.mother == null ? '' : named(p.mother!)
+            when(p.deathDate), (p.death ?? p.burial)?.place ?? '', all(p.occupations), p.father == null ? '' : named(p.father!), p.mother == null ? '' : named(p.mother!), p.ref
           ]
     ], const [])
   ]);

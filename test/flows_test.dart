@@ -1136,6 +1136,74 @@ void main() {
     expect(find.textContaining('Tout est relu'), findsOneWidget);
   });
 
+  testWidgets('relecture : la suivante prend la place, celles ignorées restent au-dessus', (t) async {
+    final st = await screens.start(t, const Size(1280, 900)), a = st.assistant;
+    final who = st.tree.persons.values.where((p) => !p.maybeLiving && p.event('RESI') == null).take(9).toList();
+    for (final (i, p) in who.indexed) {
+      a.propose('fact', p.id, {'tag': 'RESI', 'date': '${1850 + i}', 'place': 'Cluny, 71', 'note': 'Ligne. ' * (i.isEven ? 90 : 5), 'source': {'title': 'Recensement'}}, 'Lu.', 'Claude');
+    }
+    final l = [...a.waiting];
+    showProposals(t.element(find.byType(Workspace)), st);
+    await screens.settle(t);
+    final list = find.descendant(of: find.descendant(of: find.byType(AlertDialog), matching: find.byType(ListView)), matching: find.byType(Scrollable)).first;
+    double top(Proposal x) => t.getTopLeft(find.text(x.id)).dy - t.getTopLeft(list).dy;
+    Future<void> press(Proposal x, String label) async {
+      await t.scrollUntilVisible(find.text(x.id), 120, scrollable: list);
+      final card = find.ancestor(of: find.text(x.id), matching: find.byType(Container)).first, b = find.descendant(of: card, matching: find.text(label));
+      await t.ensureVisible(b);
+      await screens.settle(t);
+      await t.tap(b);
+      await screens.settle(t);
+    }
+
+    // La première est laissée de côté : on revient toujours à la suivante.
+    await press(l[1], 'Refuser');
+    expect(top(l[2]), inInclusiveRange(0, 40));
+    await screens.shoot(t, 'relecture-suivante');
+    await press(l[2], 'Accepter');
+    expect(top(l[3]), inInclusiveRange(0, 40));
+    await press(l[4], 'Accepter');
+    expect(top(l[5]), inInclusiveRange(0, 40));
+    expect(a.waiting, [l[0], l[3], l[5], l[6], l[7], l[8]]);
+    // Après la dernière, on reste en bas.
+    await press(l[8], 'Refuser');
+    expect(find.text(l[7].id), findsOneWidget);
+    expect(find.text(l[0].id), findsNothing);
+    // Retrouver une proposition déjà relue.
+    await t.enterText(find.descendant(of: find.byType(AlertDialog), matching: find.byType(TextField)).first, l[2].id.toLowerCase());
+    await screens.settle(t);
+    expect(find.text('Déjà acceptée.'), findsOneWidget);
+    expect(find.text('Accepter'), findsNothing);
+    await screens.shoot(t, 'relecture-reference');
+  });
+
+  testWidgets('références : la recherche mène à la fiche et à la proposition', (t) async {
+    final st = await screens.start(t, const Size(1440, 900));
+    final p = st.tree.persons.values.firstWhere((p) => !p.maybeLiving && p != st.root), x = st.assistant.propose('fact', p.id, {'tag': 'BIRT', 'date': '1801'}, 'Lu.', 'Claude');
+    await screens.settle(t);
+    final box = find.byWidgetPredicate((w) => w is TextField && w.decoration?.hintText == 'Nom, lieu ou référence');
+    await t.enterText(box, 'p_n_1');
+    await screens.settle(t);
+    await screens.shoot(t, 'recherche-proposition');
+    await t.tap(find.textContaining(x.id).last);
+    await screens.settle(t);
+    expect(find.byType(AlertDialog), findsOneWidget);
+    await t.tap(find.text('Voir la fiche'));
+    await screens.settle(t);
+    expect(st.selected, p);
+    expect(find.text(p.ref), findsOneWidget);
+    await screens.shoot(t, 'fiche-reference');
+    st.select(null);
+    await screens.settle(t);
+    await t.enterText(box, p.ref);
+    await t.testTextInput.receiveAction(TextInputAction.done);
+    await screens.settle(t);
+    expect(st.selected, p);
+    st.show(ViewKind.list);
+    await screens.settle(t);
+    await screens.shoot(t, 'liste-reference');
+  });
+
   testWidgets('venir d’Heredis : choisir, contrôler, enregistrer', (t) async {
     final dir = Directory.systemTemp.createTempSync('filiation-reprise');
     addTearDown(() => dir.deleteSync(recursive: true));

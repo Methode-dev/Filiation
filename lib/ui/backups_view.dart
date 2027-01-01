@@ -7,6 +7,7 @@ import 'package:flutter/material.dart';
 
 import '../i18n.dart';
 import '../gedcom/node.dart';
+import '../model/refs.dart' show isPersonRef;
 import '../model/tree.dart';
 import 'state.dart';
 import 'theme.dart';
@@ -18,7 +19,8 @@ Future<void> showBackups(BuildContext context, AppState st) async {
 
 /// Fiches absentes de la copie, fiches qu'elle seule contient, fiches changées.
 ({int lost, int back, int changed}) backupGap(FamilyTree now, FamilyTree old) {
-  String text(Rec r) => writeGedcom([r.node]);
+  // La référence ajoutée par Filiation n'est pas un changement de la fiche.
+  String text(Rec r) => writeGedcom([GedNode(r.node.tag, xref: r.id, value: r.node.value, children: [for (final c in r.node.children) if (c.tag != 'REFN' || !isPersonRef(c.value)) c])]);
   final a = {...now.persons, ...now.families}, b = {...old.persons, ...old.families};
   return (
     lost: now.persons.keys.where((k) => !old.persons.containsKey(k)).length,

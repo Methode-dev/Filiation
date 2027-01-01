@@ -2,6 +2,7 @@ import 'dart:math';
 
 import 'package:flutter/material.dart';
 
+import '../assistant/proposal.dart';
 import '../i18n.dart';
 import '../model/kinship.dart';
 import '../model/search.dart';
@@ -141,6 +142,12 @@ class SidePanelState extends State<SidePanel> {
             optionsBuilder: (v) {
               final q = v.text.trim();
               if (q.isEmpty) return const [];
+              // « P_N_004 » mène à la proposition, même déjà relue.
+              final asked = Proposal.readRef(q);
+              if (asked != null) {
+                final l = [for (final x in st.assistant.proposals) if (x.id.startsWith(asked)) x];
+                if (l.isNotEmpty) return l.reversed.take(8);
+              }
               final n = st.bySosa(q);
               final hits = st.index.find(q);
               return [if (n != null) n, ...hits.where((p) => p != n).take(8), if (hits.length > 1) hits];
@@ -150,6 +157,8 @@ class SidePanelState extends State<SidePanel> {
               if (o is Person) {
                 st.emphasize(null, const []);
                 st.select(o);
+              } else if (o is Proposal) {
+                showProposals(context, st, find: o.id);
               } else {
                 st.select(null);
                 st.emphasize(tr('« $q »', '“$q”'), o as List<Person>);
@@ -167,7 +176,7 @@ class SidePanelState extends State<SidePanel> {
                     filled: true,
                     fillColor: C.wool,
                     hoverColor: Color.lerp(C.wool, C.look.dark ? Colors.white : Colors.black, .6),
-                    hintText: tr('Nom, lieu, année ou Sosa', 'Name, place, year or Sosa'),
+                    hintText: tr('Nom, lieu ou référence', 'Name, place or reference'),
                     hintStyle: TextStyle(color: C.inkDim),
                     prefixIcon: Icon(Icons.search, size: 20, color: C.inkDim),
                     suffixIcon: Row(mainAxisSize: MainAxisSize.min, children: [
@@ -213,6 +222,11 @@ class SidePanelState extends State<SidePanel> {
                                                 Expanded(child: Text(o.name, style: strong.copyWith(color: C.deep))),
                                                 Text(o.span, style: small.copyWith(color: C.inkDim))
                                               ])
+                                            : o is Proposal
+                                                ? Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                                                    Text('${o.id}  ${o.subject(st.tree)}', style: strong.copyWith(color: C.deep)),
+                                                    Text('${o.title(st.tree)}, ${o.verdictLabel}', style: small.copyWith(color: C.inkDim))
+                                                  ])
                                             : Text(tr('Montrer les ${(o as List).length} personnes trouvées', 'Show all ${o.length} people found'),
                                                 style: strong.copyWith(color: C.redInk))));
                               })

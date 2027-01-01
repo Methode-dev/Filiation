@@ -318,6 +318,33 @@ void main() {
     sound();
   });
 
+  test('références : données, comprises, et sans effet sur une proposition en attente', () async {
+    final jean = await ask('get_person', {'person_id': 'ID_MOR_001'});
+    expect([jean['id'], jean['reference']], ['I1', 'ID_MOR_001']);
+    final found = await ask('search_people', {'query': 'id_roy_1'});
+    expect(found['people'].single['id'], 'I6');
+    // Un vivant reste masqué, sous sa référence aussi.
+    expect(jsonEncode(await ask('search_people', {'query': 'id_viv_1'})), isNot(contains('Zoé')));
+    expect(await ask('propose_removal', {'what': 'person', 'person_id': 'ID_VIV_001'}), contains('may be living'));
+    final gone = await ask('propose_removal', {'what': 'person', 'person_id': 'ID_MOR_004'});
+    expect(gone['proposal_id'], 'P_P_001');
+    final ids = [
+      for (final (tool, args) in [
+        ('propose_fact_change', {'person_id': 'I1', 'fact_id': 'BIRT#1', 'date': '1811'}), ('propose_fact_change', {'family_id': 'F1', 'fact_id': 'MARR#1', 'date': '1837'}), //
+        ('propose_fact_change', {'person_id': 'I1', 'fact_id': 'DEAT#1', 'date': '1875'}), ('propose_removal', {'what': 'fact', 'person_id': 'I1', 'fact_id': 'OCCU#1'}),
+        ('propose_removal', {'what': 'parent', 'person_id': 'I4', 'other_id': 'ID_PET_001'}), ('propose_source_change', {'source_id': 'S1', 'title': 'X'}),
+        ('propose_fact_change', {'person_id': 'I3', 'fact_id': 'BIRT#1', 'date': '1841'})
+      ])
+        (await ask(tool, args))['proposal_id']
+    ];
+    expect(ids, ['P_N_001', 'P_M_001', 'P_D_001', 'P_F_001', 'P_L_001', 'P_C_001', 'P_N_002']);
+    // La première modification écrit les références : rien ne se périme.
+    await a().accept(a().waiting.firstWhere((x) => x.id == 'P_N_002'));
+    expect(st.tree.refs.unwritten, isEmpty);
+    expect([for (final x in a().waiting) x.problem(st.tree)], everyElement(isNull));
+    expect(await ask('withdraw_proposal', {'proposal_ids': ['p_m_001']}), {'withdrawn': ['P_M_001']});
+  });
+
   test('l’assistant reprend ses propositions, pas celles des autres', () async {
     await ask('propose_removal', {'what': 'note', 'person_id': 'I1'});
     final mine = a().waiting.single;

@@ -4,6 +4,7 @@ library;
 import '../i18n.dart';
 import 'bond.dart';
 import 'conditions.dart';
+import 'refs.dart';
 import 'tree.dart';
 
 /// Forme sonore approximative d'un nom français (Maurel et Morelle se valent).
@@ -117,7 +118,10 @@ class SearchIndex {
   final FamilyTree tree;
   final List<_Entry> _all = [];
 
-  SearchIndex(this.tree) {
+  /// Les références de l'arbre entier, même quand [tree] en cache une partie.
+  final Refs refs;
+
+  SearchIndex(this.tree, {Refs? refs}) : refs = refs ?? tree.refs {
     final cut = RegExp(r"[\s\-']+");
     final sounds = <String, String>{}, folded = <String, String>{};
     String f(String s) => folded.putIfAbsent(s, () => fold(s));
@@ -145,6 +149,7 @@ class SearchIndex {
   List<Person> find(String query) {
     final words = [for (final w in fold(query).split(RegExp(r"[\s,']+"))) if (w.isNotEmpty) _Word(w)];
     if (words.isEmpty) return const [];
+    final named = [for (final id in refs.find(query)) tree.persons[id]].nonNulls.toList();
     final hits = <(double, Person)>[];
     for (final e in _all) {
       var score = 0.0;
@@ -162,7 +167,7 @@ class SearchIndex {
       final c = b.$1.compareTo(a.$1);
       return c != 0 ? c : a.$2.sortKey.compareTo(b.$2.sortKey);
     });
-    return [for (final h in hits) h.$2];
+    return [...named, for (final h in hits) if (!named.contains(h.$2)) h.$2];
   }
 
   static double _score(_Word w, _Entry e) {

@@ -9,6 +9,7 @@ import '../i18n.dart';
 import '../model/bond.dart';
 import '../model/bulk.dart' show ValueKind, ValueKindInfo, replaceValue;
 import '../model/deed.dart';
+import '../model/refs.dart' show isPersonRef;
 import '../model/research.dart';
 import '../model/tree.dart';
 import '../model/witness.dart';
@@ -42,7 +43,7 @@ class Proposal {
   /// La fiche créée quand une nouvelle personne est acceptée.
   String? made;
 
-  /// Les autres propositions : l'une peut s'appuyer sur une autre, « P12 ».
+  /// Les autres propositions : l'une peut s'appuyer sur une autre, « P_P_012 ».
   List<Proposal> peers = const [];
   Proposal({required this.id, required this.kind, required this.owner, required this.data, required this.reason, required this.client, required this.at, this.verdict = Verdict.pending, this.made, this.image});
 
@@ -79,7 +80,81 @@ class Proposal {
   Bond get _bond => Bond.values.where((x) => x.name == _s('nature')).firstOrNull ?? Bond.birth;
   String get newName => [_s('given'), _s('surname')].nonNulls.join(' ');
 
-  static bool isRef(String id) => RegExp(r'^P\d+$').hasMatch(id);
+  static bool isRef(String id) => RegExp(r'^P_[A-Z]_\d{3,}$').hasMatch(id);
+
+  /// La lettre de sa référence : ce sur quoi elle porte.
+  String get letter {
+    String fact(Object? key) => switch ('$key'.split('#').first) {
+          'BIRT' => 'N',
+          'BAPM' || 'CHR' => 'B',
+          'MARR' || 'MARB' || 'MARC' || 'MARL' || 'ENGA' => 'M',
+          'DEAT' => 'D',
+          'BURI' || 'CREM' => 'S',
+          _ => 'F'
+        };
+    final c = change;
+    return switch (kind) {
+      'person' => 'P',
+      'link' => 'L',
+      'research' || 'progress' => 'R',
+      'record' => switch (deed?.kind) { DeedKind.birth => 'N', DeedKind.baptism => 'B', DeedKind.marriage => 'M', DeedKind.death => 'D', DeedKind.burial => 'S', null => 'F' },
+      'fact' => fact(data['tag']),
+      _ => switch (c?.op) {
+          Op.person || Op.merge => 'P',
+          Op.fact => fact(data['tag'] ?? data['fact']),
+          Op.bond => 'L',
+          Op.witness => 'T',
+          Op.image => 'I',
+          Op.source || Op.mergeSources || Op.replace => 'C',
+          Op.remove => switch (Gone.values.where((g) => g.name == data['what']).firstOrNull) {
+              Gone.couple || Gone.parent || Gone.partner => 'L',
+              Gone.fact => fact(data['fact']),
+              Gone.citation || Gone.source => 'C',
+              Gone.witness => 'T',
+              Gone.research => 'R',
+              Gone.image => 'I',
+              _ => 'P'
+            },
+          null => 'F'
+        }
+    };
+  }
+
+  String get letterLabel => switch (letter) {
+        'N' => tr('N : naissance', 'N: birth'),
+        'B' => tr('B : baptême', 'B: baptism'),
+        'M' => tr('M : mariage', 'M: marriage'),
+        'D' => tr('D : décès', 'D: death'),
+        'S' => tr('S : sépulture', 'S: burial'),
+        'P' => tr('P : personne', 'P: person'),
+        'L' => tr('L : lien de famille', 'L: family link'),
+        'R' => tr('R : recherche', 'R: search'),
+        'T' => tr('T : témoin', 'T: witness'),
+        'I' => tr('I : image', 'I: image'),
+        'C' => tr('C : source ou correction générale', 'C: source or general correction'),
+        _ => tr('F : autre fait', 'F: other event'),
+      };
+  String get verdictLabel => switch (verdict) {
+        Verdict.pending => tr('à relire', 'to review'),
+        Verdict.accepted => tr('acceptée', 'accepted'),
+        Verdict.refused => tr('refusée', 'refused'),
+      };
+
+  /// Ce que l'utilisateur tape : « p_n_4 » ou « PN4 » désigne P_N_004. Sans
+  /// numéro, le début suffit : « p_n ».
+  static String? readRef(String q) {
+    final m = RegExp(r'^p[\s_-]*([a-z])(?:[\s_-]*0*(\d{1,7}))?[\s_-]*$').firstMatch(fold(q.trim()));
+    if (m == null || (m[2] == null && !RegExp('[_-]').hasMatch(q))) return null;
+    return 'P_${m[1]!.toUpperCase()}_${m[2]?.padLeft(3, '0') ?? ''}';
+  }
+
+  /// La même sous une autre référence, pour celles numérotées « P12 » avant.
+  Proposal renamed(Map<String, String> to) {
+    String as(String v) => to[v] ?? v;
+    return Proposal(
+        id: as(id), kind: kind, owner: kind == 'link' || kind == 'person' ? as(owner) : owner, reason: reason, client: client, at: at, verdict: verdict, made: made, image: image, //
+        data: {for (final e in data.entries) e.key: kind != 'record' && kind != 'change' && const {'relative', 'other_parent'}.contains(e.key) ? as('${e.value}') : e.value});
+  }
   Proposal? _peer(String ref) => peers.where((x) => x.id == ref && x.creates).firstOrNull;
 
   /// Les personnes citées : fiches de l'arbre ou propositions.

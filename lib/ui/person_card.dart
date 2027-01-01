@@ -2,6 +2,7 @@ import 'dart:io';
 
 import 'package:file_selector/file_selector.dart';
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:url_launcher/url_launcher.dart';
 
 import '../i18n.dart';
@@ -48,6 +49,26 @@ class PersonRow extends StatelessWidget {
         Text(person.span, style: small),
         if (trailing != null) trailing!,
       ]));
+}
+
+/// Une référence à retenir ou à coller ailleurs : un clic la copie.
+class RefTag extends StatelessWidget {
+  final String text;
+  final String? about;
+  const RefTag(this.text, {super.key, this.about});
+  @override
+  Widget build(BuildContext context) => Tooltip(
+      message: [if (about != null) about!, tr('Cliquez pour copier cette référence', 'Click to copy this reference')].join('\n'),
+      child: Semantics(
+          button: true,
+          child: InkWell(
+              borderRadius: BorderRadius.circular(4),
+              onTap: () async {
+                final m = ScaffoldMessenger.maybeOf(context);
+                await Clipboard.setData(ClipboardData(text: text));
+                m?.showSnackBar(SnackBar(duration: const Duration(seconds: 2), content: Text(tr('$text copié.', '$text copied.'))));
+              },
+              child: Padding(padding: const EdgeInsets.symmetric(vertical: 3), child: Text(text, style: small.copyWith(fontWeight: FontWeight.w600, letterSpacing: .4))))));
 }
 
 /// Texte dont les adresses web s'ouvrent dans le navigateur.
@@ -136,6 +157,7 @@ class PersonCard extends StatelessWidget {
               padding: const EdgeInsets.only(top: 5),
               child: Text([if (p.vitals.isNotEmpty) p.vitals, if (sosa != null) 'Sosa $sosa'].join('   '), style: TextStyle(color: C.dim))),
           for (final n in p.otherNames) Text(tr('ou $n', 'or $n'), style: small),
+          RefTag(p.ref),
         ])),
         if (portrait != null)
           Padding(

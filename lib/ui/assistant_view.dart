@@ -4,6 +4,7 @@ library;
 import 'dart:io';
 
 import 'package:flutter/material.dart';
+import 'package:flutter/rendering.dart';
 import 'package:flutter/services.dart';
 import 'package:path/path.dart' as p;
 import 'package:path_provider/path_provider.dart';
@@ -14,12 +15,13 @@ import '../i18n.dart';
 import '../model/tree.dart';
 import '../update.dart' show revealFile;
 import 'deed_view.dart';
-import 'person_card.dart' show Linked;
+import 'person_card.dart' show Linked, RefTag;
 import 'state.dart';
 import 'theme.dart';
 
 Future<void> showAssistant(BuildContext context, AppState st) => showDialog<void>(context: context, builder: (_) => _Settings(st));
-Future<void> showProposals(BuildContext context, AppState st) => showDialog<void>(context: context, builder: (_) => _Review(st));
+/// [find] : la référence à montrer d'abord.
+Future<void> showProposals(BuildContext context, AppState st, {String? find}) => showDialog<void>(context: context, builder: (_) => _Review(st, find));
 
 class _Settings extends StatefulWidget {
   final AppState st;
@@ -129,9 +131,122 @@ class _SettingsState extends State<_Settings> {
               ]));
 }
 
-class _Review extends StatelessWidget {
+/// Retient la hauteur d'une carte, pour savoir où commence la suivante.
+class _Measured extends SingleChildRenderObjectWidget {
+  final ValueChanged<double> onHeight;
+  const _Measured({super.key, required this.onHeight, super.child});
+  @override
+  RenderObject createRenderObject(BuildContext context) => _MeasuredBox(onHeight);
+  @override
+  void updateRenderObject(BuildContext context, _MeasuredBox renderObject) => renderObject.onHeight = onHeight;
+}
+
+class _MeasuredBox extends RenderProxyBox {
+  ValueChanged<double> onHeight;
+  _MeasuredBox(this.onHeight);
+  @override
+  void performLayout() {
+    super.performLayout();
+    onHeight(size.height);
+  }
+}
+
+class _Review extends StatefulWidget {
   final AppState st;
-  const _Review(this.st);
+  final String? find;
+  const _Review(this.st, this.find);
+  @override
+  State<_Review> createState() => _ReviewState();
+}
+
+class _ReviewState extends State<_Review> {
+  AppState get st => widget.st;
+  late final query = TextEditingController(text: widget.find);
+  final scroll = ScrollController();
+  final Map<String, double> _heights = {};
+  final Map<String, GlobalKey> _keys = {};
+  List<Proposal> _shown = const [];
+
+  @override
+  void dispose() {
+    query.dispose();
+    scroll.dispose();
+    super.dispose();
+  }
+
+  /// Une référence montre aussi les propositions déjà relues.
+  List<Proposal> _matching() {
+    final a = st.assistant, q = query.text.trim(), asked = Proposal.readRef(q);
+    if (q.isEmpty) return a.waiting;
+    if (asked != null) return [for (final x in a.proposals) if (x.id.startsWith(asked)) x];
+    final words = fold(q).split(RegExp(r'\s+')), t = st.tree;
+    return [
+      for (final x in a.waiting)
+        if (fold([x.id, x.subject(t), x.title(t), x.person(t)?.ref].nonNulls.join(' ')) case final s when words.every(s.contains)) x
+    ];
+  }
+
+  /// La proposition relue s'en va : la suivante prend sa place en haut, et
+  /// celles laissées de côté au-dessus y restent.
+  void _follow(List<Proposal> now) {
+    final gone = _shown.lastIndexWhere((x) => x.verdict != Verdict.pending && !now.contains(x));
+    final next = gone < 0 || now.isEmpty ? null : _shown.skip(gone + 1).where(now.contains).firstOrNull ?? now.last;
+    _shown = now;
+    if (next == null) return;
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (!mounted || !scroll.hasClients) return;
+      var top = _heights[''] ?? 0;
+      for (final x in now.takeWhile((x) => x != next)) {
+        top += _heights[x.id] ?? 0;
+      }
+      scroll.jumpTo(top);
+      // Une carte au-dessus a pu changer de hauteur : on se cale sur la vraie.
+      WidgetsBinding.instance.addPostFrameCallback((_) {
+        final at = _keys[next.id]?.currentContext;
+        if (at != null && at.mounted) Scrollable.ensureVisible(at);
+      });
+    });
+  }
+
+  /// Une proposition déjà relue, retrouvée par sa référence.
+  Widget _settled(BuildContext context, Proposal x) {
+    final t = st.tree, who = x.person(t) ?? t.persons[x.made];
+    return _frame(x, [
+      Text(tr('Déjà ${x.verdictLabel}.', 'Already ${x.verdictLabel}.'), style: strong),
+      const SizedBox(height: 6),
+      Text(x.reason, style: small),
+      if (who != null) Padding(padding: const EdgeInsets.only(top: 10), child: _see(context, x, who)),
+    ]);
+  }
+
+  Widget _see(BuildContext context, Proposal x, Person who) => Btn(
+      label: x.creates ? tr('Voir ${who.firstName}', 'See ${who.firstName}') : tr('Voir la fiche', 'See the card'),
+      onTap: () {
+        Navigator.pop(context);
+        st.select(who);
+      });
+
+  /// L'en-tête commun : de qui il s'agit, et les deux références.
+  Widget _frame(Proposal x, List<Widget> rest) {
+    final t = st.tree, who = x.person(t), own = who != null && !x.creates && x.rec(t) is Person;
+    return Container(
+        margin: const EdgeInsets.only(bottom: 12),
+        padding: const EdgeInsets.all(14),
+        decoration: BoxDecoration(color: C.lift, borderRadius: BorderRadius.circular(6)),
+        child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+          Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
+            Expanded(child: Text([x.subject(t), if (own) who.span].where((l) => l.isNotEmpty).join('  '), style: h3)),
+            const SizedBox(width: 12),
+            RefTag(x.id, about: x.letterLabel),
+          ]),
+          if (own) RefTag(who.ref),
+          Row(children: [
+            if (x.change?.removes ?? false) Padding(padding: const EdgeInsets.only(right: 6), child: Icon(Icons.delete_outline, size: 18, color: C.redSoft)),
+            Expanded(child: Text(x.title(t), style: TextStyle(color: C.redSoft, fontWeight: FontWeight.w600, height: 1.5))),
+          ]),
+          ...rest,
+        ]));
+  }
 
   Widget _line(String label, String? before, String after) => Padding(
       padding: const EdgeInsets.only(top: 6),
@@ -148,16 +263,7 @@ class _Review extends StatelessWidget {
     final t = st.tree, s = x.source, stop = x.problem(t), who = x.person(t), before = x.waitsFor, like = x.lookalikes(t);
     String? v(String k) => (s?[k] as String?)?.nonEmpty;
     final q = s?['reliability'] as int?;
-    return Container(
-        margin: const EdgeInsets.only(bottom: 12),
-        padding: const EdgeInsets.all(14),
-        decoration: BoxDecoration(color: C.lift, borderRadius: BorderRadius.circular(6)),
-        child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-          Text([x.subject(t), if (who != null && !x.creates && x.rec(t) is Person) who.span].where((l) => l.isNotEmpty).join('  '), style: h3),
-          Row(children: [
-            if (x.change?.removes ?? false) Padding(padding: const EdgeInsets.only(right: 6), child: Icon(Icons.delete_outline, size: 18, color: C.redSoft)),
-            Expanded(child: Text(x.title(t), style: TextStyle(color: C.redSoft, fontWeight: FontWeight.w600, height: 1.5))),
-          ]),
+    return _frame(x, [
           for (final (l, b, n) in x.lines(t)) _line(l, b, n),
           if (s != null) ...[
             _line(tr('Source', 'Source'), null, [v('title'), v('page'), v('repository'), v('call_number'), if (q != null) qualityLabel(q)].nonNulls.join(', ')),
@@ -191,37 +297,66 @@ class _Review extends StatelessWidget {
                   tip: [for (final y in before) y.newName, x.subject(t)].join(', '),
                   onTap: () => st.assistant.acceptWith(x)),
             Btn(icon: Icons.close, label: x.change?.removes ?? false ? tr('Garder', 'Keep') : tr('Refuser', 'Refuse'), onTap: () => st.assistant.refuse([x])),
-            if (who != null)
-              Btn(
-                  label: x.creates ? tr('Voir ${who.firstName}', 'See ${who.firstName}') : tr('Voir la fiche', 'See the card'),
-                  onTap: () {
-                    Navigator.pop(context);
-                    st.select(who);
-                  }),
+            if (who != null) _see(context, x, who),
           ]),
-        ]));
+        ]);
   }
 
   @override
   Widget build(BuildContext context) => ListenableBuilder(
       listenable: Listenable.merge([st, st.assistant]),
       builder: (_, __) {
-        final l = st.isOpen ? st.assistant.waiting : const <Proposal>[];
+        final all = st.isOpen ? st.assistant.waiting : const <Proposal>[], l = st.isOpen ? _matching() : const <Proposal>[];
+        final asks = query.text.trim().isNotEmpty;
+        _follow(l);
         return AlertDialog(
             title: Text(tr('Propositions à relire', 'Proposals to review')),
             content: SizedBox(
                 width: 640,
-                height: l.isEmpty ? 60 : 560,
-                child: l.isEmpty
+                height: all.isEmpty && !asks ? 60 : 560,
+                child: all.isEmpty && !asks
                     ? Text(tr('Tout est relu. Ctrl+Z annule une proposition acceptée.', 'All reviewed. Ctrl+Z undoes an accepted proposal.').replaceAll('Ctrl+', Platform.isMacOS ? '⌘' : 'Ctrl+'))
-                    : ListView(children: [
-                        Padding(
-                            padding: const EdgeInsets.only(bottom: 12),
-                            child: Text(tr('Un assistant peut se tromper. Ouvrez la source avant d’accepter.', 'An assistant can be wrong. Open the source before accepting.'), style: small)),
-                        for (final x in l) _card(context, x),
+                    : Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+                        TextField(
+                            controller: query,
+                            onChanged: (_) => setState(() {
+                                  _shown = const [];
+                                  if (scroll.hasClients) scroll.jumpTo(0);
+                                }),
+                            decoration: InputDecoration(
+                                prefixIcon: Icon(Icons.search, size: 19, color: C.dim),
+                                hintText: tr('Nom ou référence, par exemple P_N_004', 'Name or reference, such as P_N_004'),
+                                suffixIcon: !asks
+                                    ? null
+                                    : IconButton(
+                                        tooltip: tr('Tout afficher', 'Show all'),
+                                        icon: Icon(Icons.close, size: 18, color: C.dim),
+                                        onPressed: () => setState(() {
+                                              query.clear();
+                                              _shown = const [];
+                                            })))),
+                        const SizedBox(height: 10),
+                        Expanded(
+                            child: ListView.builder(
+                                controller: scroll,
+                                itemCount: l.length + 1,
+                                itemBuilder: (_, i) {
+                                  if (i == 0) {
+                                    return _Measured(
+                                        onHeight: (h) => _heights[''] = h,
+                                        child: Padding(
+                                            padding: const EdgeInsets.only(bottom: 12),
+                                            child: Text(
+                                                l.isEmpty ? tr('Aucune proposition ne correspond.', 'No proposal matches.') : tr('Un assistant peut se tromper. Ouvrez la source avant d’accepter.', 'An assistant can be wrong. Open the source before accepting.'),
+                                                style: small)));
+                                  }
+                                  final x = l[i - 1];
+                                  return _Measured(
+                                      key: _keys[x.id] ??= GlobalKey(), onHeight: (h) => _heights[x.id] = h, child: x.verdict == Verdict.pending ? _card(context, x) : _settled(context, x));
+                                })),
                       ])),
             actions: [
-              if (l.length > 1) TextButton(onPressed: () => st.assistant.refuse(l), child: Text(tr('Tout refuser', 'Refuse all'))),
+              if (all.length > 1 && !asks) TextButton(onPressed: () => st.assistant.refuse(all), child: Text(tr('Tout refuser', 'Refuse all'))),
               TextButton(onPressed: () => Navigator.pop(context), child: Text(tr('Fermer', 'Close'))),
             ]);
       });

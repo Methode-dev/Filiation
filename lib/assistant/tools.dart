@@ -33,12 +33,13 @@ part 'change_tools.dart';
 
 const instructions = 'Filiation is a genealogy program running on the user\'s computer. These tools read the family tree that is open right now. '
     'Ids such as I12 (person) and F3 (couple) are stable within a tree. People who may be living can be hidden: they then appear as "living": true, without first name or dates; do not try to identify them. '
+    'People and proposals also have a reference the user can search in Filiation, such as ID_LAV_012 for a person or P_N_004 for a proposal about a birth. Quote it when you talk about one, and use it as an id when the user gives you one. '
     'You cannot change the tree yourself. propose_* tools add a proposal that the user reviews in Filiation and accepts or refuses, so say that a proposal is waiting, never that the tree was changed. '
     'You can propose to add, correct, merge or remove. Read the record first, change only what is wrong, and prefer a correction or a merge to a removal. Several proposals on the same event should be one: the others no longer apply once the first is accepted. '
     'If you made a mistake, take your proposal back with withdraw_proposal. '
     'Only propose facts supported by a source you actually consulted, and cite it precisely. Never invent a date, a place or a source. '
     'To add people, use propose_person, one call per person, starting next to someone already in the tree; to link two people who both exist, use propose_link. '
-    'Each call returns a proposal id such as P12. You can use it at once instead of a person id in propose_person and propose_link, so a whole family can be proposed without waiting: first the father, then his wife and children. '
+    'Each call returns a proposal id such as P_P_012. You can use it at once instead of a person id in propose_person and propose_link, so a whole family can be proposed without waiting: first the father, then his wife and children. '
     'When you have a whole record (birth, baptism, marriage, death, burial), prefer one propose_record over many small proposals: it fills in the record form with everyone it names. '
     'If the user says an image is open in Filiation, read it with get_record_image, then call propose_record. Transcribe what is written; leave out what you cannot read instead of guessing, and say so in reason. '
     'Search the tree first: the person may already be there under another spelling. '
@@ -70,7 +71,7 @@ final _source = {
 final _person = _str('Person id, such as I12.'), _limit = _int('How many results to return. Default 50.', 1, 200), _offset = _int('How many results to skip. Default 0.', 0, 1000000);
 final _reason = _str('Why you propose this, in one or two sentences the user will read. Use the language of the tree.');
 
-final _ref = _str('Person id such as I12, or the id of a waiting propose_person proposal, such as P3.');
+final _ref = _str('Person id such as I12, or the id of a waiting propose_person proposal, such as P_P_003.');
 final _tie = <String, dynamic>{
   'relative_id': _ref,
   'other_parent_id': _str('For parent and child: the second parent (I12 or P3), or "unknown". Needed when the parent already has a partner in the tree.'),
@@ -166,6 +167,7 @@ class Tools {
     final schema = toolList.firstWhere((t) => t['name'] == name)['inputSchema'] as Map<String, dynamic>;
     _check(args, schema, '');
     if (!a.st.isOpen) throw ToolError('No tree is open in Filiation. Ask the user to open one.');
+    _readRefs(args);
     return switch (name) {
       'tree_overview' => _overview(),
       'search_people' => _search(args),
@@ -185,6 +187,26 @@ class Tools {
       'list_proposals' => _proposals(args),
       _ => change(name, args, client)!,
     };
+  }
+
+  /// Une référence lisible vaut l'identifiant qu'elle désigne.
+  void _readRefs(Map<String, dynamic> args) {
+    final t = a.st.tree;
+    Object? read(Object? v) => switch (v) {
+          String s => t.persons.containsKey(_id(s)) ? s : t.refs.owner[_id(s).toUpperCase()] ?? (Proposal.isRef(_id(s).toUpperCase()) ? _id(s).toUpperCase() : s),
+          List l => l.map(read).toList(),
+          _ => v
+        };
+    for (final e in args.entries.toList()) {
+      final v = e.value;
+      if (e.key.endsWith('_id') || e.key.endsWith('_ids') || e.key == 'distinct_from') {
+        args[e.key] = read(v);
+      } else if (v is Map<String, dynamic>) {
+        _readRefs(v);
+      } else if (v is List) {
+        v.whereType<Map<String, dynamic>>().forEach(_readRefs);
+      }
+    }
   }
 
   /// Contrôle minimal du schéma : les assistants se trompent parfois de type.
@@ -236,7 +258,7 @@ class Tools {
   // ------------------------------------------------------------------ lecture
 
   Map<String, dynamic> _brief(Person p) => {
-        'id': p.id, 'name': p.name, //
+        'id': p.id, if (!a.hides(p.id)) 'reference': a.st.tree.persons[p.id]?.ref, 'name': p.name, //
         if (a.hides(p.id)) 'living': true,
         if (p.sex != 'U') 'sex': p.sex,
         if (p.birthDate != null) 'born': p.birthDate!.label,
@@ -621,7 +643,7 @@ class Tools {
           for (final p in a.proposals)
             // Une personne notée en vie depuis reste masquée ici aussi.
             if ((args['state'] == null || p.verdict.name == args['state']) && !a.hides(p.owner))
-              {'proposal_id': p.id, 'record': p.owner, 'about': p.subject(_t), 'what': p.title(_t), 'state': p.verdict.name, if (p.creates && p.verdict == Verdict.accepted && _visible(p.made)) 'person_id': p.made}
+              {'proposal_id': p.id, 'record': p.owner, if (a.st.tree.persons[p.owner] != null) 'reference': a.st.tree.persons[p.owner]!.ref, 'about': p.subject(_t), 'what': p.title(_t), 'state': p.verdict.name, if (p.creates && p.verdict == Verdict.accepted && _visible(p.made)) 'person_id': p.made}
         ].reversed.take(min(100, a.proposals.length)).toList()
       };
 }

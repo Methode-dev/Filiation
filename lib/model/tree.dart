@@ -1,6 +1,7 @@
 /// Le modèle : une vue lisible posée sur les lignes du GEDCOM.
 library;
 
+import 'refs.dart';
 import 'dart:math';
 
 import '../gedcom/date.dart';
@@ -191,6 +192,9 @@ class Person extends Rec {
   }();
   late final String name = '$given $surname'.trim().nonEmpty ?? tr('Sans nom', 'Unnamed');
   late final String sortKey = fold('$surname $given');
+
+  /// « ID_LAV_012 »
+  String get ref => tree.refs.of[id]!;
   late final List<String> otherNames = [
     for (final n in node.all('NAME').skip(1)) n.value.replaceAll('/', '').trim()
   ].where((s) => s.isNotEmpty).toList();
@@ -448,6 +452,7 @@ class FamilyTree {
       '0 @U1@ SUBM\n1 NAME Filiation\n0 TRLR'));
 
   GedNode? record(String id) => _records[id];
+  late final Refs refs = Refs(this);
   late final List<Research> research = [for (final Rec r in [...persons.values, ...families.values]) ...r.research]..sort(byUrgency);
   Iterable<String> get repositories => {for (final r in roots) if (r.tag == 'REPO') r.text('NAME')}.nonNulls;
 

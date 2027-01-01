@@ -66,7 +66,7 @@ class Assistant extends ChangeNotifier {
 
   SearchIndex get index {
     final t = view;
-    return _index ??= SearchIndex(t);
+    return _index ??= SearchIndex(t, refs: st.tree.refs);
   }
 
   Kinship get kinship {
@@ -155,7 +155,8 @@ class Assistant extends ChangeNotifier {
       refused = false;
       return r;
     } finally {
-      final id = '${args['person_id'] ?? args['family_id'] ?? args['keep_id'] ?? ''}'.replaceAll('@', '');
+      final said = '${args['person_id'] ?? args['family_id'] ?? args['keep_id'] ?? ''}'.replaceAll('@', '');
+      final id = st.isOpen ? st.tree.refs.owner[said] ?? said : said;
       final Rec? r = st.isOpen ? st.tree.persons[id] ?? st.tree.families[id] : null;
       final about = switch (r) { Person x => x.name, Family f => f.partners.map((x) => x.name).join(', '), _ => '${args['query'] ?? [args['given'], args['surname']].nonNulls.join(' ')}' };
       visits.insert(0, (at: DateTime.now(), client: client, tool: '${toolList.firstWhere((t) => t['name'] == name)['title']}', about: about, refused: refused));
@@ -176,6 +177,10 @@ class Assistant extends ChangeNotifier {
   bool _loaded = false;
   final List<Proposal> _all = [];
 
+  /// Dernier numéro donné pour chaque lettre : une référence ne sert qu'une fois.
+  final Map<String, int> _last = {};
+  String _number(String letter) => 'P_${letter}_${'${_last[letter] = (_last[letter] ?? 0) + 1}'.padLeft(3, '0')}';
+
   /// Gardées par fichier, pour y revenir plus tard. Celles de l'exemple ne durent pas.
   List<Proposal> get proposals {
     if (!_loaded || _path != st.path) {
@@ -183,7 +188,21 @@ class Assistant extends ChangeNotifier {
       _path = st.path;
       _all.clear();
       final l = _path == null ? null : (st.prefs.data['propositions'] as Map?)?[_path];
-      if (l is List) _all.addAll(l.map(Proposal.fromJson).nonNulls);
+      final n = (st.prefs.data['propositionsNumeros'] as Map?)?[_path];
+      _last
+        ..clear()
+        ..addAll({if (n is Map) for (final e in n.entries) if (e.value is int) '${e.key}': e.value as int});
+      if (l is List) {
+        final read = l.map(Proposal.fromJson).nonNulls.toList();
+        for (final x in read.where((x) => Proposal.isRef(x.id))) {
+          final i = int.parse(x.id.substring(4));
+          if (i > (_last[x.letter] ?? 0)) _last[x.letter] = i;
+        }
+        // « P12 » dans un lien peut aussi être une fiche de l'arbre : elle garde son nom.
+        final to = {for (final x in read) if (!Proposal.isRef(x.id)) x.id: _number(x.letter)};
+        final links = {...to}..removeWhere((k, _) => st.tree.persons.containsKey(k));
+        _all.addAll([for (final x in read) x.renamed({...links, if (to[x.id] != null) x.id: to[x.id]!})]);
+      }
       for (final x in _all) {
         x.peers = _all;
       }
@@ -198,6 +217,7 @@ class Assistant extends ChangeNotifier {
     final done = [for (final x in _all) if (x.verdict != Verdict.pending) x];
     final used = {for (final x in waiting) ...x.refs};
     if (done.length > 100) _all.removeWhere([for (final x in done.take(done.length - 100)) if (!used.contains(x.id)) x].contains);
+    if (_path != null) st.prefs.set('propositionsNumeros', {...?(st.prefs.data['propositionsNumeros'] as Map?)?.cast<String, dynamic>(), _path!: {..._last}});
     if (_path != null) st.prefs.set('propositions', {...?(st.prefs.data['propositions'] as Map?)?.cast<String, dynamic>(), _path!: [for (final x in _all) x.toJson()]});
     notifyListeners();
     st.touch();
@@ -213,8 +233,8 @@ class Assistant extends ChangeNotifier {
       }
       return same;
     }
-    final n = proposals.fold(0, (m, x) => max(m, int.tryParse(x.id.substring(1)) ?? 0)) + 1;
-    final x = Proposal(id: 'P$n', kind: kind, owner: owner, data: data, reason: reason, client: client, at: DateTime.now(), image: image)..peers = _all;
+    final id = _number(Proposal(id: '', kind: kind, owner: owner, data: data, reason: '', client: '', at: DateTime.now()).letter);
+    final x = Proposal(id: id, kind: kind, owner: owner, data: data, reason: reason, client: client, at: DateTime.now(), image: image)..peers = _all;
     _all.add(x);
     _keep();
     return x;

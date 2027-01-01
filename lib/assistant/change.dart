@@ -8,7 +8,7 @@ enum Gone { person, couple, parent, partner, fact, other_name, note, citation, w
 
 /// L'état d'une fiche, sans ses liens : retirer un proche n'y change rien.
 String stamp(Rec r) {
-  final s = [for (final c in r.node.children) if (!const {'FAMC', 'FAMS', 'HUSB', 'WIFE', 'CHIL', 'CHAN', 'ASSO', '_ASSO'}.contains(c.tag)) flatNode(c)].join('\n');
+  final s = [for (final c in r.node.children) if (!const {'FAMC', 'FAMS', 'HUSB', 'WIFE', 'CHIL', 'CHAN', 'ASSO', '_ASSO'}.contains(c.tag) && !(c.tag == 'REFN' && isPersonRef(c.value))) flatNode(c)].join('\n');
   var h = 0x811c9dc5;
   for (final c in s.codeUnits) {
     h = ((h ^ c) * 0x01000193) & 0xffffffff;

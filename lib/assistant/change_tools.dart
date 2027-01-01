@@ -52,7 +52,7 @@ final changeTools = <Map<String, dynamic>>[
     'what': _one('What to remove.', [for (final g in Gone.values) g.name]), ..._onWhat, 'other_id': _str('The parent or partner to unlink.'), 'fact_id': _factId, 'source_id': _sourceId, 'page': _str('Page of the citation.'), //
     'name': _str('The other name, the person named in the record, or the image, as given by get_person.'), 'question': _str('Exact question of the journal entry.'), 'reason': _reason,
   }, required: ['what', 'reason'], reads: false),
-  _tool('withdraw_proposal', 'Retirer une proposition', 'Take back your own proposals that are still waiting, for instance when you found a mistake.', {'proposal_ids': {'type': 'array', 'description': 'Such as ["P12"].', 'items': {'type': 'string'}}}, required: ['proposal_ids'], reads: false),
+  _tool('withdraw_proposal', 'Retirer une proposition', 'Take back your own proposals that are still waiting, for instance when you found a mistake.', {'proposal_ids': {'type': 'array', 'description': 'Such as ["P_N_004"].', 'items': {'type': 'string'}}}, required: ['proposal_ids'], reads: false),
 ];
 
 extension ChangeTools on Tools {
