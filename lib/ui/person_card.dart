@@ -127,7 +127,10 @@ class CitationView extends StatelessWidget {
 class PersonCard extends StatelessWidget {
   final AppState state;
   final Person person;
-  const PersonCard(this.state, this.person, {super.key});
+
+  /// Ce que la vue en cours ajoute sous le nom.
+  final Widget? extra;
+  const PersonCard(this.state, this.person, {super.key, this.extra});
 
   @override
   Widget build(BuildContext context) {
@@ -187,6 +190,7 @@ class PersonCard extends StatelessWidget {
         Btn(icon: Icons.edit_outlined, label: tr('Modifier', 'Edit'), onTap: () => editPerson(context, st, p)),
         _AddMenu(st, p),
       ]),
+      if (extra != null) extra!,
       ..._family(p, short),
       Section(tr('Vie', 'Life'),
           action: Btn(icon: Icons.add, tip: tr('Ajouter une étape de vie', 'Add a life event'), onTap: () => addEvent(context, st, p))),

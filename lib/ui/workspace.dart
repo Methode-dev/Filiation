@@ -24,6 +24,7 @@ import 'scenes/round_scenes.dart';
 import 'scenes/scene.dart';
 import 'scenes/time_scene.dart';
 import 'scenes/tree_scene.dart';
+import 'scenes/trip_scene.dart';
 import 'main_menu.dart';
 import 'settings.dart';
 import 'deed_view.dart';
@@ -34,6 +35,8 @@ import 'state.dart';
 import 'backups_view.dart';
 import 'print_dialog.dart';
 import 'theme.dart';
+import 'trip.dart';
+import 'trip_view.dart';
 import 'update_bar.dart';
 import 'values_view.dart';
 import 'view_bar.dart';
@@ -101,11 +104,12 @@ class Workspace extends StatefulWidget {
   State<Workspace> createState() => WorkspaceState();
 }
 
-class WorkspaceState extends State<Workspace> {
+class WorkspaceState extends State<Workspace> with TickerProviderStateMixin {
   final scene = GlobalKey<SceneViewState>();
   final frame = GlobalKey<FrameViewState>();
   final panel = GlobalKey<SidePanelState>();
   final options = FrameOptions();
+  late final trip = Trip(st)..attach(this);
   final searchFocus = FocusNode(debugLabel: 'recherche');
   final canvasFocus = FocusNode(debugLabel: 'dessin');
   Sites? _sites;
@@ -127,6 +131,7 @@ class WorkspaceState extends State<Workspace> {
     searchFocus.dispose();
     canvasFocus.dispose();
     options.dispose();
+    trip.dispose();
     super.dispose();
   }
 
@@ -135,6 +140,7 @@ class WorkspaceState extends State<Workspace> {
       ViewKind.wheel => WheelScene(st),
       ViewKind.relations => RelationScene(st),
       ViewKind.time => TimeScene(st),
+      ViewKind.trip => TripScene(trip),
       _ => TreeScene(st)
     };
     final m = MapScene(st);
@@ -305,7 +311,8 @@ class WorkspaceState extends State<Workspace> {
 
   @override
   Widget build(BuildContext context) {
-    final canvas = _drawn;
+    final canvas = _drawn, timed = st.view == ViewKind.trip, thread = canvas && !timed && st.threadPath.length > 1;
+    if (timed) trip.calm(MediaQuery.maybeDisableAnimationsOf(context) ?? false);
     return Focus(
         focusNode: canvasFocus,
         autofocus: true,
@@ -316,13 +323,13 @@ class WorkspaceState extends State<Workspace> {
           ListenableBuilder(listenable: st.share, builder: (_, __) => st.share.disputes.isEmpty && st.share.state != ShareState.broken ? const SizedBox.shrink() : ShareGuard(st)),
           Expanded(child: Row(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
           if (!_wide) ...[
-            SidePanel(key: panel, state: st, frame: options, searchFocus: searchFocus, menu: _menu(), onExport: export, sites: _sites),
+            SidePanel(key: panel, state: st, trip: trip, onPlace: (r) => scene.currentState?.goTo(r), frame: options, searchFocus: searchFocus, menu: _menu(), onExport: export, sites: _sites),
             const CustomPaint(size: Size(2, double.infinity), painter: _Seam()),
           ],
           Expanded(
               child: Stack(children: [
             Positioned.fill(
-                bottom: canvas && st.threadPath.length > 1 ? 78 : 0,
+                bottom: timed ? tripBarHeight : thread ? 78 : 0,
                 child: Listener(
                     onPointerDown: (_) => canvas ? canvasFocus.requestFocus() : null,
                     child: switch (st.view) {
@@ -340,10 +347,15 @@ class WorkspaceState extends State<Workspace> {
                     const SizedBox(height: 12),
                     Btn(icon: Icons.my_location, label: tr('Changer la personne centrale', 'Change the central person'), onTap: () => CenterPicker(st).choose(context)),
                   ])),
-            if (canvas && st.threadPath.length < 2) Positioned(left: 20, bottom: 16, child: IgnorePointer(child: _status())),
+            if (timed) ...[
+              Positioned(left: 24, top: 66, child: TripYear(trip)),
+              if (MediaQuery.sizeOf(context).height > 680) Positioned(left: 14, bottom: tripBarHeight + 14, child: IgnorePointer(child: TripLegend(trip))),
+              Positioned(left: 0, right: 0, bottom: 0, child: TripBar(trip)),
+            ],
+            if (canvas && !timed && !thread) Positioned(left: 20, bottom: 16, child: IgnorePointer(child: _status())),
             Positioned(left: 18, right: 18, top: 14, child: _bar()),
-            if (canvas || st.view.depthRange != null) Positioned(right: 18, bottom: st.threadPath.length > 1 && canvas ? 98 : 20, child: _controls(canvas)),
-            if (canvas && st.threadPath.length > 1) Positioned(left: 0, right: 0, bottom: 0, child: ThreadBar(st)),
+            if (canvas || st.view.depthRange != null) Positioned(right: 18, bottom: timed ? tripBarHeight + 14 : thread ? 98 : 20, child: _controls(canvas)),
+            if (thread) Positioned(left: 0, right: 0, bottom: 0, child: ThreadBar(st)),
           ])),
         ]))])));
   }
@@ -363,6 +375,13 @@ class WorkspaceState extends State<Workspace> {
                 tip: tr('Un tableau de vos ancêtres, à encadrer', 'A picture of your ancestors, ready to frame'),
                 on: st.view == ViewKind.frame,
                 onTap: () => st.show(ViewKind.frame)),
+            const SizedBox(width: 8),
+            Btn(
+                icon: Icons.history,
+                label: box.maxWidth < 860 ? null : ViewKind.trip.label,
+                tip: tr('Remonter le temps : où vivait chacun, année après année', 'Travel through time: where everyone lived, year after year'),
+                on: st.view == ViewKind.trip,
+                onTap: () => st.show(ViewKind.trip)),
             const SizedBox(width: 8),
             Btn(icon: Icons.ios_share, tip: tr('Exporter et imprimer', 'Export and print'), onTap: export),
           ]));

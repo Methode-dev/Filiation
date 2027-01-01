@@ -23,7 +23,7 @@ import '../update.dart';
 import 'look.dart';
 import 'theme.dart';
 
-enum ViewKind { thread, up, down, hourglass, relations, wheel, time, map, list, frame, checks, journal }
+enum ViewKind { thread, up, down, hourglass, relations, wheel, time, map, list, frame, checks, journal, trip }
 
 extension ViewInfo on ViewKind {
   String get label => switch (this) {
@@ -39,6 +39,7 @@ extension ViewInfo on ViewKind {
         ViewKind.frame => tr('Cadre', 'Frame'),
         ViewKind.checks => tr('Anomalies', 'Anomalies'),
         ViewKind.journal => tr('Journal', 'Journal'),
+        ViewKind.trip => tr('Époques', 'Through time'),
       };
 
   /// Bornes du réglage de générations ; null quand il n'a pas de sens.

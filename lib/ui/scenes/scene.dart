@@ -421,6 +421,12 @@ class SceneViewState extends State<SceneView> with TickerProviderStateMixin {
         _free = false;
         _goTo(scene.fit(size));
       });
+  /// Montre la zone [r] de la carte.
+  void goTo(Rect r) => setState(() {
+        _free = true;
+        final k = min(min(size.width / r.width, size.height / r.height) * .8, scene.maxSx);
+        _goTo(Camera(r.center, k, k));
+      });
   void zoomBy(double f) {
     _free = true;
     final to = Camera(cam.center, cam.sx, cam.sy);

@@ -16,6 +16,8 @@ import 'person_card.dart';
 import 'scenes/map_scene.dart';
 import 'state.dart';
 import 'theme.dart';
+import 'trip.dart';
+import 'trip_view.dart';
 
 enum PanelTab { lines, filter, sources, figures }
 
@@ -26,7 +28,9 @@ class SidePanel extends StatefulWidget {
   final Widget menu;
   final VoidCallback onExport;
   final Sites? sites;
-  const SidePanel({super.key, required this.state, required this.frame, required this.searchFocus, required this.menu, required this.onExport, this.sites});
+  final Trip? trip;
+  final void Function(Rect)? onPlace;
+  const SidePanel({super.key, this.trip, this.onPlace, required this.state, required this.frame, required this.searchFocus, required this.menu, required this.onExport, this.sites});
   @override
   State<SidePanel> createState() => SidePanelState();
 }
@@ -102,10 +106,11 @@ class SidePanelState extends State<SidePanel> {
                       controller: scroll,
                       padding: const EdgeInsets.fromLTRB(26, 16, 22, 34),
                       child: p != null
-                          ? PersonCard(st, p)
+                          ? PersonCard(st, p, extra: widget.trip == null || st.view != ViewKind.trip ? null : TripInfo(widget.trip!, p, onFrame: widget.onPlace))
                           : st.view == ViewKind.frame
                               ? FramePanel(st, widget.frame, widget.onExport)
                               : switch (tab) {
+                                  PanelTab.lines when st.view == ViewKind.trip && widget.trip != null => TripPanel(widget.trip!),
                                   PanelTab.lines => _lines(),
                                   PanelTab.filter => FilterPanel(st),
                                   PanelTab.sources => _sources(),
