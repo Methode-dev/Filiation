@@ -9,6 +9,7 @@ import 'package:flutter/material.dart';
 import '../../i18n.dart';
 import '../../model/layout.dart';
 import '../../model/bond.dart';
+import '../../model/proof.dart';
 import '../../model/tree.dart';
 import '../state.dart';
 import '../theme.dart';
@@ -151,6 +152,7 @@ class TreeScene extends Scene {
       }
     }
     final zoomed = (cam.sy / 9).clamp(.55, 1.5);
+    final contested = <(Path, double)>[];
     for (final (child, parent) in _links) {
       final a = pos[child]!, b = pos[parent]!;
       if (!seen(a, b)) continue;
@@ -159,8 +161,23 @@ class TreeScene extends Scene {
       final main = w != null && layout.weight.containsKey(child);
       final width = main ? (1.3 + 1.05 * log(w + 1)) * zoomed : 1.0;
       final way = link(a, b);
-      drawWool(c, _notBlood.contains((child, parent)) ? dashed(way) : way, main ? m.colorOf(parent) : C.other, max(width, .9),
-          alpha: (off ? .22 : main ? 1 : .55) * dimAll);
+      final alpha = (off ? .22 : main ? 1.0 : .55) * dimAll;
+      if (state.showsProofs) {
+        final s = Proofs.of(state.tree).state((child, parent)), w = max(width.clamp(0, 5.0).toDouble(), 1.2);
+        final stroke = switch (s) { LinkState.proven || LinkState.contested => way, LinkState.none => dashed(way, .1, max(5, w * 2.4)), _ => dashed(way, 7 + w, 6 + w) };
+        drawWool(c, stroke, s == LinkState.contested ? C.redSoft : main ? m.colorOf(parent) : C.other, w, alpha: alpha, shadow: s == LinkState.proven || s == LinkState.contested);
+        if (s == LinkState.contested) contested.add((way, alpha));
+        continue;
+      }
+      drawWool(c, _notBlood.contains((child, parent)) ? dashed(way) : way, main ? m.colorOf(parent) : C.other, max(width, .9), alpha: alpha);
+    }
+
+    for (final (way, alpha) in contested) {
+      final k = way.computeMetrics().first, o = k.getTangentForOffset(k.length / 2)!.position;
+      c.drawCircle(o, 8, Paint()..color = C.deep);
+      c.drawCircle(o, 8, Paint()..color = C.redSoft.withValues(alpha: alpha)..style = PaintingStyle.stroke..strokeWidth = 1.6);
+      final bang = layoutText('!', labelStyle.copyWith(color: C.redSoft.withValues(alpha: alpha), fontWeight: FontWeight.w800));
+      bang.paint(c, o - Offset(bang.width / 2, bang.height / 2));
     }
 
     final path = m.state.threadPath;

@@ -16,6 +16,7 @@ import 'event_picker.dart';
 import 'forms.dart';
 import 'journal_view.dart';
 import 'pair_view.dart';
+import 'proof_view.dart';
 import 'settings.dart';
 import 'deed_view.dart';
 import 'line_view.dart';
@@ -235,7 +236,7 @@ class PersonCard extends StatelessWidget {
       Section(tr('Famille', 'Family')),
       for (final f in p.parentFamilies) ...[
         if (f.partners.isNotEmpty) caption(f.partners.length == 1 ? tr('Parent', 'Parent') : tr('Parents', 'Parents')),
-        for (final q in f.partners) PersonRow(st, q, tie: _tie(p, f, q)),
+        for (final q in f.partners) PersonRow(st, q, tie: _tie(p, f, q), trailing: LinkBtn(st, (p, q))),
         if (p.lineFamilies.isNotEmpty && !p.lineFamilies.contains(f) && f.partners.any((q) => f.bond(p, q).lineal))
           Padding(
               padding: const EdgeInsets.only(left: 28, top: 3),
@@ -714,6 +715,7 @@ class _MoreMenu extends StatelessWidget {
         if (!p.isDead) (tr('Marquer comme décédé${p.isFemale ? 'e' : ''}', 'Mark as deceased'), () => markDead(context, st, [p])),
         (tr('Saisir un acte à son nom', 'Enter a record about them'), () => showDeed(context, st, about: p)),
         (tr('Comparer avec…', 'Compare with…'), () => showPair(context, st, p)),
+        if (p != st.root) (tr('Chemin de preuve jusqu’à ${st.root.firstName}', 'Proof chain to ${st.root.firstName}'), () => showChain(context, st, p)),
         (tr('Citer une source', 'Cite a source'), () => citeSource(context, st, p)),
         (tr('Nature de la filiation', 'Parentage'), () => editBonds(context, st, p)),
         (tr('Fiche de la lignée', 'Line sheet'), () => showLine(context, st, headOf(st, p))),

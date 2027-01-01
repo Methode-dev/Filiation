@@ -32,6 +32,7 @@ import 'deed_view.dart';
 import '../share/sync.dart';
 import 'share_view.dart';
 import 'import_view.dart';
+import 'proof_view.dart';
 import 'state.dart';
 import 'backups_view.dart';
 import 'print_dialog.dart';
@@ -400,7 +401,17 @@ class WorkspaceState extends State<Workspace> with TickerProviderStateMixin {
   Widget _controls(bool canvas) {
     final r = st.view.depthRange;
     Widget box(IconData i, String tip, VoidCallback f) => Padding(padding: const EdgeInsets.only(top: 4), child: DecoratedBox(decoration: BoxDecoration(color: C.deep, borderRadius: BorderRadius.circular(6)), child: Btn(icon: i, tip: tip, onTap: f)));
+    final trees = const {ViewKind.thread, ViewKind.up, ViewKind.down, ViewKind.hourglass}.contains(st.view);
     return Row(crossAxisAlignment: CrossAxisAlignment.end, children: [
+      if (trees) ...[
+        Column(mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.end, children: [
+          if (st.showsProofs) const Padding(padding: EdgeInsets.only(bottom: 6), child: ProofLegend()),
+          DecoratedBox(
+              decoration: BoxDecoration(color: C.deep, borderRadius: BorderRadius.circular(6)),
+              child: Btn(icon: Icons.verified_outlined, label: tr('Preuves', 'Evidence'), tip: tr('Montrer par le trait ce qui est prouvé', 'Show what is proven with the line style'), on: st.showsProofs, onTap: () => st.showProofLines(!st.showsProofs))),
+        ]),
+        const SizedBox(width: 8),
+      ],
       if (r != null)
         Container(
             padding: const EdgeInsets.only(left: 14),

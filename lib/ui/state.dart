@@ -24,6 +24,13 @@ import 'context_book.dart';
 import 'look.dart';
 import 'theme.dart';
 
+/// Les volets du journal.
+enum JournalPart { searches, strengthen }
+
+extension JournalPartInfo on JournalPart {
+  String get label => switch (this) { JournalPart.searches => tr('Recherches', 'Research'), JournalPart.strengthen => tr('À consolider', 'To strengthen') };
+}
+
 enum ViewKind { thread, up, down, hourglass, relations, wheel, time, map, list, frame, checks, journal, trip }
 
 extension ViewInfo on ViewKind {
@@ -615,6 +622,19 @@ class AppState extends ChangeNotifier {
 
   void show(ViewKind v) {
     view = v;
+    notifyListeners();
+  }
+
+  JournalPart journalPart = JournalPart.searches;
+  void openJournal(JournalPart p) {
+    journalPart = p;
+    show(ViewKind.journal);
+  }
+
+  /// Les traits de l'arbre disent-ils ce qui est prouvé ?
+  bool get showsProofs => prefs.data['proofs'] == true;
+  void showProofLines(bool on) {
+    prefs.set('proofs', on);
     notifyListeners();
   }
 

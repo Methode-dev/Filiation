@@ -9,6 +9,7 @@ import '../model/tree.dart';
 import 'event_picker.dart';
 import 'forms.dart';
 import 'person_card.dart' show Linked, MenuBtn;
+import 'proof_view.dart';
 import 'state.dart';
 import 'theme.dart';
 
@@ -100,6 +101,10 @@ class _JournalViewState extends State<JournalView> {
     if (p != null && mounted) await noteResearch(context, st, p);
   }
 
+  Widget _parts() => Wrap(spacing: 7, runSpacing: 7, children: [
+        for (final x in JournalPart.values) Semantics(selected: st.journalPart == x, child: Btn(label: x.label, on: st.journalPart == x, onTap: () => st.openJournal(x)))
+      ]);
+
   @override
   Widget build(BuildContext context) {
     final near = st.matching;
@@ -117,6 +122,9 @@ class _JournalViewState extends State<JournalView> {
     return Padding(
         padding: const EdgeInsets.fromLTRB(24, 78, 24, 0),
         child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+          _parts(),
+          const SizedBox(height: 14),
+          if (st.journalPart == JournalPart.strengthen) Expanded(child: ConsolidateView(st)) else ...[
           Text(
               all.isEmpty
                   ? near != null && st.tree.research.isNotEmpty
@@ -163,6 +171,7 @@ class _JournalViewState extends State<JournalView> {
                                 ? Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [who, what])
                                 : Row(crossAxisAlignment: CrossAxisAlignment.start, children: [SizedBox(width: 280, child: who), const SizedBox(width: 12), Expanded(child: what)])));
                   })),
+          ],
         ]));
   }
 }
