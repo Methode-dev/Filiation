@@ -133,7 +133,7 @@ class Kinship {
 
   /// Un lien d'adoption sur le chemin se dit : « Grand-père de Zoé, par adoption ».
   String _through(Person p, (List<Person>, int, int, Person) b) {
-    final way = b.$1, plain = _name(p, b.$2, b.$3, _called);
+    final way = b.$1, plain = _name(p, b.$2, b.$3, _called, half: b.$2 == 1 && b.$3 == 1 && _half(root, p));
     var adopted = false;
     for (var i = 0; i + 1 < way.length; i++) {
       final (c, q) = way[i + 1].lineParents.contains(way[i]) ? (way[i + 1], way[i]) : (way[i], way[i + 1]);
@@ -143,13 +143,17 @@ class Kinship {
     return way.length == 2 && b.$3 == 0 ? _of(Bond.adopted.parent(p), _called) : tr('$plain, par adoption', '$plain, by adoption');
   }
 
+  /// Un seul parent en commun, quand les deux parents de chacun sont connus.
+  static bool _half(Person a, Person b) =>
+      a.lineParents.length > 1 && b.lineParents.length > 1 && a.lineParents.where(b.lineParents.contains).length == 1;
+
   static String _of(String word, String who, {bool by = false}) => '${word[0].toUpperCase()}${word.substring(1)} ${by ? tr('par $who', 'by $who') : tr(_de(who), 'of $who')}';
 
   static String _g(Person p, String m, String f) => p.isFemale ? f : m;
   static String _de(String who) => RegExp(r'^[aeiouyh]').hasMatch(fold(who)) ? 'd’$who' : 'de $who';
 
   /// [a] générations de la racine à l'ancêtre commun, [o] de la personne à lui.
-  static String _name(Person p, int a, int o, String who) {
+  static String _name(Person p, int a, int o, String who, {bool half = false}) {
     final f = p.isFemale;
     if (!isFrench) {
       String great(int n, String s) => n == 0 ? s : n == 1 ? 'great-$s' : '$n× great-$s';
@@ -158,7 +162,7 @@ class Kinship {
           : a == 0
               ? (o == 1 ? (f ? 'daughter' : 'son') : great(o - 2, f ? 'granddaughter' : 'grandson'))
               : a == 1 && o == 1
-                  ? (f ? 'sister' : 'brother')
+                  ? '${half ? 'half-' : ''}${f ? 'sister' : 'brother'}'
                   : o == 1
                       ? great(a - 2, f ? 'aunt' : 'uncle')
                       : a == 1
@@ -187,7 +191,7 @@ class Kinship {
     }
     if (o == 1) {
       return switch (a) {
-        1 => '${f ? 'Sœur' : 'Frère'} $de',
+        1 => '${half ? (f ? 'Demi-sœur' : 'Demi-frère') : f ? 'Sœur' : 'Frère'} $de',
         2 => '${f ? 'Tante' : 'Oncle'} $de',
         3 => 'Grand-${f ? 'tante' : 'oncle'} $de',
         4 => 'Arrière-grand-${f ? 'tante' : 'oncle'} $de',

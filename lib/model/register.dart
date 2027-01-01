@@ -98,8 +98,8 @@ class Register {
 
   int? get images => int.tryParse(_text('_IMGS') ?? '');
 
-  /// À défaut du nombre exact, la plus grande image connue.
-  late final int last = images ?? [0, ...marks.map((m) => m.$1), ...readings.map((r) => r.to), ...flaws.keys].reduce(max);
+  /// La plus grande image connue, même au-delà du nombre annoncé.
+  late final int last = [images ?? 0, ...marks.map((m) => m.$1), ...readings.map((r) => r.to), ...flaws.keys].reduce(max);
 
   late final List<(int, GedDate)> marks = [
     for (final n in _all(_mark))
@@ -149,14 +149,15 @@ class Register {
   }
 
   /// Les images qui peuvent porter un acte de cette période. Large plutôt que
-  /// juste : sans repère sûr, tout le registre.
+  /// juste : sans repère sûr, tout le registre. « Janvier 1773 » peut être le 31,
+  /// un tel repère ne dispense donc pas de lire avant lui.
   (int, int)? useful(double a, double b) {
     if (last < 1) return null;
     if (!ordered || acts.contains(ActType.table)) return (1, last);
     var low = 1, high = last;
     for (final (i, d) in marks) {
-      final s = spanOf(d.first!).$1;
-      if (s < a) low = i;
+      final (s, e) = spanOf(d.first!);
+      if (e <= a + 1e-6) low = i;
       if (s > b) {
         high = i;
         break;
@@ -210,7 +211,7 @@ class Expected {
   const Expected(this.missing, this.register, this.rank, this.place, this.placeWhy, this.useful, this.read, this.flawed);
 
   int? get total => useful == null ? null : useful!.$2 - useful!.$1 + 1;
-  int? get left => total == null || register.images == null ? null : total! - read - flawed;
+  int? get left => total == null || register.images == null || register.images! < register.last ? null : total! - read - flawed;
 
   /// Plus rien à lire ici pour cette recherche.
   bool get done => left == 0;

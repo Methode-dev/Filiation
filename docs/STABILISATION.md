@@ -24,8 +24,12 @@ Comparaison du plan de stabilisation avec le dépôt, à partir de la 0.11.0, le
 | 16 | Bloquant | Le nom complet d'un vivant restait dans les notes, transcriptions, titres de sources et noms de fichiers, y compris pour l'assistant. | B | Corrigé |
 | 17 | Majeur | Une personne sans date était jugée sur une année moyenne (28 ans par génération), donc parfois tenue pour décédée à tort. | B | Corrigé : l'année la plus tardive possible compte. |
 | 18 | Majeur | Les photos d'un rapport gardaient la position et le propriétaire cachés par l'appareil. | B | Corrigé |
+| 19 | Bloquant | Un registre pouvait être dit « absent » à tort : un repère daté au mois ou à l'année dispensait de lire les images d'avant, où l'acte pouvait se trouver. | C | Corrigé |
+| 20 | Bloquant | Un repère placé au-delà du nombre d'images annoncé faisait dire « absent » sans aucune lecture. | C | Corrigé : le nombre d'images est alors tenu pour faux, et rien n'est conclu. |
+| 21 | Majeur | Quand une erreur du fichier fait de quelqu'un son propre ancêtre, le nombre d'ancêtres dépendant d'un lien était sous-estimé, parfois à zéro. | C | Corrigé |
+| 22 | Mineur | Un demi-frère ou une demi-sœur était présenté comme un frère ou une sœur. | C | Corrigé quand les deux parents de chacun sont connus ; sinon Filiation garde « frère » ou « sœur ». |
 
-Chaque correction a un test. Les défauts 2, 3, 4, 6 et 8 ont d'abord été reproduits ; les autres ont été vus dans le code.
+Chaque correction a un test. Les défauts 2, 3, 4, 6, 8 et 19 à 22 ont d'abord été reproduits ; les autres ont été vus dans le code.
 
 ## Lot A : ne jamais perdre de données
 
@@ -55,7 +59,11 @@ Ce qui reste : un prénom seul dans une note n'est pas reconnu, et l'image d'une
 
 ## Lot C : des résultats justes
 
-La carte dans le temps, les croisements, les preuves, les registres, le contexte historique et les liens de parenté ont des cas écrits. Aucun arbre tiré au hasard ne vérifie encore les règles générales, comme « personne n'apparaît après son décès ». Les boucles de parenté et les ancêtres atteints par deux chemins sont à compléter dans l'impact d'un lien.
+`test/results_test.dart` contient des cas dont le résultat a été établi à la main avant de lancer le code : vingt liens de parenté, les limites des dix ans sur la carte, l'année où treize villes changent de pays, l'impact d'un lien dans un implexe ou une boucle, les lectures de registre et des dates républicaines connues. Ils complètent les cas déjà écrits pour les croisements, les preuves, l'adoption et l'import du contexte.
+
+Des arbres tirés au hasard vérifient ensuite les règles générales. Sur 300 arbres, dont un tiers avec des boucles, l'impact est comparé à un calcul naïf, et les chemins et la parenté sont contrôlés. Sur 200 autres, personne n'apparaît avant sa naissance ni après son décès quand ces dates sont précises, rien n'est prouvé sans acte sourcé de l'année, et aucun croisement ne suit l'union. Enfin, 400 registres cachent un acte réel dans la seule image non lue : il n'est jamais dit absent.
+
+Ce qui reste : ces cas ont été calculés par l'auteur du code. Une relecture par un généalogiste, sur son propre arbre, vaudrait mieux.
 
 ## Lot D : solidité et confort
 

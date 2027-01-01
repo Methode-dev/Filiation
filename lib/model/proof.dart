@@ -233,14 +233,31 @@ class Impact {
         if (seen.add(q)) todo.add(q);
       }
     }
+    _looped = _peel({for (final l in links) if (l.$1 == root) l}) < _ways.length;
   }
+
+  /// Quelqu'un est son propre ancêtre : une erreur du fichier, qui fausse le
+  /// décompte rapide. On refait alors la montée entière.
+  late final bool _looped;
 
   bool has(Person p) => p == root || _ways.containsKey(p);
 
   /// Ancêtres qui ne seraient plus reliés si tous ces liens tombaient ensemble.
   int of(Iterable<Link> cut) {
-    final left = <Person, int>{}, lost = <Person>{}, todo = <Person>[];
     final gone = {for (final l in cut) if (_ways.containsKey(l.$2) && has(l.$1)) l};
+    if (!_looped) return _peel(gone);
+    final kept = {root}, todo = [root];
+    while (todo.isNotEmpty) {
+      final p = todo.removeLast();
+      for (final q in p.lineParents) {
+        if (!gone.contains((p, q)) && kept.add(q)) todo.add(q);
+      }
+    }
+    return {root, ..._ways.keys}.length - kept.length;
+  }
+
+  int _peel(Set<Link> gone) {
+    final left = <Person, int>{}, lost = <Person>{}, todo = <Person>[];
     void less(Person p) {
       final n = left[p] = (left[p] ?? _ways[p]!) - 1;
       if (n == 0 && p != root && lost.add(p)) todo.add(p);
