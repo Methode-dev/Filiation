@@ -6,6 +6,11 @@ import 'i18n.dart';
 import 'update.dart';
 
 const news = <(String, List<(String, String)>)>[
+  ('0.9.7', [
+    ('Chaque personne a une référence, comme ID_LAV_005, à retrouver dans la recherche.', 'Each person has a reference, such as ID_LAV_005, that you can search.'),
+    ('Les propositions aussi : P_N_004 pour une naissance, P_M_002 pour un mariage.', 'So do proposals: P_N_004 for a birth, P_M_002 for a marriage.'),
+    ('Après une réponse, la relecture passe à la proposition suivante sans remonter au début.', 'After each answer, the review moves to the next proposal instead of going back to the top.'),
+  ]),
   ('0.9.6', [
     ('L’assistant IA peut proposer de corriger, de réunir des doublons ou de retirer. Vous relisez toujours avant.', 'The AI assistant can propose to correct, merge duplicates or remove. You always review first.'),
     ('Il peut joindre un scan de cet ordinateur à un acte déjà enregistré.', 'It can attach a scan from this computer to a record already saved.'),
