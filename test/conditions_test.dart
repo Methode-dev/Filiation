@@ -115,7 +115,8 @@ void main() {
   test('retour à une sauvegarde', () async {
     final dir = Directory.systemTemp.createTempSync('filiation');
     addTearDown(() => dir.deleteSync(recursive: true));
-    final f = File('${dir.path}/arbre.ged')..writeAsStringSync(writeGedcom(tree.roots));
+    final f = File('${dir.path}/arbre.ged');
+    await AppState.writeTree(tree, f.path);
     final before = f.readAsStringSync();
     final st = AppState(Prefs(null));
     await st.open(f.path);

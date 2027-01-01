@@ -783,6 +783,7 @@ class MenuBtn extends StatelessWidget {
 // -------------------------------------------------------------------- médias
 
 Future<void> pickMedia(BuildContext context, AppState st, Rec owner) async {
+  if (refuses(st)) return;
   if (st.path == null) {
     ScaffoldMessenger.of(context).showSnackBar(SnackBar(
         content: Text(tr('Enregistrez d’abord l’arbre : les médias se rangent à côté de lui.', 'Save the tree first: media are stored next to it.'))));

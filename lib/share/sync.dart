@@ -13,6 +13,7 @@ import 'dart:math';
 import 'package:flutter/foundation.dart';
 import 'package:path/path.dart' as p;
 
+import '../gedcom/format.dart';
 import '../gedcom/node.dart';
 import '../i18n.dart';
 import '../model/tree.dart';
@@ -97,6 +98,7 @@ class Share extends ChangeNotifier {
   /// Met l'arbre ouvert dans [parent], et le partage aussitôt.
   Future<void> create(Directory parent, String called) async {
     final path = st.path!;
+    if (st.locked) throw ShareError(newerText);
     await st.flush();
     if (st.status != SaveStatus.saved) throw ShareError(tr('Enregistrez d’abord l’arbre.', 'Save the tree first.'));
     final title = p.basenameWithoutExtension(path);
@@ -123,6 +125,7 @@ class Share extends ChangeNotifier {
     if (!from.existsSync()) throw ShareError(tr('Le dossier n’est pas encore entièrement arrivé sur cet appareil. Attendez la fin de la synchronisation, puis réessayez.', 'The folder has not fully arrived on this device yet. Wait for syncing to finish, then try again.'));
     final bytes = await from.readAsBytes();
     final origin = parseGedcom(decodeGedcom(bytes));
+    if (isNewer(origin)) throw ShareError(newerText);
     if (FamilyTree(origin).persons.isEmpty || origin.last.tag != 'TRLR') throw ShareError(tr('L’arbre n’est pas encore entièrement arrivé sur cet appareil.', 'The tree has not fully arrived on this device yet.'));
     var dir = Directory(p.join(home.path, s.title));
     for (var i = 2; dir.existsSync(); i++) {
@@ -206,7 +209,8 @@ class Share extends ChangeNotifier {
   Future<void> attach() async {
     await stop();
     final path = st.path, set = path == null ? null : _all[path];
-    if (set is! Map || support == null) return notifyListeners();
+    // Un arbre d'une version plus récente ne s'échange pas : il serait réécrit.
+    if (set is! Map || support == null || st.locked) return notifyListeners();
     _path = path;
     _set = set.cast<String, dynamic>();
     _remote = Directory(_set['dossier'] as String);

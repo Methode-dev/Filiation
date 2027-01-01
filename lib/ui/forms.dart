@@ -241,6 +241,7 @@ class _PersonFields {
 }
 
 Future<void> editPerson(BuildContext context, AppState st, Person p) {
+  if (refuses(st)) return Future.value();
   final f = _PersonFields()..fill(p);
   return showForm(context, title: tr('Modifier la fiche', 'Edit person'), watch: f.names, children: f.build(st, withNote: true), onSave: () => !f.named
       ? null
@@ -253,6 +254,7 @@ Future<void> editPerson(BuildContext context, AppState st, Person p) {
 enum Relative { father, mother, adopter, partner, child, sibling }
 
 Future<void> addRelative(BuildContext context, AppState st, Person p, Relative kind) async {
+  if (refuses(st)) return;
   final f = _PersonFields();
   final existing = ValueNotifier<Person?>(null);
   final family = ValueNotifier<String?>(p.families.firstOrNull?.id);
@@ -354,6 +356,7 @@ Future<void Function(TreeEdit)?> firstPerson(BuildContext context, AppState st) 
 
 /// Le lien avec chaque parent, puis ce que l'acte de naissance dit de l'enfant.
 Future<void> editBonds(BuildContext context, AppState st, Person p) {
+  if (refuses(st)) return Future.value();
   final bonds = {for (final f in p.parentFamilies) for (final q in f.partners) (f, q): f.bond(p, q)};
   final before = {...bonds};
   final status = {for (final s in BirthStatus.values) if (p.status(s)) s}, was = {...status};
@@ -773,12 +776,14 @@ void _writePresents(AppState st, GedNode target, List<WitnessEntry> list, GedNod
 
 /// Personnes liées à une fiche sans acte précis, comme certains logiciels les notent.
 Future<void> editAssociates(BuildContext context, AppState st, Rec owner) {
+  if (refuses(st)) return Future.value();
   final list = _presents(owner.witnesses());
   return showForm(context, title: tr('Personnes liées', 'Associated people'), children: [WitnessEditor(st, list, exclude: {if (owner is Person) owner})],
       onSave: () => () => st.edit(tr('Personnes liées', 'Associated people'), (e) => _writePresents(st, e.rec(owner.id), list, owner.node)));
 }
 
 Future<void> citeSource(BuildContext context, AppState st, Rec owner) {
+  if (refuses(st)) return Future.value();
   final before = owner.node.all('SOUR').toList();
   final list = _cites(st, before);
   if (list.isEmpty) list.add(_Cite(null));
@@ -802,6 +807,7 @@ void _forAll(ScaffoldMessengerState bar, AppState st, String what, int n, int al
 
 /// Cite la même source pour plusieurs personnes.
 Future<void> citeMany(BuildContext context, AppState st, List<Person> who) {
+  if (refuses(st)) return Future.value();
   final c = _Cite(null), list = [c], on = ValueNotifier(CiteOn.person), bar = ScaffoldMessenger.of(context);
   return showForm(context,
       title: tr('Citer une source pour ${count(who.length, 'personne', 'personnes')}', 'Cite a source for ${count(who.length, 'person', 'people')}'),
@@ -844,6 +850,7 @@ Future<void> citeMany(BuildContext context, AppState st, List<Person> who) {
 
 /// Ajoute la même profession à plusieurs personnes.
 Future<void> addJob(BuildContext context, AppState st, List<Person> who) {
+  if (refuses(st)) return Future.value();
   final job = TextEditingController(), date = TextEditingController(), place = TextEditingController(), bar = ScaffoldMessenger.of(context);
   return showForm(context,
       title: tr('Profession de ${count(who.length, 'personne', 'personnes')}', 'Occupation of ${count(who.length, 'person', 'people')}'),
@@ -870,6 +877,7 @@ Future<void> addJob(BuildContext context, AppState st, List<Person> who) {
 }
 
 Future<void> editEvent(BuildContext context, AppState st, Rec owner, Event? event, {String? tag, String title = '', Research? found}) {
+  if (refuses(st)) return Future.value();
   final kind = event?.tag ?? tag ?? 'EVEN';
   final date = TextEditingController(text: editableDate(event?.date)), place = TextEditingController(text: event?.place ?? '');
   final detail = TextEditingController(text: event?.detail ?? ''), type = TextEditingController(text: event?.type ?? title);
@@ -940,6 +948,7 @@ Future<void> editEvent(BuildContext context, AppState st, Rec owner, Event? even
 }
 
 Future<void> editSource(BuildContext context, AppState st, Source? s) {
+  if (refuses(st)) return Future.value();
   final f = {
     'TITL': (tr('Titre', 'Title'), 1), 'AUTH': (tr('Auteur ou origine', 'Author or originator'), 1), //
     'PUBL': (tr('Publication', 'Publication'), 1), 'TEXT': (tr('Transcription ou remarques', 'Transcript or remarks'), 4),
@@ -978,6 +987,7 @@ Future<void> editSource(BuildContext context, AppState st, Source? s) {
 ///
 /// [all] : note la même recherche sur chacune de ces personnes.
 Future<void> editResearch(BuildContext context, AppState st, Rec owner, [Research? r, List<Person>? all]) {
+  if (refuses(st)) return Future.value();
   final bar = ScaffoldMessenger.of(context);
   final question = TextEditingController(text: r?.question ?? ''), document = TextEditingController(text: r?.document ?? '');
   final repository = TextEditingController(text: r?.repository ?? ''), callNumber = TextEditingController(text: r?.callNumber ?? '');
@@ -1037,6 +1047,7 @@ Future<void> editResearch(BuildContext context, AppState st, Rec owner, [Researc
 
 /// Donne une position à un lieu que l'atlas ne connaît pas.
 Future<void> locatePlace(BuildContext context, AppState st, String place) {
+  if (refuses(st)) return Future.value();
   final town = TextEditingController();
   return showForm(context,
       title: place,
@@ -1066,6 +1077,7 @@ Future<void> locatePlace(BuildContext context, AppState st, String place) {
 
 /// La fiche d'une lignée : titre, champs libres, texte et sources.
 Future<void> editLine(BuildContext context, AppState st, Person? head, LineSheet? s) {
+  if (refuses(st)) return Future.value();
   final title = TextEditingController(text: s?.title ?? ''), note = TextEditingController(text: s?.note ?? '');
   final c = {for (final f in LineField.values) f: TextEditingController(text: s?[f] ?? '')};
   final before = s?.node.all('SOUR').toList() ?? const <GedNode>[];

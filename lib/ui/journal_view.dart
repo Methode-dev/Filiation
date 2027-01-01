@@ -16,6 +16,7 @@ import 'theme.dart';
 
 /// La fiche seule, ou le choix entre elle et ses unions.
 Future<void> noteResearch(BuildContext context, AppState st, Person p) async {
+  if (refuses(st)) return;
   final couples = p.families.where((f) => f.partners.length == 2).toList();
   if (couples.isEmpty) return editResearch(context, st, p);
   final Rec? owner = await showDialog<Rec>(

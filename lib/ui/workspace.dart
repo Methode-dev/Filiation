@@ -5,6 +5,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:path/path.dart' as p;
 
+import '../gedcom/format.dart';
 import '../gedcom/node.dart';
 import '../i18n.dart';
 import '../import/foreign.dart';
@@ -126,10 +127,14 @@ class WorkspaceState extends State<Workspace> with TickerProviderStateMixin {
     super.initState();
     WorldMap.load().then((_) => mounted ? setState(() {}) : null);
     st.loadGazetteer();
+    st.refused.addListener(_refused);
   }
+
+  void _refused() => mounted ? say(context, newerText) : null;
 
   @override
   void dispose() {
+    st.refused.removeListener(_refused);
     searchFocus.dispose();
     canvasFocus.dispose();
     options.dispose();
@@ -321,6 +326,7 @@ class WorkspaceState extends State<Workspace> with TickerProviderStateMixin {
         onKeyEvent: _key,
         child: Scaffold(
             body: Column(children: [
+          if (st.locked) NewerGuard(st),
           if (st.status == SaveStatus.failed || st.changedOutside) SaveGuard(st, saveCopy),
           ListenableBuilder(listenable: st.share, builder: (_, __) => st.share.disputes.isEmpty && st.share.state != ShareState.broken ? const SizedBox.shrink() : ShareGuard(st)),
           Expanded(child: Row(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
@@ -478,6 +484,23 @@ class ThreadBar extends StatelessWidget {
 }
 
 /// Bandeau : l'enregistrement a échoué, ou le fichier a changé à côté.
+/// Dit, tant que l'arbre est ouvert, pourquoi rien ne s'y modifie.
+class NewerGuard extends StatelessWidget {
+  final AppState st;
+  const NewerGuard(this.st, {super.key});
+  @override
+  Widget build(BuildContext context) => Material(
+      color: C.deep,
+      child: Container(
+          width: double.infinity,
+          padding: const EdgeInsets.fromLTRB(20, 8, 12, 8),
+          decoration: BoxDecoration(border: Border(bottom: BorderSide(color: C.red, width: 2))),
+          child: Wrap(spacing: 10, runSpacing: 8, crossAxisAlignment: WrapCrossAlignment.center, children: [
+            Text(newerText, style: strong),
+            Btn(label: tr('Chercher une mise à jour', 'Check for updates'), onTap: () => showUpdates(context, st)),
+          ])));
+}
+
 class SaveGuard extends StatelessWidget {
   final AppState st;
   final VoidCallback onCopy;
@@ -517,6 +540,7 @@ Future<void> _tryRead(BuildContext context, Future<void> Function() f) async {
 
 /// Compare l'arbre ouvert avec un autre fichier, puis fusionne les choix.
 Future<void> compareWith(BuildContext context, AppState st, [String? file]) async {
+  if (refuses(st)) return;
   file ??= (await openFile(acceptedTypeGroups: [gedcomType]))?.path;
   if (file == null) return;
   final from = file;

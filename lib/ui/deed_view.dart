@@ -29,6 +29,7 @@ import 'theme.dart';
 /// [about] : la personne dont on tient l'acte. [from] : l'acte lu par un assistant.
 /// [start] : ce que l'on sait déjà de l'acte, avec son image [picture].
 Future<void> showDeed(BuildContext context, AppState st, {Person? about, Proposal? from, Deed? start, String? picture}) {
+  if (refuses(st)) return Future.value();
   final d = start ?? (from == null ? Deed(about == null || about.birth == null ? DeedKind.birth : DeedKind.marriage) : Deed.fromJson(from.data) ?? Deed(DeedKind.birth));
   if (about != null) fillParty(d, Who.main, about);
   return showDialog<void>(context: context, barrierDismissible: false, builder: (_) => DeedView(st, d, from: from, picture: [if (st.path != null) from?.image ?? picture].nonNulls.where((f) => File(f).existsSync()).firstOrNull, bar: ScaffoldMessenger.of(context)));

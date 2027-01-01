@@ -300,6 +300,7 @@ Act? _fresh(AppState st, Act a) {
 
 /// Ajoute ou modifie une preuve. [act] : l'acte déjà cité dont elle vient.
 Future<void> editProof(BuildContext context, AppState st, Link l, {Proof? old, Act? act, ProofRole? role}) {
+  if (refuses(st)) return Future.value();
   final from = act ?? old?.act;
   final title = TextEditingController(text: old?.title ?? (act == null ? '' : st.tree.sources[act.cite.sourceId]?.title ?? act.cite.inline ?? ''));
   final page = TextEditingController(text: old?.page ?? act?.cite.page ?? ''), remark = TextEditingController(text: old?.remark ?? '');

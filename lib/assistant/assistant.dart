@@ -11,6 +11,7 @@ import 'package:archive/archive.dart';
 import 'package:flutter/foundation.dart';
 import 'package:path/path.dart' as p;
 
+import '../gedcom/format.dart';
 import '../i18n.dart';
 import '../model/kinship.dart';
 import '../model/search.dart';
@@ -244,6 +245,11 @@ class Assistant extends ChangeNotifier {
 
   Future<void> accept(Proposal x) async {
     if (x.verdict != Verdict.pending || x.kind == 'record' || _copying.contains(x) || x.problem(st.tree) != null) return;
+    if (st.locked) {
+      x.failed = newerText;
+      notifyListeners();
+      return;
+    }
     x.failed = null;
     String? link;
     if (x.change?.op == Op.image) {

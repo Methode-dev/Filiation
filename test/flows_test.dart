@@ -1687,4 +1687,23 @@ void main() {
     await screens.settle(t);
     expect(st.prefs.recents.length, 2);
   });
+
+  testWidgets('format plus récent : lisible, expliqué, sans saisie possible', (t) async {
+    final st = await screens.start(t, const Size(1280, 860), open: false);
+    final dir = Directory.systemTemp.createTempSync('recent'), f = File('${dir.path}/arbre.ged');
+    addTearDown(() => dir.deleteSync(recursive: true));
+    f.writeAsStringSync(File('assets/exemple.ged').readAsStringSync().replaceFirst('0 HEAD\n', '0 HEAD\n1 _FILI 2\n'));
+    await t.runAsync(() => st.open(f.path));
+    await screens.settle(t);
+    expect(st.locked, isTrue);
+    expect(find.textContaining('version plus récente de Filiation'), findsOneWidget);
+    expect(find.text('Chercher une mise à jour'), findsOneWidget);
+    await screens.shoot(t, 'format-recent');
+    final before = st.tree;
+    unawaited(editPerson(t.element(find.byType(Workspace)), st, st.root));
+    await screens.settle(t);
+    expect(find.text('Modifier la fiche'), findsNothing, reason: 'on ne remplit pas un formulaire pour rien');
+    expect(find.textContaining('version plus récente de Filiation'), findsNWidgets(2), reason: 'le refus est dit');
+    expect(st.tree, same(before));
+  });
 }

@@ -87,6 +87,7 @@ class _Row extends StatelessWidget {
 /// Décrit un registre. Il s'ajoute à une source, connue ou nouvelle.
 /// [lack] : l'acte pour lequel on cherche ce registre.
 Future<void> editRegister(BuildContext context, AppState st, {Register? r, Source? source, Missing? lack}) {
+  if (refuses(st)) return Future.value();
   final title = TextEditingController(text: r?.title ?? source?.title ?? '');
   final places = [for (final x in r?.places ?? [if (lack != null) lack.places.first.$1 else '']) TextEditingController(text: x)];
   if (places.isEmpty) places.add(TextEditingController());

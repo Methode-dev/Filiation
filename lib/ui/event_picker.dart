@@ -46,7 +46,7 @@ class _Choice {
 /// Choix de l'étape de vie, puis formulaire. Le mariage, porté par le couple
 /// dans le fichier, est proposé aussi depuis la fiche d'une personne.
 /// [found] : la recherche dont ce fait sera tiré.
-Future<void> addEvent(BuildContext context, AppState st, Rec owner, {Research? found}) => showDialog<void>(context: context, builder: (_) => _Picker(context, st, owner, found));
+Future<void> addEvent(BuildContext context, AppState st, Rec owner, {Research? found}) => refuses(st) ? Future.value() : showDialog<void>(context: context, builder: (_) => _Picker(context, st, owner, found));
 
 /// Le nouveau conjoint, puis la date et le lieu du mariage.
 Future<void> _marry(BuildContext page, AppState st, Person p) async {

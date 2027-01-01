@@ -6,6 +6,7 @@ import 'package:flutter/foundation.dart';
 import 'package:flutter/services.dart';
 import 'package:path/path.dart' as p;
 
+import '../gedcom/format.dart';
 import '../gedcom/node.dart';
 import '../i18n.dart';
 import '../import/foreign.dart';
@@ -379,6 +380,7 @@ class AppState extends ChangeNotifier {
 
   void _show(FamilyTree t, {String? rootId}) {
     _tree = t;
+    _locked = isNewer(t.roots);
     _found.clear();
     _undo.clear();
     _redo.clear();
@@ -476,6 +478,13 @@ class AppState extends ChangeNotifier {
 
   // ------------------------------------------------------------- modification
 
+  /// Le fichier vient d'une version plus récente : il se lit, sans jamais être réécrit.
+  bool get locked => isOpen && _locked;
+  bool _locked = false;
+
+  /// Change chaque fois qu'une modification est refusée pour cette raison.
+  final refused = ValueNotifier(0);
+
   /// Nombre de modifications que l'on peut annuler.
   static const undoSteps = 100;
   List<(String, List<GedNode>)> _undo = [], _redo = [];
@@ -483,6 +492,10 @@ class AppState extends ChangeNotifier {
   String? get redoLabel => _redo.lastOrNull?.$1;
 
   void edit(String label, void Function(TreeEdit e) change) {
+    if (locked) {
+      refused.value++;
+      return;
+    }
     // Les références déjà montrées s'écrivent d'abord : un nom corrigé ou une
     // fiche retirée ne les change plus.
     var next = tree.edit((e) {
@@ -514,6 +527,7 @@ class AppState extends ChangeNotifier {
   /// Reçoit l'arbre d'un autre appareil. L'annulation ne défera que ce qui a été
   /// fait ici : les étapes gardées reçoivent les mêmes changements.
   bool receive(List<GedNode> roots, List<RecordChange> changes) {
+    if (locked) return false;
     final next = FamilyTree(roots);
     if (next.persons.isEmpty) return false;
     List<(String, List<GedNode>)> carry(List<(String, List<GedNode>)> l) => [for (final (label, r) in l) (label, patched(r, changes))];
@@ -725,6 +739,7 @@ class AppState extends ChangeNotifier {
   Future<FamilyTree> readOther(String file) async {
     _readAt = File(file).lastModifiedSync();
     final t = FamilyTree(await compute(_parse, await File(file).readAsBytes()));
+    if (isNewer(t.roots)) throw GedcomFormatException(newerText);
     if (t.persons.isEmpty) throw GedcomFormatException(tr('Ce fichier ne contient personne.', 'This file contains nobody.'));
     return t;
   }
@@ -783,6 +798,7 @@ class AppState extends ChangeNotifier {
 
   Future<FamilyTree> readBackup(File f) async {
     final t = FamilyTree(await compute(_parse, await f.readAsBytes()));
+    if (isNewer(t.roots)) throw GedcomFormatException(newerText);
     if (t.persons.isEmpty) throw GedcomFormatException(tr('Cette copie ne contient personne.', 'This copy contains nobody.'));
     return t;
   }
@@ -790,6 +806,10 @@ class AppState extends ChangeNotifier {
   /// Reprend une copie. L'état actuel est lui-même copié avant d'être remplacé,
   /// et le retour s'annule comme toute modification.
   Future<void> restore(FamilyTree old) async {
+    if (locked) {
+      refused.value++;
+      return;
+    }
     await flush();
     _backedUp = false;
     _undo.add((tr('Retour à une sauvegarde', 'Back to a backup'), tree.roots));
@@ -816,6 +836,7 @@ class AppState extends ChangeNotifier {
   }
 
   Future<void> _write() async {
+    if (locked) return;
     final target = path!;
     try {
       if (_stamp != null && _modified() != _stamp) {
@@ -851,11 +872,10 @@ class AppState extends ChangeNotifier {
 
   /// Écrit à côté puis remplace : une coupure ne laisse jamais un fichier tronqué.
   static Future<void> writeTree(FamilyTree t, String target) async {
-    final roots = [...t.roots];
-    if (!isVersion7(roots)) {
-      final head = roots[0] = roots[0].clone();
-      head.setText('CHAR', 'UTF-8');
-    }
+    if (isNewer(t.roots)) throw FileSystemException(newerText);
+    final roots = [...t.roots], head = roots[0] = roots[0].clone();
+    if (!isVersion7(roots)) head.setText('CHAR', 'UTF-8');
+    head.setText(formatTag, '$treeFormat');
     final tmp = File('$target.tmp');
     await tmp.writeAsString(writeGedcom(roots), flush: true);
     await tmp.rename(target);
@@ -864,6 +884,11 @@ class AppState extends ChangeNotifier {
   Future<void> saveAs(String file) async {
     _timer?.cancel();
     final from = path;
+    if (locked) {
+      // Octet pour octet : rien n'est relu ni réécrit.
+      if (from != null && !p.equals(from, file)) await File(from).copy(file);
+      return;
+    }
     if (from != null && p.dirname(from) != p.dirname(file)) {
       // Les médias suivent la copie.
       final src = Directory(p.join(p.dirname(from), mediaFolder(from)));
@@ -1054,6 +1079,10 @@ class AppState extends ChangeNotifier {
   }
 
   Future<void> addMedia(String ownerId, List<String> files) async {
+    if (locked) {
+      refused.value++;
+      return;
+    }
     final links = await copyMedia(files);
     edit(tr('Ajout de médias', 'Add media'), (e) {
       for (final link in links.values) {
@@ -1072,4 +1101,10 @@ class AppState extends ChangeNotifier {
     book.dispose();
     super.dispose();
   }
+}
+
+/// Arrête une saisie avant qu'elle commence, si l'arbre ne peut pas la recevoir.
+bool refuses(AppState st) {
+  if (st.locked) st.refused.value++;
+  return st.locked;
 }
