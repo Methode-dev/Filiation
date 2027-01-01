@@ -1,5 +1,9 @@
 // Refait les images du README avec la famille inventée de l'exemple :
 //   flutter test tool/readme_images.dart
+// puis, dans docs/images, chaque PNG devient un JPEG :
+//   sips -s format jpeg -s formatOptions 85 thread.png --out thread.jpg
+// Les trois theme-*.jpg sont réduits avec --resampleWidth 1100 ; theme-lin.jpg
+// est aussi images/roue.jpg sur le site (branche gh-pages).
 import 'dart:io';
 import 'dart:ui' as ui;
 
@@ -16,6 +20,7 @@ void main() {
   testWidgets('images du README', (t) async {
     final st = await screens.start(t, const Size(1280, 800));
     st.setLanguage(false);
+    st.setLook(defaultLook);
     Future<void> shoot(String name) async {
       await screens.settle(t);
       await t.runAsync(() async {
@@ -46,6 +51,5 @@ void main() {
       st.setLook(builtInLooks.firstWhere((l) => l.id == id));
       await shoot('theme-$id');
     }
-    st.setLook(builtInLooks.first);
   });
 }
