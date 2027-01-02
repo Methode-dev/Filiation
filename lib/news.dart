@@ -6,6 +6,11 @@ import 'i18n.dart';
 import 'update.dart';
 
 const news = <(String, List<(String, String)>)>[
+  ('1.2.0', [
+    ('F1 ouvre le guide à la page de l’endroit où vous êtes. Il se consulte sans connexion, et une goutte rouge montre à l’écran le bouton dont il parle.', 'F1 opens the guide at the page for where you are. It works offline, and a red drop shows on screen the button it talks about.'),
+    ('« Taille du texte », dans le menu, va jusqu’à 200 %. Les noms des dessins peuvent avoir leur propre taille.', '“Text size”, in the menu, goes up to 200%. Names in drawings can have their own size.'),
+    ('La touche A saisit une famille de fiche en fiche, sans la souris. Ctrl + Entrée, ou Cmd + Entrée sur un Mac, enregistre tout formulaire.', 'The A key enters a family from record to record, without the mouse. Ctrl + Enter, or Cmd + Enter on a Mac, saves any form.'),
+  ]),
   ('1.1.0', [
     ('Un bloc-notes s’ouvre d’un clic en bas à droite, dans chaque vue. Chaque arbre a le sien, et il n’est jamais exporté.', 'A notepad opens with one click at the bottom right of every view. Each tree has its own, and it is never exported.'),
     ('« Comparer avec… », sur une fiche, montre les deux lignes depuis l’ancêtre commun, les années où deux personnes ont pu se connaître et ce qu’elles partagent.', '“Compare with…”, on a card, shows both lines from the common ancestor, the years when two people may have known each other and what they share.'),
