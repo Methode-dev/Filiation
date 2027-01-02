@@ -21,3 +21,11 @@ The sheet belongs to an ancestor, not to a colour. It stays in place when the ce
 ## An adopted child
 
 A child can have two sets of parents. On their card, “Follow this line” chooses the ones that the ancestry and the Sosa numbers go through. Links that are not by birth are drawn with dashes.
+
+## Compare two people
+
+On a card, the menu with three dots offers “Compare with…”. In the List, tick two people to reach the same window.
+
+It starts with how they are related, showing both lines down from the common ancestor. If they are related through several branches, the others are named below. Then come the years when they may have known each other, and “In common”: places, records, occupations, people around them and sources. A link between two lists of years means they were in the same place in the same year.
+
+For a duplicate found by “Anomalies”, the same window first says what rules out a single person. The sign `=` marks a line that is the same, `≈` two entries that can both be true, such as `about 1850` and `12 March 1852`, and `≠` a difference. “Differences only” hides the rest.

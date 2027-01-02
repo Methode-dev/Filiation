@@ -48,7 +48,13 @@ There is nothing to do. Filiation writes every change to your file, and “Saved
 
 Before the first change of each session, Filiation copies your tree into a folder next to it, whose name ends in “sauvegardes”. In the menu, “Go back to a backup” shows these copies and what each one would change.
 
-They are on the same disk as the tree. If that disk fails, everything goes, so now and then copy your `.ged` file and the folder whose name ends in “médias” to a USB stick.
+They are on the same disk as the tree. If that disk fails, everything goes, so now and then copy your `.ged` file, the folder whose name ends in “médias” and the `bloc-notes` file, if there is one, to a USB stick.
+
+## 6. Jot something down
+
+The small notepad icon at the bottom right opens the notepad over any view. Click it again, or press Esc, to close it.
+
+Each tree has its own. The text saves itself in a file next to the tree, whose name ends in `bloc-notes`. It is left out of the GEDCOM and of every export, and a shared folder does not pass it on. For a search you want to follow up, use the “Journal” instead, which ties it to a person.
 
 ## After that
 

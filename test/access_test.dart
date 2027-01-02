@@ -158,6 +158,26 @@ void main() {
     });
   }
 
+  for (final size in const [Size(1440, 900), Size(1000, 700)]) {
+    testWidgets('bloc-notes : texte à 200 % et noms, ${size.width.toInt()}', (t) async {
+      final spoken = t.ensureSemantics();
+      final st = await screens.start(t, size);
+      t.platformDispatcher.textScaleFactorTestValue = 2;
+      addTearDown(t.platformDispatcher.clearTextScaleFactorTestValue);
+      t.state<WorkspaceState>(find.byType(Workspace)).toggleNotes();
+      for (final v in ViewKind.values) {
+        final bad = await overflows(() async {
+          st.show(v);
+          await screens.settle(t);
+          await screens.shoot(t, 'grand-notes-${size.width.toInt()}-${v.name}');
+        });
+        expect(bad, isEmpty, reason: v.name);
+        expect(nameless(t), isEmpty, reason: v.name);
+      }
+      spoken.dispose();
+    });
+  }
+
   testWidgets('lecteur d’écran : chaque bouton de chaque vue a un nom', (t) async {
     final spoken = t.ensureSemantics();
     final st = await screens.start(t, const Size(1440, 900));

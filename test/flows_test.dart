@@ -607,6 +607,21 @@ void main() {
     expect(find.text('Comparer deux personnes'), findsOneWidget);
   });
 
+  testWidgets('juger un doublon : verdict et différences', (t) async {
+    final st = await screens.start(t, const Size(1280, 900));
+    final x = st.root, y = st.root.mother!;
+    final answer = showPair(t.element(find.byType(Workspace)), st, x, y, true);
+    await screens.settle(t);
+    await screens.shoot(t, 'doublon');
+    expect(find.textContaining('Ce ne peut pas être la même personne'), findsOneWidget);
+    expect(find.text('L’un est le parent de l’autre.'), findsOneWidget);
+    await t.tap(find.text('Seulement les différences'));
+    await screens.settle(t);
+    await t.tap(find.text('Fusionner'));
+    await screens.settle(t);
+    expect(await answer, isTrue);
+  });
+
   testWidgets('revenir à une sauvegarde depuis le menu', (t) async {
     final dir = Directory.systemTemp.createTempSync('filiation');
     addTearDown(() => dir.deleteSync(recursive: true));

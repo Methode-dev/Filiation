@@ -104,7 +104,7 @@ class _ChecksViewState extends State<ChecksView> {
           const Divider(height: 1),
           Expanded(
               child: ListView.builder(
-                  padding: const EdgeInsets.only(top: 6, bottom: 40),
+                  padding: const EdgeInsets.only(top: 6, bottom: 76),
                   itemCount: sorted.length,
                   itemBuilder: (_, k) {
                     final i = sorted[k], done = accepted.contains(i.key);

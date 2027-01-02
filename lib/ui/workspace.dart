@@ -29,6 +29,7 @@ import 'scenes/tree_scene.dart';
 import 'scenes/trip_scene.dart';
 import 'film_dialog.dart';
 import 'first_steps.dart';
+import 'notepad.dart';
 import 'main_menu.dart';
 import 'settings.dart';
 import 'deed_view.dart';
@@ -118,7 +119,7 @@ class WorkspaceState extends State<Workspace> with TickerProviderStateMixin {
   final searchFocus = FocusNode(debugLabel: 'recherche');
   final canvasFocus = FocusNode(debugLabel: 'dessin');
   Sites? _sites;
-  bool _wide = false;
+  bool _wide = false, _notes = false;
   AppState get st => widget.state;
 
   /// La vue est un dessin à explorer, pas une liste ni le cadre.
@@ -337,6 +338,7 @@ class WorkspaceState extends State<Workspace> with TickerProviderStateMixin {
   Widget build(BuildContext context) {
     final canvas = _drawn, timed = st.view == ViewKind.trip, thread = canvas && !timed && st.threadPath.length > 1;
     if (timed) trip.calm(MediaQuery.maybeDisableAnimationsOf(context) ?? false);
+    final low = timed ? tripBarHeight(context) + 14 : thread ? threadBarHeight(context) + 20 : 20.0;
     return Focus(
         focusNode: canvasFocus,
         autofocus: true,
@@ -379,10 +381,25 @@ class WorkspaceState extends State<Workspace> with TickerProviderStateMixin {
             ],
             if (canvas && !timed && !thread) Positioned(left: 20, bottom: 16, child: IgnorePointer(child: _status())),
             Positioned(left: 18, right: 18, top: 14, child: _bar()),
-            if (canvas || st.view.depthRange != null) Positioned(right: 18, bottom: timed ? tripBarHeight(context) + 14 : thread ? threadBarHeight(context) + 20 : 20, child: _controls(canvas)),
+            Positioned(right: 18, bottom: low, child: _controls(canvas)),
             if (thread) Positioned(left: 0, right: 0, bottom: 0, child: ThreadBar(st)),
+            // À gauche des boutons : le même bouton l'ouvre et le ferme.
+            if (_notes)
+              Positioned(
+                  right: 66,
+                  bottom: low,
+                  top: 62,
+                  left: 12,
+                  child: Align(
+                      alignment: Alignment.bottomRight,
+                      child: ConstrainedBox(constraints: BoxConstraints(maxWidth: 360 * textGrowth(context), maxHeight: 340 * textGrowth(context)), child: NotepadPanel(st.notepad, onClose: toggleNotes)))),
           ])),
         ]))])));
+  }
+
+  void toggleNotes() {
+    setState(() => _notes = !_notes);
+    if (!_notes) canvasFocus.requestFocus();
   }
 
   Widget _bar() => LayoutBuilder(
@@ -446,14 +463,19 @@ class WorkspaceState extends State<Workspace> with TickerProviderStateMixin {
               SizedBox(width: 34, child: Text('${st.depth}', textAlign: TextAlign.center, style: strong)),
               Btn(icon: Icons.add, tip: tr('Plus', 'More'), onTap: st.depth < r.$2 ? () => st.setDepth(st.depth + 1) : null),
             ])),
-      if (canvas) ...[
-        const SizedBox(width: 8),
-        Column(mainAxisSize: MainAxisSize.min, children: [
+      const SizedBox(width: 8),
+      Column(mainAxisSize: MainAxisSize.min, children: [
+        if (canvas) ...[
           box(Icons.add, tr('Agrandir', 'Zoom in'), () => scene.currentState?.zoomBy(1.6)),
           box(Icons.remove, tr('Réduire', 'Zoom out'), () => scene.currentState?.zoomBy(1 / 1.6)),
           box(Icons.fit_screen, tr('Tout voir', 'See everything'), () => scene.currentState?.fitAll()),
-        ])
-      ]
+        ],
+        Padding(
+            padding: const EdgeInsets.only(top: 4),
+            child: DecoratedBox(
+                decoration: BoxDecoration(color: C.deep, borderRadius: BorderRadius.circular(6)),
+                child: Btn(icon: Icons.sticky_note_2_outlined, tip: _notes ? tr('Fermer le bloc-notes', 'Close the notepad') : tr('Bloc-notes', 'Notepad'), on: _notes, onTap: toggleNotes))),
+      ])
     ]);
   }
 }

@@ -39,6 +39,7 @@ A hidden person keeps their surname, sex, family links and number. Their first n
 | Video · Vidéo | never shown · jamais montrées |
 | AI assistant · Assistant IA | hidden unless you allow it · masquées, sauf si vous l'autorisez |
 | Picture of a view · Image d'une vue | shown, as on screen · visibles, comme à l'écran |
+| Notepad · Bloc-notes | never leaves your computer with an export or a shared folder · ne part ni dans un export ni dans un dossier partagé |
 | Shared folder · Dossier partagé | everything, for those you share with · tout, pour ceux avec qui vous partagez |
 
 Pictures placed in a report lose the position, date and owner that a camera or phone hides in them. The original files are not changed.

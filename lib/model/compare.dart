@@ -125,7 +125,7 @@ class Comparison {
     }
 
     s += dates(a.birthDate, b.birthDate) + dates(a.deathDate, b.deathDate);
-    if (a.birthPlace != null && b.birthPlace != null && _samePlace(a.birthPlace, b.birthPlace)) s += 1;
+    if (a.birthPlace != null && b.birthPlace != null && samePlace(a.birthPlace, b.birthPlace)) s += 1;
     s += 2 * _shared(a.parents, b.parents) + 2 * _shared(a.partners, b.partners);
     final kids = _shared(a.children, b.children);
     return s + (kids > 3 ? 3 : kids);
@@ -241,19 +241,10 @@ class Comparison {
 
   // ----------------------------------------------------------- différences
 
-  static bool _samePlace(String? a, String? b) {
-    if (a == null || b == null) return a == b;
-    if (fold(a) == fold(b)) return true;
-    // « Cluny, 71 » et « Cluny, 71250, Saône-et-Loire, France » se valent.
-    String? dep(String s) => RegExp(r'\b(\d[\dAB])(?:\d{3})?\b').firstMatch(s)?[1];
-    final x = dep(a), y = dep(b);
-    return fold(shortPlace(a)).replaceAll('-', ' ') == fold(shortPlace(b)).replaceAll('-', ' ') && (x == null || y == null || x == y);
-  }
-
   static String _text(Event e) => [e.detail, e.date?.label, e.place].nonNulls.join(', ');
 
   static bool _sameEvent(Event a, Event b) =>
-      a.tag == b.tag && fold(a.detail ?? '') == fold(b.detail ?? '') && fold(a.type ?? '') == fold(b.type ?? '') && (a.date?.gedcom ?? '') == (b.date?.gedcom ?? '') && _samePlace(a.place, b.place);
+      a.tag == b.tag && fold(a.detail ?? '') == fold(b.detail ?? '') && fold(a.type ?? '') == fold(b.type ?? '') && (a.date?.gedcom ?? '') == (b.date?.gedcom ?? '') && samePlace(a.place, b.place);
 
   /// Le second dit la même chose que le premier, en plus précis.
   static bool _finer(GedDate a, GedDate b) => b.exact && !a.exact && a.year != null && (a.year! - b.year!).abs() <= (a.qualifier.isEmpty ? 0 : 3);
@@ -281,7 +272,7 @@ class Comparison {
       }
       final a = twin.date, b = e.date;
       final dateGain = b != null && (a == null || _finer(a, b)), dateClash = a != null && b != null && a.gedcom != b.gedcom && !_finer(a, b) && !_finer(b, a);
-      final placeGain = e.place != null && twin.place == null, placeClash = e.place != null && twin.place != null && !_samePlace(twin.place, e.place);
+      final placeGain = e.place != null && twin.place == null, placeClash = e.place != null && twin.place != null && !samePlace(twin.place, e.place);
       final textGain = e.detail != null && twin.detail == null, textClash = e.detail != null && twin.detail != null && fold(e.detail!) != fold(twin.detail!);
       final clash = dateClash || placeClash || textClash;
       if (clash || dateGain || placeGain || textGain) {
@@ -317,7 +308,7 @@ class Comparison {
   }
 
   static bool _compatible(Event a, Event b) =>
-      (a.date == null || b.date == null || a.date!.gedcom == b.date!.gedcom || _finer(a.date!, b.date!) || _finer(b.date!, a.date!)) && (a.place == null || b.place == null || _samePlace(a.place, b.place));
+      (a.date == null || b.date == null || a.date!.gedcom == b.date!.gedcom || _finer(a.date!, b.date!) || _finer(b.date!, a.date!)) && (a.place == null || b.place == null || samePlace(a.place, b.place));
 
   /// Sources, notes et médias rattachés à une fiche ou à un fait.
   void _extras(GedNode m, GedNode t, Person who, String at, String id, GedNode Function(_Merger) target) {
@@ -693,4 +684,14 @@ class _Merger {
       if (was) e.delete(ids[id]!);
     }
   }
+}
+
+/// La même commune, même écrite avec plus ou moins de détails.
+bool samePlace(String? a, String? b) {
+  if (a == null || b == null) return a == b;
+  if (fold(a) == fold(b)) return true;
+  // « Cluny, 71 » et « Cluny, 71250, Saône-et-Loire, France » se valent.
+  String? dep(String s) => RegExp(r'\b(\d[\dAB])(?:\d{3})?\b').firstMatch(s)?[1];
+  final x = dep(a), y = dep(b);
+  return fold(shortPlace(a)).replaceAll('-', ' ') == fold(shortPlace(b)).replaceAll('-', ' ') && (x == null || y == null || x == y);
 }

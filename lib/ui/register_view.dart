@@ -47,7 +47,7 @@ class RegistersView extends StatelessWidget {
       const SizedBox(height: 14),
       const Divider(height: 1),
       Expanded(
-          child: ListView(padding: const EdgeInsets.only(top: 6, bottom: 40), children: [
+          child: ListView(padding: const EdgeInsets.only(top: 6, bottom: 76), children: [
         for (final r in regs.all) _Row(st, r, regs.expected(r)),
       ])),
     ]);

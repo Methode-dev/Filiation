@@ -600,7 +600,7 @@ class _ConsolidateViewState extends State<ConsolidateView> {
         ]),
       const SizedBox(height: 14),
       const Divider(height: 1),
-      Expanded(child: ListView.builder(padding: const EdgeInsets.only(top: 6, bottom: 40), itemCount: rows.length, itemBuilder: (_, i) => _Row(st, rows[i]))),
+      Expanded(child: ListView.builder(padding: const EdgeInsets.only(top: 6, bottom: 76), itemCount: rows.length, itemBuilder: (_, i) => _Row(st, rows[i]))),
     ]);
   }
 }

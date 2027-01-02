@@ -155,7 +155,7 @@ class _JournalViewState extends State<JournalView> {
           const Divider(height: 1),
           Expanded(
               child: ListView.builder(
-                  padding: const EdgeInsets.only(top: 6, bottom: 40),
+                  padding: const EdgeInsets.only(top: 6, bottom: 76),
                   itemCount: rows.length,
                   itemBuilder: (_, i) {
                     final r = rows[i], p = r.person;

@@ -126,7 +126,7 @@ class _PeopleListState extends State<PeopleList> {
               child: rows.isEmpty
                   ? Padding(padding: const EdgeInsets.all(24), child: Text(tr('Personne ne correspond. Retirez un critère ou raccourcissez la recherche.', 'Nobody matches. Remove a criterion or shorten the search.')))
                   : ListView.builder(
-                      padding: const EdgeInsets.only(top: 4, bottom: 30),
+                      padding: const EdgeInsets.only(top: 4, bottom: 76),
                       itemExtent: 16 + 22 * max(1, textGrowth(context)),
                       itemCount: rows.length,
                       itemBuilder: (_, i) {

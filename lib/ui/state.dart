@@ -24,6 +24,7 @@ import '../assistant/assistant.dart';
 import '../update.dart';
 import 'context_book.dart';
 import 'look.dart';
+import 'notepad.dart';
 import 'theme.dart';
 
 /// Les volets du journal.
@@ -106,6 +107,7 @@ const _mime = {
 class AppState extends ChangeNotifier {
   final Prefs prefs;
   final updater = Updater();
+  final notepad = Notepad();
 
   /// Les premiers gestes restent à montrer, dès qu'un arbre s'ouvre.
   bool greet = false;
@@ -123,6 +125,7 @@ class AppState extends ChangeNotifier {
   AppState(this.prefs) {
     _loadLooks();
     isFrench = (prefs.data['lang'] as String? ?? Platform.localeName).startsWith('fr');
+    addListener(() => notepad.follow(path));
   }
 
   // ------------------------------------------------------------------ thèmes
@@ -854,6 +857,7 @@ class AppState extends ChangeNotifier {
   }
 
   Future<void> flush() async {
+    notepad.save();
     if ((_timer?.isActive ?? false) || (isOpen && status == SaveStatus.failed)) {
       _timer?.cancel();
       await _save();
@@ -939,6 +943,7 @@ class AppState extends ChangeNotifier {
     }
     await share.sync();
     await share.stop();
+    notepad.copyTo(file);
     path = file;
     isExample = false;
     _stamp = null;

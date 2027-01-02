@@ -48,7 +48,13 @@ Il n'y a rien à faire. Filiation écrit chaque modification dans votre fichier,
 
 Avant la première modification de chaque séance, Filiation copie votre arbre dans un dossier voisin, dont le nom finit par « sauvegardes ». Dans le menu, « Revenir à une sauvegarde » montre ces copies et ce que chacune changerait.
 
-Ces copies sont sur le même disque que l'arbre. Une panne du disque emporterait tout, alors copiez de temps en temps sur une clé USB votre fichier `.ged` et le dossier dont le nom finit par « médias ».
+Ces copies sont sur le même disque que l'arbre. Une panne du disque emporterait tout, alors copiez de temps en temps sur une clé USB votre fichier `.ged`, le dossier dont le nom finit par « médias » et le fichier `bloc-notes`, si vous en avez un.
+
+## 6. Noter une idée en passant
+
+Le petit carnet, en bas à droite, ouvre le bloc-notes par-dessus n'importe quelle vue. Un nouveau clic ou la touche Échap le referme.
+
+Chaque arbre a le sien. Le texte s'enregistre tout seul dans un fichier à côté de l'arbre, dont le nom finit par `bloc-notes`. Il n'entre pas dans le GEDCOM ni dans les exports, et un dossier partagé ne le transmet pas. Pour une recherche à suivre, préférez le « Journal », qui la rattache à une personne.
 
 ## Et ensuite
 
