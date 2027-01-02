@@ -6,6 +6,11 @@ import 'i18n.dart';
 import 'update.dart';
 
 const news = <(String, List<(String, String)>)>[
+  ('1.3.1', [
+    ('Dans la disposition « Onglets », chaque onglet a sa propre personne centrale. « Ouvrir son arbre », sur une fiche, met deux roues ou deux arbres côte à côte dans la rangée.', 'In the “Tabs” layout, each tab has its own central person. “Open their tree”, on a record, puts two wheels or two trees side by side in the row.'),
+    ('« Proches » et « Fiche », en haut, montrent la famille proche et la fiche entière dans toutes les dispositions. Au clavier, P et F les ouvrent.', '“Close family” and “Record”, at the top, show the close family and the full record in every layout. On the keyboard, P and F open them.'),
+    ('Un filtre sur une lignée suit cette lignée quand la personne centrale change.', 'A filter on a line follows that line when the central person changes.'),
+  ]),
   ('1.3.0', [
     ('La fenêtre peut se ranger autrement : avec des onglets, pour garder ouvertes plusieurs personnes et plusieurs vues, ou en trois volets, avec la famille au centre.', 'The window can be arranged differently: with tabs, to keep several people and views open, or in three panes, with the family in the centre.'),
     ('« Personnalisation », dans le menu, réunit la disposition, le thème et la taille du texte.', '“Personalisation”, in the menu, brings together the layout, the theme and the text size.'),
