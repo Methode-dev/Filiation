@@ -46,9 +46,9 @@ On a tree of 50,000 people, a search takes 15 to 100 milliseconds on the develop
 
 ## Make a theme · Créer un thème
 
-In the menu, open “Theme”, then “Create a template”. You get a JSON file with the current colours and notes on each field, like [themes/modele.json](../themes/modele.json). Edit it in a text editor, then choose “Import a theme”. Five fields are enough:
+In the menu, open “Personalisation”, then “Create a template” in the “Theme” tab. You get a JSON file with the current colours and notes on each field, like [themes/modele.json](../themes/modele.json). Edit it in a text editor, then choose “Import a theme”. Five fields are enough:
 
-> Dans le menu, ouvrez « Thème », puis « Créer un modèle ». Vous obtenez un fichier JSON avec les couleurs en cours et l'explication de chaque champ, comme [themes/modele.json](../themes/modele.json). Modifiez-le dans un éditeur de texte, puis choisissez « Importer un thème ». Cinq champs suffisent :
+> Dans le menu, ouvrez « Personnalisation », puis « Créer un modèle » dans l'onglet « Thème ». Vous obtenez un fichier JSON avec les couleurs en cours et l'explication de chaque champ, comme [themes/modele.json](../themes/modele.json). Modifiez-le dans un éditeur de texte, puis choisissez « Importer un thème ». Cinq champs suffisent :
 
 ```json
 {

@@ -36,7 +36,7 @@ class Trip extends ChangeNotifier {
   int? _year;
   int get year => _year ?? 1800;
   bool get ready => st.gazetteer != null && st.isOpen;
-  bool get on => st.view == ViewKind.trip;
+  bool get on => st.front == ViewKind.trip;
 
   // --------------------------------------------------------------- présences
 

@@ -1,4 +1,4 @@
-/// Fenêtres de réglage : thèmes, nouveautés, emplacement des médias.
+/// Réglages : les pages thème et disposition, nouveautés, emplacement des médias.
 library;
 
 import 'dart:io';
@@ -11,6 +11,7 @@ import '../gedcom/store.dart';
 import '../i18n.dart';
 import '../news.dart';
 import '../update.dart';
+import 'arrangement.dart';
 import 'guide.dart';
 import 'look.dart';
 import 'scenes/scene.dart' show drawWool;
@@ -21,16 +22,15 @@ final _json = XTypeGroup(label: 'JSON', extensions: const ['json'], uniformTypeI
 
 // -------------------------------------------------------------------- thèmes
 
-Future<void> showThemes(BuildContext context, AppState st) => showDialog<void>(context: context, builder: (_) => HelpTopic('couleurs', child: _Themes(st)));
-
-class _Themes extends StatefulWidget {
+/// La page « Thème » de la personnalisation.
+class ThemePage extends StatefulWidget {
   final AppState st;
-  const _Themes(this.st);
+  const ThemePage(this.st, {super.key});
   @override
-  State<_Themes> createState() => _ThemesState();
+  State<ThemePage> createState() => _ThemePageState();
 }
 
-class _ThemesState extends State<_Themes> {
+class _ThemePageState extends State<ThemePage> {
   String? message;
   AppState get st => widget.st;
 
@@ -108,12 +108,7 @@ class _ThemesState extends State<_Themes> {
       ]));
 
   @override
-  Widget build(BuildContext context) => AlertDialog(
-          title: Text(tr('Thème', 'Theme')),
-          content: SizedBox(
-              width: 560,
-              child: SingleChildScrollView(
-                  child: Column(mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.start, children: [
+  Widget build(BuildContext context) => Column(mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.start, children: [
                 SwitchLine(
                     tr('Suivre l’ordinateur', 'Follow the computer'),
                     tr('Filiation passe du clair au sombre en même temps que votre ordinateur. Choisissez un thème pour chacun.', 'Filiation switches between light and dark along with your computer. Choose a theme for each.'),
@@ -154,8 +149,7 @@ class _ThemesState extends State<_Themes> {
                   Btn(icon: Icons.file_open_outlined, label: tr('Importer un thème', 'Import a theme'), onTap: _import),
                 ]),
                 if (message != null) Padding(padding: const EdgeInsets.only(top: 12), child: Semantics(liveRegion: true, child: SelectableText(message!))),
-              ]))),
-          actions: [TextButton(onPressed: () => Navigator.pop(context), child: Text(tr('Fermer', 'Close')))]);
+              ]);
 }
 
 /// Un aperçu : le fond, le panneau, un mot et les six laines.
@@ -186,7 +180,7 @@ class FirstLook extends StatelessWidget {
                     Btn(
                         icon: Icons.brightness_6_outlined,
                         label: tr('Ou suivre le mode clair ou sombre de l’ordinateur', 'Or follow the computer’s light or dark mode'),
-                        tip: tr('Le thème choisi sert pour son mode. L’autre se choisit dans le menu, sous « Thème ».', 'The chosen theme is used for its mode. Choose the other one in the menu, under “Theme”.'),
+                        tip: tr('Le thème choisi sert pour son mode. L’autre se choisit dans le menu, sous « Personnalisation ».', 'The chosen theme is used for its mode. Choose the other one in the menu, under “Personalisation”.'),
                         onTap: () => st.setAutoLook(true)),
                   ])))));
 }
@@ -263,6 +257,91 @@ class _Swatch extends StatelessWidget {
             ])),
             const SizedBox(width: 6),
           ])));
+}
+
+// -------------------------------------------------------------- disposition
+
+/// La page « Disposition » de la personnalisation.
+class LayoutPage extends StatelessWidget {
+  final AppState st;
+  const LayoutPage(this.st, {super.key});
+  @override
+  Widget build(BuildContext context) => Column(mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.start, children: [
+        Text(st.isOpen
+            ? tr('La fenêtre change aussitôt. Votre arbre, lui, ne change pas.', 'The window changes at once. Your tree does not change.')
+            : tr('La fenêtre sera rangée ainsi à l’ouverture d’un arbre.', 'The window will be arranged this way when you open a tree.')),
+        const SizedBox(height: 10),
+        for (final a in Arrangement.values)
+          Padding(
+              padding: const EdgeInsets.only(bottom: 4),
+              child: Semantics(
+                  selected: a == st.arrangement,
+                  child: RowTap(
+                      on: a == st.arrangement,
+                      onTap: () => st.setArrangement(a),
+                      child: Row(children: [
+                        CustomPaint(size: const Size(96, 62), painter: _ArrangementSketch(a, C.look)),
+                        const SizedBox(width: 16),
+                        Expanded(child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [Text(a.label, style: strong), Text(a.note, style: small)])),
+                        if (a == st.arrangement) Icon(Icons.check, size: 20, color: C.red, semanticLabel: tr('en cours', 'current')),
+                      ])))),
+      ]);
+}
+
+/// La fenêtre en petit, aux couleurs du thème.
+class _ArrangementSketch extends CustomPainter {
+  final Arrangement a;
+  final Look l;
+  const _ArrangementSketch(this.a, this.l);
+  @override
+  void paint(Canvas c, Size s) {
+    final edge = Paint()..color = l.neutral..style = PaintingStyle.stroke, all = RRect.fromRectAndRadius(Offset.zero & s, const Radius.circular(5));
+    void fill(double x, double y, double w, double h, Color k) => c.drawRect(Rect.fromLTWH(x, y, w, h), Paint()..color = k);
+    void lines(double x, double y, double w, int n) {
+      for (var i = 0; i < n; i++) {
+        fill(x, y + i * 7, w, 2.5, l.text2);
+      }
+    }
+
+    c.save();
+    c.clipRRect(all);
+    c.drawRect(Offset.zero & s, Paint()..color = l.ground);
+    switch (a) {
+      case Arrangement.fil:
+        fill(0, 0, 28, s.height, l.panel);
+        lines(5, 9, 17, 6);
+        for (final y in [14.0, 26.0, 40.0, 52.0]) {
+          c.drawPath(Path()..moveTo(38, y)..cubicTo(62, y, 62, 33, 86, 33), Paint()..color = l.accent..style = PaintingStyle.stroke..strokeWidth = 2);
+        }
+      case Arrangement.onglets:
+        fill(0, 0, s.width, 13, l.panel);
+        for (var i = 0; i < 3; i++) {
+          fill(5 + i * 24, 4, 21, 9, i == 1 ? l.ground : l.neutral);
+        }
+        fill(29, 3, 21, 2, l.accent);
+        fill(0, 13, 24, s.height, l.panel);
+        lines(5, 20, 14, 5);
+        lines(32, 22, 24, 5);
+        lines(63, 22, 24, 5);
+      case Arrangement.volets:
+        fill(0, 0, s.width, 9, l.panel);
+        fill(0, 9, 22, s.height, l.panel);
+        fill(s.width - 20, 9, 20, s.height, l.panel);
+        lines(4, 15, 14, 6);
+        lines(s.width - 16, 15, 12, 6);
+        for (var i = 0; i < 4; i++) {
+          fill(26 + i * 12, 14, 10, 7, l.neutral);
+        }
+        fill(26, 26, 46, 14, l.accent);
+        fill(26, 45, 21, 7, l.neutral);
+        fill(51, 45, 21, 7, l.neutral);
+    }
+    c.restore();
+    c.drawRRect(all, edge);
+  }
+
+  @override
+  bool shouldRepaint(_ArrangementSketch o) => o.a != a || o.l != l;
 }
 
 // --------------------------------------------------------------- nouveautés

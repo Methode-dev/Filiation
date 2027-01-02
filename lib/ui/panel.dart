@@ -11,7 +11,9 @@ import '../model/line.dart';
 import '../model/birthdays.dart';
 import '../model/register.dart';
 import '../model/tree.dart';
+import 'arrangement.dart';
 import 'guide_spots.dart';
+import 'panes_view.dart' show PeopleColumn;
 import 'assistant_view.dart';
 import 'conditions_view.dart';
 import 'forms.dart';
@@ -26,7 +28,7 @@ import 'theme.dart';
 import 'trip.dart';
 import 'trip_view.dart';
 
-enum PanelTab { lines, filter, sources, figures }
+enum PanelTab { people, lines, filter, sources, figures }
 
 class SidePanel extends StatefulWidget {
   final AppState state;
@@ -37,13 +39,23 @@ class SidePanel extends StatefulWidget {
   final Sites? sites;
   final Trip? trip;
   final void Function(Rect)? onPlace;
-  const SidePanel({super.key, this.trip, this.onPlace, required this.state, required this.frame, required this.searchFocus, required this.menu, required this.onExport, this.sites});
+
+  /// Plus étroit dans les trois volets ; nulle, la largeur d'origine.
+  final double? width;
+  const SidePanel({super.key, this.width, this.trip, this.onPlace, required this.state, required this.frame, required this.searchFocus, required this.menu, required this.onExport, this.sites});
   @override
   State<SidePanel> createState() => SidePanelState();
 }
 
 class SidePanelState extends State<SidePanel> {
-  PanelTab tab = PanelTab.lines;
+  PanelTab? _tab;
+  bool get volets => st.arrangement == Arrangement.volets;
+
+  /// La liste des personnes n'existe que dans les trois volets, où elle vient d'abord.
+  /// « Époques » et la carte ont leurs propres lignes, qui s'y montrent d'office.
+  bool get _mapped => st.front == ViewKind.trip || st.front == ViewKind.map;
+  PanelTab get tab => _tab == null || _tab == PanelTab.people && !volets ? (volets && !_mapped ? PanelTab.people : PanelTab.lines) : _tab!;
+  void home() => setState(() => _tab = null);
   String? openSource;
   final query = TextEditingController();
   final scroll = ScrollController();
@@ -54,8 +66,8 @@ class SidePanelState extends State<SidePanel> {
   void openSeen() => showSeen(context, st, _clock.currentContext!);
 
   void openFilter() {
-    st.select(null);
-    setState(() => tab = PanelTab.filter);
+    st.unpick();
+    setState(() => _tab = PanelTab.filter);
   }
 
   @override
@@ -67,7 +79,8 @@ class SidePanelState extends State<SidePanel> {
 
   @override
   Widget build(BuildContext context) {
-    final p = st.selected;
+    // La fiche ne se répète pas quand elle occupe déjà le reste de la fenêtre.
+    final p = volets || st.covered ? null : st.selected;
     final shown = (p?.id, tab, openSource);
     if (_shown != shown) {
       _shown = shown;
@@ -75,13 +88,14 @@ class SidePanelState extends State<SidePanel> {
     }
     final s = st.root.surname;
     return Container(
-        width: 372,
+        width: widget.width ?? 372,
         decoration: BoxDecoration(color: C.deep),
         child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
           Padding(
-              padding: const EdgeInsets.fromLTRB(26, 22, 18, 0),
+              padding: volets ? const EdgeInsets.fromLTRB(14, 8, 8, 0) : const EdgeInsets.fromLTRB(26, 22, 18, 0),
               child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                // Dans les trois volets, le titre et le menu sont dans la barre du haut.
+                if (!volets) Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
                   Expanded(
                       child: Padding(
                           padding: const EdgeInsets.only(top: 5),
@@ -89,12 +103,12 @@ class SidePanelState extends State<SidePanel> {
                               maxLines: 2, overflow: TextOverflow.ellipsis, style: h2.copyWith(fontSize: 28)))),
                   GuideSpot('menu', child: widget.menu)
                 ]),
-                const SizedBox(height: 12),
+                if (!volets) const SizedBox(height: 12),
                 GuideSpot('centre', child: CenterPicker(st)),
-                const SizedBox(height: 10),
+                SizedBox(height: volets ? 4 : 10),
                 Padding(padding: const EdgeInsets.only(right: 8), child: GuideSpot('recherche', child: _search())),
                 const SizedBox(height: 8),
-                if (p == null && st.view != ViewKind.frame) _tabs(),
+                if (p == null && st.front != ViewKind.frame) _tabs(),
               ])),
           const Divider(height: 1),
           if (st.assistant.waiting.isNotEmpty)
@@ -107,18 +121,18 @@ class SidePanelState extends State<SidePanel> {
                 ])),
           if (st.highlightLabel != null) _highlightBar(),
           Expanded(
-              child: Scrollbar(
+              child: p == null && st.front != ViewKind.frame && tab == PanelTab.people ? PeopleColumn(st) : Scrollbar(
                   controller: scroll,
                   child: SingleChildScrollView(
                       controller: scroll,
-                      padding: const EdgeInsets.fromLTRB(26, 16, 22, 34),
+                      padding: volets ? const EdgeInsets.fromLTRB(14, 12, 14, 34) : const EdgeInsets.fromLTRB(26, 16, 22, 34),
                       child: p != null
-                          ? PersonCard(st, p, extra: widget.trip == null || st.view != ViewKind.trip ? null : TripInfo(widget.trip!, p, onFrame: widget.onPlace))
-                          : st.view == ViewKind.frame
+                          ? PersonCard(st, p, extra: widget.trip == null || st.front != ViewKind.trip ? null : TripInfo(widget.trip!, p, onFrame: widget.onPlace))
+                          : st.front == ViewKind.frame
                               ? FramePanel(st, widget.frame, widget.onExport)
                               : switch (tab) {
-                                  PanelTab.lines when st.view == ViewKind.trip && widget.trip != null => TripPanel(widget.trip!, onFrame: widget.onPlace),
-                                  PanelTab.lines => _lines(),
+                                  PanelTab.lines when st.front == ViewKind.trip && widget.trip != null => TripPanel(widget.trip!, onFrame: widget.onPlace),
+                                  PanelTab.lines || PanelTab.people => _lines(),
                                   PanelTab.filter => FilterPanel(st),
                                   PanelTab.sources => _sources(),
                                   PanelTab.figures => Figures(st)
@@ -128,7 +142,8 @@ class SidePanelState extends State<SidePanel> {
 
   Widget _tabs() => Wrap(spacing: 18, children: [
         for (final (t, l) in [
-          (PanelTab.lines, tr('Lignées', 'Lines')),
+          if (volets) (PanelTab.people, tr('Personnes', 'People')),
+          (PanelTab.lines, volets && _mapped ? st.front!.label : tr('Lignées', 'Lines')),
           (PanelTab.filter, tr('Filtrer', 'Filter')),
           (PanelTab.sources, tr('Sources', 'Sources')),
           (PanelTab.figures, tr('Chiffres', 'Figures'))
@@ -137,7 +152,7 @@ class SidePanelState extends State<SidePanel> {
               selected: tab == t,
               child: InkWell(
                   onTap: () => setState(() {
-                        tab = t;
+                        _tab = t;
                         openSource = null;
                       }),
                   child: GuideSpot(t == PanelTab.filter ? 'filtrer' : t == PanelTab.lines ? 'lignees' : t.name, child: Container(
@@ -168,11 +183,12 @@ class SidePanelState extends State<SidePanel> {
               final q = query.text;
               if (o is Person) {
                 st.emphasize(null, const []);
-                st.select(o);
+                // Depuis une fiche en onglet, on ne perd pas celle que l'on lisait.
+                st.arrangement == Arrangement.onglets && st.covered ? st.openPerson(o) : pick(st, o);
               } else if (o is Proposal) {
                 showProposals(context, st, find: o.id);
               } else {
-                st.select(null);
+                st.unpick();
                 st.emphasize(tr('« $q »', '“$q”'), o as List<Person>);
               }
               query.clear();
@@ -253,7 +269,7 @@ class SidePanelState extends State<SidePanel> {
         Expanded(
             child: Text('${st.highlightLabel} : ${st.highlight.length}'.replaceFirst(' :', isFrench ? ' :' : ':'),
                 style: strong, maxLines: 2, overflow: TextOverflow.ellipsis)),
-        if (st.view != ViewKind.list) Btn(icon: Icons.list, tip: tr('Voir en liste', 'See as list'), onTap: () => st.show(ViewKind.list)),
+        if (st.front != ViewKind.list) Btn(icon: Icons.list, tip: tr('Voir en liste', 'See as list'), onTap: () => st.show(ViewKind.list)),
         const SizedBox(width: 5),
         Btn(icon: Icons.close, tip: tr('Tout afficher', 'Show everyone'), onTap: st.clearFilter),
       ]));
@@ -265,11 +281,11 @@ class SidePanelState extends State<SidePanel> {
     final walls = brickWalls(st.root).take(6).toList();
     final sites = widget.sites;
     return Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-      if (st.highlightLabel != null && st.view != ViewKind.list) ...[
+      if (st.highlightLabel != null && st.front != ViewKind.list) ...[
         for (final p in ([...st.highlight]..sort((a, b) => a.sortKey.compareTo(b.sortKey))).take(60)) PersonRow(st, p),
         if (st.highlight.length > 60) Padding(padding: const EdgeInsets.all(8), child: Text(tr('La liste complète est dans la vue Liste.', 'The full list is in the List view.'), style: small)),
       ] else ...[
-        if (st.view == ViewKind.map && sites != null && st.gazetteer != null) ...[
+        if (st.front == ViewKind.map && sites != null && st.gazetteer != null) ...[
           Text(tr('${count(sites.all.length, 'lieu', 'lieux')} sur la carte. Cliquez sur l’un d’eux pour voir qui y a vécu.',
               '${count(sites.all.length, 'place', 'places')} on the map. Click one to see who lived there.')),
           if (sites.unknown.isNotEmpty) ...[
@@ -336,7 +352,7 @@ class SidePanelState extends State<SidePanel> {
         for (final (r, c, e) in uses.take(200))
           for (final p in r is Person ? [r] : (r as Family).partners.take(1))
             RowTap(
-                onTap: () => st.select(p),
+                onTap: () => pick(st, p),
                 child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
                   Row(children: [SexMark(p.sex, color: lineColor(st, p)), const SizedBox(width: 10), Expanded(child: Text(p.name, style: strong)), Text(e?.symbol ?? '', style: strong)]),
                   if (c.page != null || e != null)

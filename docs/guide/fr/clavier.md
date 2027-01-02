@@ -44,3 +44,5 @@ Sur un Mac, remplacez Ctrl par Cmd.
 | 1 à 9, et 0 | changer de vue |
 
 « Signes et raccourcis », dans le menu, garde cette liste sous la main avec le sens des signes de l'arbre.
+
+Les onglets et les trois volets ont leurs propres touches : voyez [Changer la disposition](dispositions.md).

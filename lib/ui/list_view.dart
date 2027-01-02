@@ -5,6 +5,7 @@ import 'package:flutter/services.dart';
 
 import '../i18n.dart';
 import '../model/tree.dart';
+import 'arrangement.dart';
 import 'batch.dart';
 import 'person_card.dart';
 import 'state.dart';
@@ -143,7 +144,8 @@ class _PeopleListState extends State<PeopleList> {
                                       child: Icon(ticked ? Icons.check_box : Icons.check_box_outline_blank, size: 21, color: ticked ? C.red : C.dim)))),
                           Expanded(child: RowTap(
                             on: p == st.selected,
-                            onTap: () => st.select(p),
+                            onTap: () => pick(st, p),
+                            onMiddle: st.arrangement == Arrangement.onglets ? () => st.openPerson(p) : null,
                             child: Row(children: [
                               SexMark(p.sex, color: lineColor(st, p)),
                               const SizedBox(width: 12),

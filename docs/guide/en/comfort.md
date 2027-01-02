@@ -6,9 +6,9 @@
 
 <!-- montrer: taille -->
 
-“Text size”, in the menu and on the start screen, goes from 90 to 200%. From the keyboard, Ctrl and plus enlarge, Ctrl and minus reduce, Ctrl and zero go back to the original size. On a Mac, use Cmd.
+Open “Personalisation”, in the menu or on the start screen, then the “Text” tab. “Text size” goes from 90 to 200%. From the keyboard, Ctrl and plus enlarge, Ctrl and minus reduce, Ctrl and zero go back to the original size. On a Mac, use Cmd.
 
-![The text size window](images/text-size.jpg)
+![The text tab, in the personalisation window](images/text-size.jpg)
 
 Filiation already follows the size set in Windows or Linux. Yours is added to it, up to 200% in all. Macs do not pass theirs on, so this is the place to choose it.
 
@@ -24,7 +24,7 @@ The picture of an exported view keeps this size. “Print a tree” and the repo
 
 <!-- montrer: theme -->
 
-“Theme” offers six sets of colours, including a high contrast one. Filiation can also switch between light and dark with your computer.
+In “Personalisation”, the “Theme” tab offers six sets of colours, including a high contrast one. Filiation can also switch between light and dark with your computer.
 
 ## Use this guide
 

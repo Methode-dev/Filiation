@@ -1,7 +1,7 @@
 import 'package:filiation/motion.dart';
 import 'package:filiation/ui/guide.dart';
 import 'package:filiation/ui/keyboard_entry.dart';
-import 'package:filiation/ui/reading.dart';
+import 'package:filiation/ui/customize.dart';
 import 'package:filiation/ui/first_steps.dart';
 import 'package:filiation/ui/assistant_view.dart';
 import 'package:filiation/ui/conditions_view.dart';
@@ -21,6 +21,7 @@ import 'package:filiation/ui/settings.dart';
 import 'package:filiation/ui/scenes/scene.dart';
 import 'package:filiation/ui/share_view.dart';
 import 'package:filiation/ui/state.dart';
+import 'package:filiation/ui/tabs_view.dart';
 import 'package:filiation/ui/theme.dart';
 import 'package:filiation/ui/update_bar.dart';
 import 'package:filiation/ui/values_view.dart';
@@ -73,7 +74,9 @@ final Map<String, void Function(BuildContext, AppState, WorkspaceState)> windows
   'lignée': (c, st, _) => showLine(c, st, st.root.father!),
   'import': (c, st, _) => showImport(c, st),
   'lieux': (c, st, _) => showValues(c, st),
-  'thèmes': (c, st, _) => showThemes(c, st),
+  'personnalisation, thème': (c, st, _) => showCustomize(c, st, Custom.theme),
+  'personnalisation, disposition': (c, st, _) => showCustomize(c, st),
+  'ouvrir un onglet': (c, st, _) => showOpenTab(c, st),
   'médias': (c, st, _) => showMediaPlaces(c, st),
   'contexte': (c, st, ws) => showContextBook(c, ws.trip),
   'vidéo': (c, st, ws) => showFilm(c, ws.trip),
@@ -81,7 +84,7 @@ final Map<String, void Function(BuildContext, AppState, WorkspaceState)> windows
   'signes': (c, st, ws) => ws.legend(),
   'premiers pas': (c, st, _) => showFirstSteps(c, st),
   'guide': (c, st, _) => showGuide(c, st, topic: 'fiche'),
-  'taille du texte': (c, st, _) => showTextSize(c, st),
+  'personnalisation, texte': (c, st, _) => showCustomize(c, st, Custom.text),
   'clavier': (c, st, _) => enterFamily(c, st, st.root),
 };
 

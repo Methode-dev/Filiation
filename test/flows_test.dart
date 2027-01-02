@@ -16,6 +16,7 @@ import 'package:filiation/ui/scenes/map_scene.dart';
 import 'package:filiation/model/search.dart';
 import 'package:filiation/ui/frame.dart';
 import 'package:filiation/ui/look.dart';
+import 'package:filiation/ui/customize.dart';
 import 'package:filiation/ui/settings.dart';
 import 'package:filiation/ui/theme.dart';
 import 'package:filiation/i18n.dart';
@@ -1470,7 +1471,7 @@ void main() {
   testWidgets('thèmes : choix, application immédiate', (t) async {
     final st = await screens.start(t, const Size(1280, 860));
     final c = t.element(find.byType(Workspace));
-    showThemes(c, st);
+    showCustomize(c, st, Custom.theme);
     await screens.settle(t);
     for (final l in builtInLooks) {
       await t.tap(find.text(lookName(l)));
@@ -1513,7 +1514,7 @@ void main() {
     expect(C.look.id, 'sepia');
     await system(Brightness.light);
 
-    showThemes(t.element(find.byType(Workspace)), st);
+    showCustomize(t.element(find.byType(Workspace)), st, Custom.theme);
     await screens.settle(t);
     await t.tap(find.text('Suivre l’ordinateur'));
     await screens.settle(t);
@@ -1692,7 +1693,7 @@ void main() {
       (c as Element).visitChildren(read);
       if (reached.contains('Mises à jour')) break;
     }
-    expect(reached, containsAll(['Ouvrir un GEDCOM', 'Imprimer un arbre', 'Thème', 'Premiers pas', 'Mises à jour']));
+    expect(reached, containsAll(['Ouvrir un GEDCOM', 'Imprimer un arbre', 'Personnalisation', 'Premiers pas', 'Mises à jour']));
     await t.sendKeyEvent(LogicalKeyboardKey.enter);
     await screens.settle(t);
     expect(find.text('Filiation $appVersion'), findsOneWidget);

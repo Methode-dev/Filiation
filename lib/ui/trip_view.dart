@@ -113,7 +113,7 @@ class TripBar extends StatelessWidget {
           builder: (_, __) => !trip.ready
               ? const SizedBox.shrink()
               : _stacked(context)
-                  ? Column(children: [Expanded(child: _Track(trip)), const SizedBox(height: 6), Row(children: [_play(), const SizedBox(width: 12), _span(context), const Spacer(), _film()])])
+                  ? Column(children: [Expanded(child: _Track(trip)), const SizedBox(height: 6), LayoutBuilder(builder: (context, box) => Row(children: [_play(), const SizedBox(width: 12), _span(context), const Spacer(), _film(short: box.maxWidth < 225 * textGrowth(context))]))])
                   : Row(children: [
                       _play(),
                       const SizedBox(width: 16),
@@ -134,7 +134,7 @@ class TripBar extends StatelessWidget {
       on: true,
       onTap: trip.playing ? trip.pause : trip.play);
 
-  Widget _film() => GuideSpot('video', child: Btn(icon: Icons.movie_outlined, label: tr('Vidéo', 'Video'), tip: tr('Exporter cette carte en vidéo', 'Export this map as a video'), onTap: onFilm));
+  Widget _film({bool short = false}) => GuideSpot('video', child: Btn(icon: Icons.movie_outlined, label: short ? null : tr('Vidéo', 'Video'), tip: tr('Exporter cette carte en vidéo', 'Export this map as a video'), onTap: onFilm));
 
   Widget _span(BuildContext context) => PopupMenuButton<int>(
       tooltip: tr('Combien d’années une trace rend une présence probable', 'How many years a trace makes a presence probable'),

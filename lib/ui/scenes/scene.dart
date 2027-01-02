@@ -11,6 +11,7 @@ import 'package:flutter/services.dart';
 
 import '../../i18n.dart';
 import '../../model/tree.dart';
+import '../arrangement.dart';
 import '../state.dart';
 import '../look.dart';
 import '../theme.dart';
@@ -321,7 +322,10 @@ void paintCloth(Canvas c, Size s) {
 class SceneView extends StatefulWidget {
   final AppState state;
   final Scene Function() build;
-  const SceneView({super.key, required this.state, required this.build});
+
+  /// Où l'on en était dans chaque vue, pour les onglets ; nul, rien n'est retenu.
+  final Map<ViewKind, (int, Camera)>? places;
+  const SceneView({super.key, required this.state, required this.build, this.places});
   @override
   State<SceneView> createState() => SceneViewState();
 }
@@ -368,6 +372,7 @@ class SceneViewState extends State<SceneView> with TickerProviderStateMixin {
 
   @override
   void dispose() {
+    _leave();
     _morph.dispose();
     _pull.dispose();
     _move.dispose();
@@ -379,6 +384,7 @@ class SceneViewState extends State<SceneView> with TickerProviderStateMixin {
   void _sync({bool first = false}) {
     final st = widget.state;
     if (_rev != st.revision || _view != st.view) {
+      if (_view != st.view) _leave();
       final next = widget.build();
       final sameView = _view == st.view;
       if (!first) next.continueFrom(scene);
@@ -391,12 +397,30 @@ class SceneViewState extends State<SceneView> with TickerProviderStateMixin {
         _free = false;
         if (size != Size.zero) sameView && !first ? _goTo(scene.fit(size)) : cam = scene.fit(size);
       }
+      if (!sameView) _return();
     }
     if (_selected?.id != st.selected?.id) {
       if (st.threadPath.isNotEmpty) first || _still ? _pull.value = 1 : _pull.forward(from: 0);
       if (st.selected != null && size != Size.zero) _reveal(st.selected!);
     }
     _selected = st.selected;
+  }
+
+  /// Retient la place d'une vue que l'utilisateur a déplacée, tant que le
+  /// dessin reste le même.
+  void _leave() {
+    final v = _view;
+    if (v == null) return;
+    widget.places?.remove(v);
+    if (_free) widget.places?[v] = (_rev, Camera(cam.center, cam.sx, cam.sy));
+  }
+
+  void _return() {
+    final was = widget.places?[widget.state.view];
+    if (was == null || was.$1 != widget.state.revision) return;
+    _move.stop();
+    _free = true;
+    cam = Camera(was.$2.center, was.$2.sx, was.$2.sy);
   }
 
   void _goTo(Camera to) {
@@ -476,9 +500,8 @@ class SceneViewState extends State<SceneView> with TickerProviderStateMixin {
   @override
   Widget build(BuildContext context) => LayoutBuilder(builder: (context, box) {
         if (box.biggest != size) {
-          final first = size == Size.zero;
           size = box.biggest;
-          if (first || !_free) {
+          if (!_free) {
             _move.stop();
             cam = scene.fit(size);
           }
@@ -526,6 +549,12 @@ class SceneViewState extends State<SceneView> with TickerProviderStateMixin {
               },
               onPanUpdate: (d) =>
                   setState(() => cam.center -= Offset(d.delta.dx / cam.sx, d.delta.dy / cam.sy)),
+              onTertiaryTapUp: widget.state.arrangement != Arrangement.onglets
+                  ? null
+                  : (d) {
+                      final p = scene.hit(d.localPosition, size, cam);
+                      if (p != null) widget.state.openPerson(p);
+                    },
               onTapDown: (d) => _down = d.localPosition,
               onTap: () {
                 final at = _down!;
@@ -535,7 +564,7 @@ class SceneViewState extends State<SceneView> with TickerProviderStateMixin {
                 if (p != null && p == _lastPerson && now.difference(_lastTap).inMilliseconds < 380) {
                   widget.state.center(p);
                 } else if (p != null) {
-                  widget.state.select(p);
+                  pick(widget.state, p);
                 } else if (!scene.tap(at, size, cam, widget.state)) {
                   widget.state.select(null);
                 }

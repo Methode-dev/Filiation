@@ -5,6 +5,7 @@ import 'package:flutter/material.dart';
 
 import '../i18n.dart';
 import '../model/tree.dart';
+import 'arrangement.dart';
 import 'state.dart';
 import 'theme.dart';
 
@@ -34,5 +35,5 @@ Future<void> showSeen(BuildContext context, AppState st, BuildContext anchor) as
         if (stars.isEmpty && seen.isEmpty)
           PopupMenuItem(enabled: false, child: Text(tr('Les fiches que vous ouvrez s’ajoutent ici. L’étoile d’une fiche la garde en tête de liste.', 'Records you open are added here. The star on a record keeps it at the top.'), style: small.copyWith(color: C.inkDim))),
       ]);
-  if (p != null) st.select(p);
+  if (p != null) st.covered && st.arrangement == Arrangement.onglets ? st.openPerson(p) : pick(st, p);
 }

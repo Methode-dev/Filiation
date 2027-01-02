@@ -25,6 +25,7 @@ It is also inside the program: press F1, and it opens at the page for where you 
 ## Work in comfort
 
 - [Easier reading](comfort.md): the size of text and names, colours, and how to use this guide.
+- [Change the layout](layouts.md): tabs, or the family between two panes.
 - [From the keyboard](keyboard.md): enter a family without the mouse.
 
 ## When in doubt

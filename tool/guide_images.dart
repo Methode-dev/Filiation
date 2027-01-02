@@ -9,6 +9,8 @@ import 'package:filiation/model/deed.dart';
 import 'package:filiation/model/register.dart';
 import 'package:filiation/model/tree.dart';
 import 'package:filiation/share/sync.dart';
+import 'package:filiation/ui/arrangement.dart';
+import 'package:filiation/ui/customize.dart';
 import 'package:filiation/ui/assistant_view.dart';
 import 'package:filiation/ui/backups_view.dart';
 import 'package:filiation/ui/deed_view.dart';
@@ -20,7 +22,6 @@ import 'package:filiation/ui/keyboard_entry.dart';
 import 'package:filiation/ui/look.dart';
 import 'package:filiation/ui/proof_view.dart';
 import 'package:filiation/ui/line_view.dart';
-import 'package:filiation/ui/reading.dart';
 import 'package:filiation/ui/share_view.dart';
 import 'package:filiation/ui/state.dart';
 import 'package:filiation/ui/theme.dart';
@@ -60,12 +61,23 @@ void main() {
     group(say('fr', 'en'), () {
       testWidgets('confort', (t) async {
         final (st, c) = await start(t);
-        unawaited(showTextSize(c, st));
+        unawaited(showCustomize(c, st, Custom.text));
         await shoot(t, 'text-size');
         Navigator.pop(c);
         unawaited(enterFamily(c, st, st.root));
         await shoot(t, 'keyboard');
         drawingScale = 1;
+      });
+
+      testWidgets('dispositions', (t) async {
+        final (st, _) = await start(t);
+        st.setArrangement(Arrangement.onglets);
+        st.show(ViewKind.wheel);
+        st.openPerson(st.root.father!.father!);
+        await shoot(t, 'tabs');
+        st.setArrangement(Arrangement.volets);
+        st.select(st.root.father!);
+        await shoot(t, 'panes');
       });
 
       testWidgets('accueil', (t) async {

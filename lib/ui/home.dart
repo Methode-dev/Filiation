@@ -2,11 +2,10 @@ import 'package:flutter/material.dart';
 import 'package:path/path.dart' as p;
 
 import '../i18n.dart';
+import 'customize.dart';
 import 'guide.dart';
 import 'import_view.dart';
 import 'scenes/scene.dart';
-import 'reading.dart';
-import 'settings.dart';
 import 'share_view.dart';
 import 'state.dart';
 import 'first_steps.dart';
@@ -77,8 +76,7 @@ class Home extends StatelessWidget {
                             Btn(label: isFrench ? 'English' : 'Français', onTap: () => st.setLanguage(!isFrench)),
                             Btn(label: tr('Premiers pas', 'First steps'), onTap: () => showFirstSteps(context, st)),
                             Btn(label: tr('Guide illustré', 'Illustrated guide'), onTap: () => showGuide(context, st)),
-                            Btn(label: tr('Thème', 'Theme'), onTap: () => showThemes(context, st)),
-                            Btn(label: tr('Taille du texte', 'Text size'), onTap: () => showTextSize(context, st)),
+                            Btn(label: tr('Personnalisation', 'Personalisation'), onTap: () => showCustomize(context, st, Custom.theme)),
                             Btn(label: tr('Mises à jour', 'Updates'), onTap: () => showUpdates(context, st)),
                           ]),
                         ]))))));

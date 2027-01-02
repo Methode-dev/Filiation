@@ -25,6 +25,7 @@ Il est aussi dans le programme : appuyez sur F1, et il s'ouvre à la page de l'e
 ## Travailler à son aise
 
 - [Lire plus facilement](confort.md) : la taille du texte et des noms, les couleurs, et l'usage de ce guide.
+- [Changer la disposition](dispositions.md) : des onglets, ou la famille entre deux volets.
 - [Au clavier](clavier.md) : saisir une famille sans la souris.
 
 ## En cas de doute

@@ -8,6 +8,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 
 import '../i18n.dart';
+import 'arrangement.dart';
 import 'state.dart';
 import 'theme.dart';
 
@@ -62,9 +63,10 @@ class SpotPlan {
 }
 
 String _inMenu(String fr, String en) => tr('Ouvrez le menu, puis « $fr ».', 'Open the menu, then “$en”.');
-void _tree(AppState st) => const {ViewKind.thread, ViewKind.up, ViewKind.down, ViewKind.hourglass}.contains(st.view) ? null : st.show(ViewKind.thread);
+String _inCustom(String fr, String en) => tr('Ouvrez le menu, puis « Personnalisation », onglet « $fr ».', 'Open the menu, then “Personalisation”, “$en” tab.');
+void _tree(AppState st) => const {ViewKind.thread, ViewKind.up, ViewKind.down, ViewKind.hourglass}.contains(st.front) ? null : st.show(ViewKind.thread);
 void _someone(AppState st) => st.selected == null ? st.select(st.root) : null;
-void _nobody(AppState st) => st.select(null);
+void _nobody(AppState st) => st.unpick();
 
 final guideSpots = <String, SpotPlan>{
   'vues': SpotPlan('vues', () => tr('Changez de dessin ou de vue ici.', 'Change the drawing or the view here.')),
@@ -97,8 +99,9 @@ final guideSpots = <String, SpotPlan>{
   'imprimer': SpotPlan('menu', () => _inMenu('Imprimer un arbre', 'Print a tree')),
   'import': SpotPlan('menu', () => _inMenu('Venir d’un autre logiciel', 'Come from another program')),
   'medias': SpotPlan('menu', () => _inMenu('Emplacement des médias', 'Media location')),
-  'taille': SpotPlan('menu', () => _inMenu('Taille du texte', 'Text size')),
-  'theme': SpotPlan('menu', () => _inMenu('Thème', 'Theme')),
+  'taille': SpotPlan('menu', () => _inCustom('Texte', 'Text')),
+  'theme': SpotPlan('menu', () => _inCustom('Thème', 'Theme')),
+  'disposition': SpotPlan('menu', () => _inCustom('Disposition', 'Layout')),
 };
 
 OverlayEntry? _drop;
@@ -114,6 +117,7 @@ Future<void> showSpot(BuildContext context, AppState st, String id, {required Vo
   clearDrop();
   final over = Navigator.of(context).overlay!;
   openPanel?.call();
+  if (st.arrangement == Arrangement.onglets) st.leavePerson(); // la fiche cache les vues
   plan.ready?.call(st);
   // Le temps que la vue demandée s'affiche.
   for (var i = 0; i < 20 && GuideSpot.find(plan.at) == null; i++) {

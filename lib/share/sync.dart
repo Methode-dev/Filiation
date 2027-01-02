@@ -455,7 +455,7 @@ class Share extends ChangeNotifier {
     Future<void> bring(String name, Directory from, Directory to) async {
       await to.create(recursive: true);
       final part = File(p.join(to.path, '$name.part'));
-      await File(p.join(from.path, name)).copy(part.path);
+      await copyPlain(File(p.join(from.path, name)), part.path);
       await part.rename(p.join(to.path, name));
     }
 

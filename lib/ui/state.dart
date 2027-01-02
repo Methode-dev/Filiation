@@ -1,6 +1,7 @@
 import 'dart:async';
 import 'dart:convert';
 import 'dart:io';
+import 'dart:math';
 
 import 'package:flutter/foundation.dart';
 import 'package:flutter/services.dart';
@@ -22,6 +23,7 @@ import '../share/ledger.dart' show RecordChange, patched;
 import '../share/sync.dart';
 import '../assistant/assistant.dart';
 import '../update.dart';
+import 'arrangement.dart';
 import 'context_book.dart';
 import 'look.dart';
 import 'notepad.dart';
@@ -255,6 +257,130 @@ class AppState extends ChangeNotifier {
     autoLook ? tryLook(_chosen) : setLook(defaultLook);
   }
 
+  // ------------------------------------------------------------- disposition
+
+  Arrangement get arrangement => Arrangement.values.where((a) => a.name == prefs.data['disposition']).firstOrNull ?? Arrangement.fil;
+
+  void setArrangement(Arrangement a) {
+    if (a == arrangement) return;
+    final chosen = selected, seen = view;
+    prefs.set('disposition', a.name);
+    cover = Cover.near;
+    if (isOpen && a == Arrangement.onglets) {
+      // La vue en cours reste devant ; les onglets gardés reviennent autour.
+      _readTabs();
+      _kept = chosen?.id;
+      selected = chosen;
+      show(seen);
+    }
+    notifyListeners();
+  }
+
+  /// Dans les trois volets, ce qui recouvre les dessins ; nul devant une vue.
+  Cover? cover = Cover.near;
+  void showCover(Cover c) {
+    cover = c;
+    notifyListeners();
+  }
+
+  /// Une fiche, ou les proches, prend la place des dessins.
+  bool get covered => switch (arrangement) { Arrangement.fil => false, Arrangement.onglets => tab.person != null, Arrangement.volets => cover != null };
+
+  /// La vue affichée, nulle quand elle est recouverte.
+  ViewKind? get front => covered ? null : view;
+
+  /// La personne que montrent les volets : la choisie, sinon la centrale.
+  Person get shown => selected ?? root;
+
+  /// Retire le choix, là où il cache autre chose. Les trois volets ont leur
+  /// place pour la personne : ils la gardent.
+  void unpick() => arrangement == Arrangement.volets ? null : select(null);
+
+  // Onglets. Le premier, « Fil », ne se ferme pas.
+
+  List<WorkTab> tabs = [WorkTab.view(ViewKind.thread)];
+  late WorkTab tab = tabs.first;
+
+  /// Qui était choisi dans les vues avant d'ouvrir une fiche.
+  String? _kept;
+
+  void _readTabs() {
+    final all = (prefs.data['onglets'] as Map?)?[_treeKey];
+    final read = all is Map && all['tous'] is List ? [for (final t in all['tous'] as List) WorkTab.read(t, tree)] : const <WorkTab?>[];
+    final at = all is Map && all['devant'] is int ? all['devant'] as int : 0;
+    final now = at >= 0 && at < read.length ? read[at] : null;
+    final seen = <String>{'vue thread'};
+    tabs = [WorkTab.view(ViewKind.thread), for (final t in read.nonNulls) if (seen.add(t.view == null ? 'fiche ${t.person}' : 'vue ${t.view!.name}')) t];
+    tab = now != null && tabs.contains(now) ? now : tabs.first;
+    _kept = null;
+    view = tab.view ?? ViewKind.thread;
+    selected = tree.persons[tab.person];
+  }
+
+  void _keepTabs() => prefs.set('onglets', {
+        ...?(prefs.data['onglets'] as Map?)?.cast<String, dynamic>(),
+        _treeKey: {'tous': [for (final t in tabs) t.toJson()], 'devant': tabs.indexOf(tab)}
+      });
+
+  void goTab(WorkTab t) {
+    if (tab.view != null) _kept = selected?.id;
+    tab = t;
+    if (t.view != null) {
+      view = t.view!;
+      selected = tree.persons[_kept];
+    } else {
+      selected = tree.persons[t.person];
+      _remember(selected!);
+    }
+    _thread();
+    _keepTabs();
+    notifyListeners();
+  }
+
+  void _openTab(WorkTab t) {
+    tabs.insert(tabs.indexOf(tab) + 1, t);
+    goTab(t);
+  }
+
+  /// La fiche dans son onglet : celui qu'elle a déjà, sinon un nouveau.
+  void openPerson(Person p) {
+    final t = tabs.where((t) => t.person == p.id).firstOrNull;
+    t != null ? goTab(t) : _openTab(WorkTab.person(p.id));
+  }
+
+  void closeTab(WorkTab t) {
+    final i = tabs.indexOf(t);
+    if (i < 1) return;
+    final next = tabs[i - 1];
+    if (t == tab) goTab(next);
+    tabs.remove(t);
+    _keepTabs();
+    notifyListeners();
+  }
+
+  /// L'onglet voisin, en boucle : 1 pour le suivant, -1 pour le précédent.
+  void turnTab(int by) => goTab(tabs[(tabs.indexOf(tab) + by) % tabs.length]);
+
+  /// D'une fiche, revient à la dernière vue sans fermer l'onglet.
+  void leavePerson() => tab.person == null ? null : goTab(tabs.lastWhere((t) => t.view == view, orElse: () => tabs.first));
+
+  /// Les fiches supprimées emportent leur onglet.
+  void _pruneTabs() {
+    if (arrangement != Arrangement.onglets) return;
+    final at = tabs.indexOf(tab);
+    bool gone(WorkTab t) => t.person != null && !tree.persons.containsKey(t.person);
+    if (!tabs.any(gone)) return;
+    final before = tabs.take(at).where((t) => !gone(t)).lastOrNull ?? tabs.first;
+    final lost = gone(tab);
+    tabs.removeWhere(gone);
+    if (lost) {
+      tab = before;
+      if (tab.view != null) view = tab.view!;
+      selected = tree.persons[tab.person ?? _kept];
+    }
+    _keepTabs();
+  }
+
   FamilyTree? _tree;
   FamilyTree get tree => _tree!;
   bool get isOpen => _tree != null;
@@ -426,6 +552,10 @@ class AppState extends ChangeNotifier {
     filter = PeopleFilter();
     root = t.persons[rootId] ?? defaultRoot(t) ?? (throw GedcomFormatException(tr('Ce fichier ne contient personne.', 'This file contains nobody.')));
     view = ViewKind.thread;
+    cover = Cover.near;
+    _trail.clear();
+    _step = -1;
+    if (arrangement == Arrangement.onglets) _readTabs();
     _refresh();
   }
 
@@ -516,6 +646,8 @@ class AppState extends ChangeNotifier {
     _base = null;
     changedOutside = false;
     _stamp = null;
+    // Le fichier remplacé pouvait avoir ses onglets.
+    prefs.set('onglets', {...?(prefs.data['onglets'] as Map?)?.cast<String, dynamic>()}..remove(file));
     _show(FamilyTree.empty().edit(first));
     selected = root;
     prefs.opened(file);
@@ -611,6 +743,7 @@ class AppState extends ChangeNotifier {
     _tree = t;
     root = t.persons[root.id] ?? defaultRoot(t)!;
     selected = t.persons[selected?.id];
+    _pruneTabs();
     highlight = {for (final p in highlight) t.persons[p.id]}.nonNulls.toSet();
     _refresh();
     if (path == null) return;
@@ -648,13 +781,51 @@ class AppState extends ChangeNotifier {
 
   void select(Person? p) {
     if (selected == p) return;
-    selected = p;
-    if (p != null) {
-      _seen
-        ..remove(p.id)
-        ..insert(0, p.id);
-      if (_seen.length > 40) _seen.removeLast();
+    // Dans un onglet de fiche, on passe à l'autre fiche comme d'une page à l'autre.
+    if (arrangement == Arrangement.onglets && tab.person != null) {
+      if (p == null) return leavePerson();
+      final own = tabs.where((t) => t.person == p.id).firstOrNull;
+      if (own != null) return goTab(own);
+      tab.person = p.id;
+      _keepTabs();
     }
+    if (_step < 0) _trail.add(shown.id);
+    selected = p;
+    if (p != null) _remember(p);
+    _trail
+      ..length = max(_step, 0) + 1
+      ..add(shown.id);
+    if (_trail.length > 100) _trail.removeAt(0);
+    _step = _trail.length - 1;
+    _thread();
+    notifyListeners();
+  }
+
+  void _remember(Person p) {
+    _seen
+      ..remove(p.id)
+      ..insert(0, p.id);
+    if (_seen.length > 40) _seen.removeLast();
+  }
+
+  // Précédent et suivant, d'une personne affichée à l'autre.
+
+  final List<String> _trail = [];
+  int _step = -1;
+  int? _stepTo(int by) {
+    for (var i = _step + by; i >= 0 && i < _trail.length; i += by) {
+      if (tree.persons.containsKey(_trail[i]) && _trail[i] != shown.id) return i;
+    }
+    return null;
+  }
+
+  bool canStep(int by) => _stepTo(by) != null;
+  void step(int by) {
+    final i = _stepTo(by);
+    if (i == null) return;
+    _step = i;
+    selected = tree.persons[_trail[i]];
+    _remember(selected!);
     _thread();
     notifyListeners();
   }
@@ -691,6 +862,11 @@ class AppState extends ChangeNotifier {
   }
 
   void show(ViewKind v) {
+    cover = null;
+    if (arrangement == Arrangement.onglets) {
+      final t = tabs.where((t) => t.view == v).firstOrNull;
+      return t != null ? goTab(t) : _openTab(WorkTab.view(v));
+    }
     view = v;
     notifyListeners();
   }
@@ -830,7 +1006,7 @@ class AppState extends ChangeNotifier {
     edit(tr('Fusion avec ${p.basename(file)}', 'Merge with ${p.basename(file)}'), (e) => c.applyTo(e, media: media));
     for (final x in copies.entries) {
       await Directory(p.dirname(x.value)).create(recursive: true);
-      await File(x.key).copy(x.value);
+      await copyPlain(File(x.key), x.value);
     }
     _found.clear();
     notifyListeners();
@@ -902,7 +1078,7 @@ class AppState extends ChangeNotifier {
     for (var i = 2; File(copy).existsSync(); i++) {
       copy = '$name ($i).ged'; // deux copies dans la même minute
     }
-    await File(target).copy(copy);
+    await copyPlain(File(target), copy);
   }
 
   Future<void> _write() async {
@@ -947,7 +1123,7 @@ class AppState extends ChangeNotifier {
     final from = path;
     if (locked) {
       // Octet pour octet : rien n'est relu ni réécrit.
-      if (from != null && !p.equals(from, file)) await File(from).copy(file);
+      if (from != null && !p.equals(from, file)) await copyPlain(File(from), file);
       return;
     }
     if (from != null && p.dirname(from) != p.dirname(file)) {
@@ -957,7 +1133,7 @@ class AppState extends ChangeNotifier {
         final dst = Directory(p.join(p.dirname(file), mediaFolder(from)));
         await dst.create(recursive: true);
         for (final f in src.listSync().whereType<File>()) {
-          await f.copy(p.join(dst.path, p.basename(f.path)));
+          await copyPlain(f, p.join(dst.path, p.basename(f.path)));
         }
       }
     }
@@ -971,6 +1147,7 @@ class AppState extends ChangeNotifier {
     _backedUp = false;
     prefs.opened(file);
     prefs.setRoot(file, root.id);
+    if (arrangement == Arrangement.onglets) _keepTabs();
     await _save();
     await share.attach();
   }
@@ -1124,7 +1301,7 @@ class AppState extends ChangeNotifier {
       for (var i = 2; File(p.join(dir.path, name)).existsSync(); i++) {
         name = '${p.basenameWithoutExtension(f)} $i${p.extension(f)}';
       }
-      await File(f).copy(p.join(dir.path, name));
+      await copyPlain(File(f), p.join(dir.path, name));
       links[f] = '$folder/$name';
     }
     _found.clear();

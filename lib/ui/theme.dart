@@ -165,7 +165,9 @@ class Btn extends StatelessWidget {
               ? C.deep
               : C.wool),
       side: WidgetStateProperty.resolveWith(
-          (s) => s.contains(WidgetState.focused) ? BorderSide(color: C.wool, width: 2) : BorderSide.none),
+          (s) => s.contains(WidgetState.focused) ? BorderSide(color: on ? C.red : C.wool, width: 2) : BorderSide.none),
+      // Seule sur un bouton rempli, l'icône doit se lire sans l'aide d'un mot.
+      iconColor: WidgetStateProperty.resolveWith((s) => label == null && !s.contains(WidgetState.disabled) && (on || s.contains(WidgetState.hovered) && !danger) ? C.redInk : null),
       overlayColor: const WidgetStatePropertyAll(Colors.transparent),
       shape: WidgetStatePropertyAll(RoundedRectangleBorder(borderRadius: BorderRadius.circular(6))),
       padding: WidgetStatePropertyAll(EdgeInsets.symmetric(horizontal: label == null ? 0 : 12, vertical: 12)),
@@ -192,6 +194,9 @@ class RowTap extends StatelessWidget {
   final Widget child;
   final VoidCallback? onTap;
   final VoidCallback? onDoubleTap;
+
+  /// Le clic du milieu, pour ouvrir à part.
+  final VoidCallback? onMiddle;
   final bool on;
   final EdgeInsets padding;
   const RowTap(
@@ -199,6 +204,7 @@ class RowTap extends StatelessWidget {
       required this.child,
       this.onTap,
       this.onDoubleTap,
+      this.onMiddle,
       this.on = false,
       this.padding = const EdgeInsets.symmetric(horizontal: 8, vertical: 7)});
 
@@ -211,7 +217,16 @@ class RowTap extends StatelessWidget {
           focusColor: C.veil(0.25),
           onTap: onTap,
           onDoubleTap: onDoubleTap,
-          child: Padding(padding: padding, child: child)));
+          child: onMiddle == null ? Padding(padding: padding, child: child) : MiddleTap(onMiddle!, child: Padding(padding: padding, child: child))));
+}
+
+/// Le clic du milieu, que les boutons de Flutter ne lisent pas.
+class MiddleTap extends StatelessWidget {
+  final VoidCallback onTap;
+  final Widget child;
+  const MiddleTap(this.onTap, {super.key, required this.child});
+  @override
+  Widget build(BuildContext context) => GestureDetector(behavior: HitTestBehavior.opaque, excludeFromSemantics: true, onTertiaryTapUp: (_) => onTap(), child: child);
 }
 
 /// Carré pour un homme, rond pour une femme, losange sinon.

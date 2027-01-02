@@ -44,3 +44,5 @@ On a Mac, use Cmd instead of Ctrl.
 | 1 to 9, and 0 | switch view |
 
 “Signs and shortcuts”, in the menu, keeps this list at hand with the meaning of the signs in the tree.
+
+Tabs and the three panes have keys of their own: see [Change the layout](layouts.md).

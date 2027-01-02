@@ -62,9 +62,7 @@ class _ChecksViewState extends State<ChecksView> {
     final chosen = [for (final i in sorted) if (picked.contains(i.key)) i];
     final undated = chosen.where((i) => i.rule == Rule.noDeath).length;
     final hidden = st.issues.where((i) => accepted.contains(i.key)).length;
-    return Padding(
-        padding: const EdgeInsets.fromLTRB(24, 78, 24, 0),
-        child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+    final head = [
           Text(
               all.isEmpty
                   ? tr('Aucune anomalie. Les dates et les liens se tiennent.', 'No anomalies. Dates and links are consistent.')
@@ -102,11 +100,8 @@ class _ChecksViewState extends State<ChecksView> {
             ]),
           const SizedBox(height: 12),
           const Divider(height: 1),
-          Expanded(
-              child: ListView.builder(
-                  padding: const EdgeInsets.only(top: 6, bottom: 76),
-                  itemCount: sorted.length,
-                  itemBuilder: (_, k) {
+    ];
+    Widget row(int k) {
                     final i = sorted[k], done = accepted.contains(i.key);
                     return Container(
                         decoration: BoxDecoration(border: Border(bottom: BorderSide(color: C.line))),
@@ -146,7 +141,18 @@ class _ChecksViewState extends State<ChecksView> {
                               tip: done ? tr('Remettre dans la liste', 'Put back in the list') : tr('C’est vérifié, ne plus signaler', 'Checked, stop flagging this'),
                               onTap: () => st.accept(i, !done)),
                         ]));
-                  })),
-        ]));
+    }
+
+    return Padding(
+        padding: const EdgeInsets.fromLTRB(24, 78, 24, 0),
+        child: LayoutBuilder(builder: (context, box) {
+          // Dans une fenêtre basse au texte agrandi, l'en-tête défile avec la liste.
+          final low = box.maxHeight < 300 * textGrowth(context);
+          final list = ListView.builder(
+              padding: const EdgeInsets.only(top: 6, bottom: 76),
+              itemCount: sorted.length + (low ? 1 : 0),
+              itemBuilder: (_, k) => !low ? row(k) : k > 0 ? row(k - 1) : Column(crossAxisAlignment: CrossAxisAlignment.start, children: head));
+          return low ? list : Column(crossAxisAlignment: CrossAxisAlignment.start, children: [...head, Expanded(child: list)]);
+        }));
   }
 }

@@ -122,16 +122,8 @@ class _JournalViewState extends State<JournalView> {
     if (only != null && counts[only] == 0) only = null;
     final rows = [for (final r in here) if (only == null || r.state == only) r];
     final open = here.where((r) => r.state.open).length;
-    return Padding(
-        padding: const EdgeInsets.fromLTRB(24, 78, 24, 0),
-        child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-          GuideSpot('journal', child: _parts()),
-          const SizedBox(height: 14),
-          if (st.journalPart == JournalPart.strengthen)
-            Expanded(child: ConsolidateView(st))
-          else if (st.journalPart == JournalPart.registers)
-            Expanded(child: RegistersView(st))
-          else ...[
+    final top = [GuideSpot('journal', child: _parts()), const SizedBox(height: 14)];
+    final head = [
           Text(
               all.isEmpty
                   ? near != null && st.tree.research.isNotEmpty
@@ -154,11 +146,8 @@ class _JournalViewState extends State<JournalView> {
           ]),
           const SizedBox(height: 14),
           const Divider(height: 1),
-          Expanded(
-              child: ListView.builder(
-                  padding: const EdgeInsets.only(top: 6, bottom: 76),
-                  itemCount: rows.length,
-                  itemBuilder: (_, i) {
+    ];
+    Widget row(int i) {
                     final r = rows[i], p = r.person;
                     final who = RowTap(
                         onTap: () => st.select(p),
@@ -177,8 +166,20 @@ class _JournalViewState extends State<JournalView> {
                             builder: (_, box) => box.maxWidth < 620
                                 ? Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [who, what])
                                 : Row(crossAxisAlignment: CrossAxisAlignment.start, children: [SizedBox(width: 280, child: who), const SizedBox(width: 12), Expanded(child: what)])));
-                  })),
-          ],
-        ]));
+    }
+
+    return Padding(
+        padding: const EdgeInsets.fromLTRB(24, 78, 24, 0),
+        child: LayoutBuilder(builder: (context, box) {
+          final part = switch (st.journalPart) { JournalPart.strengthen => ConsolidateView(st), JournalPart.registers => RegistersView(st), _ => null };
+          if (part != null) return Column(crossAxisAlignment: CrossAxisAlignment.start, children: [...top, Expanded(child: part)]);
+          // Dans une fenêtre basse au texte agrandi, l'en-tête défile avec la liste.
+          final low = box.maxHeight < 300 * textGrowth(context);
+          final list = ListView.builder(
+              padding: const EdgeInsets.only(top: 6, bottom: 76),
+              itemCount: rows.length + (low ? 1 : 0),
+              itemBuilder: (_, i) => !low ? row(i) : i > 0 ? row(i - 1) : Column(crossAxisAlignment: CrossAxisAlignment.start, children: [...top, ...head]));
+          return low ? list : Column(crossAxisAlignment: CrossAxisAlignment.start, children: [...top, ...head, Expanded(child: list)]);
+        }));
   }
 }

@@ -125,6 +125,35 @@ void main() {
     b.dispose();
   });
 
+  // macOS note sur un fichier la date où on l'a ouvert, et `File.copy` l'emporte :
+  // le Finder rangeait alors chaque image de l'arbre dans ses « Récents ».
+  test('une image copiée n’entre pas dans les « Récents » du Finder', () async {
+    const mark = 'com.apple.lastuseddate#PS';
+    List<String> marks(File f) => (Process.runSync('xattr', [f.path]).stdout as String).split('\n');
+    final (a, b) = await pair();
+    final from = File(p.join(tmp.path, 'acte.jpg'))..writeAsBytesSync([1, 2, 3]);
+    final at = DateTime(2020, 5, 17, 10);
+    from.setLastModifiedSync(at);
+    Process.runSync('xattr', ['-wx', mark, '00e1f505000000000000000000000000', from.path]);
+    expect(marks(from), contains(mark));
+    await a.copyMedia([from.path]);
+    note(a, 'I1', 'image');
+    await meet([a, b]);
+    note(b, 'I1', 'reçue');
+    await meet([a, b]);
+    final copies = [
+      for (final d in [p.join(p.dirname(a.path!), AppState.mediaFolder(a.path!)), p.join(cloud.path, 'Roy', 'médias'), p.join(p.dirname(b.path!), AppState.mediaFolder(b.path!))]) ...Directory(d).listSync().whereType<File>()
+    ];
+    expect(copies, hasLength(3));
+    for (final f in copies) {
+      expect(f.readAsBytesSync(), [1, 2, 3]);
+      expect(marks(f), isNot(contains(mark)), reason: f.path);
+      expect(f.lastModifiedSync(), at, reason: 'la photo garde sa date');
+    }
+    a.dispose();
+    b.dispose();
+  }, skip: !Platform.isMacOS);
+
   test('deux ordinateurs clonés se séparent sans perte', () async {
     final (a, b) = await pair();
     note(a, 'I1', 'avant la copie');

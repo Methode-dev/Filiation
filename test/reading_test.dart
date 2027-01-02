@@ -1,5 +1,6 @@
 import 'dart:io';
 
+import 'package:filiation/ui/customize.dart';
 import 'package:filiation/ui/reading.dart';
 import 'package:filiation/ui/state.dart';
 import 'package:filiation/ui/theme.dart';
@@ -42,7 +43,7 @@ void main() {
     expect(st.textSize, .9);
     await cmd(LogicalKeyboardKey.digit0);
     expect(st.textSize, 1);
-    showTextSize(t.element(find.byType(Workspace)), st);
+    showCustomize(t.element(find.byType(Workspace)), st, Custom.text);
     await screens.settle(t);
     await t.tap(find.text('200 %').last);
     await screens.settle(t);

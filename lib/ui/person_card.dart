@@ -13,6 +13,7 @@ import '../model/line.dart';
 import '../model/tree.dart';
 import '../model/witness.dart';
 import 'guide_spots.dart';
+import 'arrangement.dart';
 import 'event_picker.dart';
 import 'forms.dart';
 import 'journal_view.dart';
@@ -41,7 +42,8 @@ class PersonRow extends StatelessWidget {
   @override
   Widget build(BuildContext context) => RowTap(
       on: person == state.selected,
-      onTap: onTap ?? () => state.select(person),
+      onTap: onTap ?? () => pick(state, person),
+      onMiddle: onTap == null && state.arrangement == Arrangement.onglets ? () => state.openPerson(person) : null,
       child: Row(children: [
         SexMark(person.sex, color: lineColor(state, person)),
         const SizedBox(width: 10),
@@ -134,7 +136,14 @@ class PersonCard extends StatelessWidget {
 
   /// Ce que la vue en cours ajoute sous le nom.
   final Widget? extra;
-  const PersonCard(this.state, this.person, {super.key, this.extra});
+
+  /// Assez de place pour deux colonnes : la famille, puis la vie.
+  final bool wide;
+
+  /// Ce que ferme le bouton du haut ; par défaut, la fiche du panneau.
+  final VoidCallback? onClose;
+  final bool closes;
+  const PersonCard(this.state, this.person, {super.key, this.extra, this.wide = false, this.onClose, this.closes = true});
 
   @override
   Widget build(BuildContext context) {
@@ -147,10 +156,12 @@ class PersonCard extends StatelessWidget {
     final short = life.length <= 6;
     final jobs = [for (final e in [...p.events.where((e) => e.tag == 'OCCU')]..sort((a, b) => _rank(a, p).compareTo(_rank(b, p)))) e.detail ?? e.type].nonNulls.toSet();
     final years = p.birthDate?.ordinal == null || p.deathDate?.ordinal == null ? null : (p.deathDate!.ordinal! - p.birthDate!.ordinal!).floor();
-    return Column(key: ValueKey(p.id), crossAxisAlignment: CrossAxisAlignment.start, children: [
+    final head = [
       Row(children: [
-        Btn(icon: Icons.close, label: textGrowth(context) > 1.3 ? tr('Fermer', 'Close') : tr('Fermer la fiche', 'Close record'), onTap: () => st.select(null)),
-        const SizedBox(width: 8),
+        if (closes) ...[
+          Btn(icon: Icons.close, label: textGrowth(context) > 1.3 ? tr('Fermer', 'Close') : tr('Fermer la fiche', 'Close record'), onTap: onClose ?? () => st.select(null)),
+          const SizedBox(width: 8),
+        ],
         Expanded(child: Align(alignment: Alignment.centerRight, child: RefTag(p.ref, about: tr('Référence de la fiche', 'Reference of this record'), quiet: true))),
         const SizedBox(width: 8),
         Semantics(
@@ -192,15 +203,19 @@ class PersonCard extends StatelessWidget {
         if (p != st.root)
           Btn(icon: Icons.my_location, label: tr('Mettre au centre', 'Make central'), onTap: () => st.center(p), on: true),
         Btn(icon: Icons.edit_outlined, label: tr('Modifier', 'Edit'), onTap: () => editPerson(context, st, p)),
-        GuideSpot('ajouter', child: _AddMenu(st, p)),
+        GuideSpot('ajouter', child: AddMenu(st, p)),
+        if (st.arrangement == Arrangement.onglets && !st.covered) Btn(icon: Icons.tab, label: tr('Ouvrir dans un onglet', 'Open in a tab'), onTap: () => st.openPerson(p)),
       ]),
       if (_sheet(p) case final s?) _LineRow(st, s, headOf(st, p)),
       if (extra != null) extra!,
-      ..._family(p, short),
+    ];
+    final facts = [
       Section(tr('Vie', 'Life'),
           action: Btn(icon: Icons.add, tip: tr('Ajouter une étape de vie', 'Add a life event'), onTap: () => addEvent(context, st, p))),
       if (life.isEmpty) Text(tr('Aucun fait saisi.', 'No facts yet.'), style: small),
       for (final row in life) row(short),
+    ];
+    final rest = [
       const SizedBox(height: 14),
       if (p.note != null)
         Fold(st, 'notes', tr('Notes', 'Notes'), open: short || p.note!.length < 240, children: [Linked(p.note!, style: const TextStyle(height: 1.45))]),
@@ -223,7 +238,16 @@ class PersonCard extends StatelessWidget {
         ]),
       if (gap.isNotEmpty) Fold(st, 'trouver', tr('À trouver', 'Still to find'), count: '${gap.length}', open: short, children: [Text(_sentence(gap), style: small)]),
       const SizedBox(height: 40),
-    ]);
+    ];
+    Widget column(List<Widget> l) => Column(crossAxisAlignment: CrossAxisAlignment.start, children: l);
+    final family = _family(p, short);
+    if (!wide) return KeyedSubtree(key: ValueKey(p.id), child: column([...head, ...family, ...facts, ...rest]));
+    return KeyedSubtree(
+        key: ValueKey(p.id),
+        child: column([
+          ...head,
+          Row(crossAxisAlignment: CrossAxisAlignment.start, children: [Expanded(child: column([...family, ...rest])), const SizedBox(width: 36), Expanded(child: column(facts))]),
+        ]));
   }
 
   LineSheet? _sheet(Person p) => state.tree.lineSheets.isEmpty ? null : sheetOf(state.tree, headOf(state, p));
@@ -340,14 +364,14 @@ class PersonCard extends StatelessWidget {
         final d = c.birthDate;
         out.add((
           d?.ordinal ?? 5000,
-          (_) => _Derived(symbol: '°', label: tr('Enfant', 'Child'), text: c.firstName, detail: '', age: [d?.short, age(d?.ordinal)].nonNulls.where((x) => x.isNotEmpty).join('   '), onTap: () => state.select(c))
+          (_) => _Derived(symbol: '°', label: tr('Enfant', 'Child'), text: c.firstName, detail: '', age: [d?.short, age(d?.ordinal)].nonNulls.where((x) => x.isNotEmpty).join('   '), onTap: () => pick(state, c))
         ));
       }
       final w = q?.deathDate;
       if (w?.ordinal != null && w!.ordinal! <= end) {
         out.add((
           w.ordinal!,
-          (_) => _Derived(symbol: '+', label: tr('Conjoint', 'Partner'), text: q!.firstName, detail: '', age: [w.short, age(w.ordinal)].nonNulls.join('   '), onTap: () => state.select(q))
+          (_) => _Derived(symbol: '+', label: tr('Conjoint', 'Partner'), text: q!.firstName, detail: '', age: [w.short, age(w.ordinal)].nonNulls.join('   '), onTap: () => pick(state, q))
         ));
       }
     }
@@ -664,10 +688,10 @@ class _FoldState extends State<Fold> {
       ]));
 }
 
-class _AddMenu extends StatelessWidget {
+class AddMenu extends StatelessWidget {
   final AppState st;
   final Person p;
-  const _AddMenu(this.st, this.p);
+  const AddMenu(this.st, this.p, {super.key});
   @override
   Widget build(BuildContext context) => MenuBtn(
         icon: Icons.add,

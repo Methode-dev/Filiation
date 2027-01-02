@@ -6,9 +6,9 @@
 
 <!-- montrer: taille -->
 
-« Taille du texte », dans le menu et à l'accueil, va de 90 à 200 %. Au clavier, Ctrl et la touche plus agrandissent, Ctrl et moins réduisent, Ctrl et zéro reviennent à la taille d'origine. Sur un Mac, c'est Cmd.
+Ouvrez « Personnalisation », dans le menu ou à l'accueil, puis l'onglet « Texte ». « Taille du texte » va de 90 à 200 %. Au clavier, Ctrl et la touche plus agrandissent, Ctrl et moins réduisent, Ctrl et zéro reviennent à la taille d'origine. Sur un Mac, c'est Cmd.
 
-![La fenêtre de la taille du texte](images/text-size.jpg)
+![L'onglet du texte, dans la personnalisation](images/text-size.jpg)
 
 Filiation suit déjà la taille demandée à Windows ou à Linux. Votre réglage s'y ajoute, jusqu'à 200 % en tout. Les Mac ne transmettent pas la leur, et c'est donc ici qu'il faut la choisir.
 
@@ -24,7 +24,7 @@ L'image d'une vue exportée garde cette taille. « Imprimer un arbre » et les r
 
 <!-- montrer: theme -->
 
-« Thème » propose six jeux de couleurs, dont un à contraste élevé. Filiation peut aussi passer du clair au sombre avec votre ordinateur.
+Dans « Personnalisation », l'onglet « Thème » propose six jeux de couleurs, dont un à contraste élevé. Filiation peut aussi passer du clair au sombre avec votre ordinateur.
 
 ## Se servir de ce guide
 

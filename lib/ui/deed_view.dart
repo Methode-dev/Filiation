@@ -315,7 +315,8 @@ class _DeedViewState extends State<DeedView> {
             SingleActivator(LogicalKeyboardKey.enter, meta: Platform.isMacOS, control: !Platform.isMacOS): () => _save(),
             SingleActivator(LogicalKeyboardKey.enter, meta: Platform.isMacOS, control: !Platform.isMacOS, shift: true): () => _save(next: true),
           },
-          child: Dialog(
+          // Sans cela, Échap ne répond qu'après un premier clic dans la fenêtre.
+          child: Focus(autofocus: true, skipTraversal: true, child: Dialog(
               insetPadding: const EdgeInsets.all(20),
               clipBehavior: Clip.antiAlias,
               child: LayoutBuilder(builder: (_, box) {
@@ -327,7 +328,7 @@ class _DeedViewState extends State<DeedView> {
                 return wide
                     ? Row(crossAxisAlignment: CrossAxisAlignment.stretch, children: [Expanded(child: _picture()), SizedBox(width: box.maxWidth > 1250 ? 620 : 540, child: form)])
                     : Column(children: [SizedBox(height: image == null ? 120 : box.maxHeight * .34, child: _picture()), Expanded(child: form)]);
-              }))));
+              })))));
 
   /// L'adresse donnée comme page de la source.
   Uri? get _web {

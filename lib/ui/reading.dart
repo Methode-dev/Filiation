@@ -12,7 +12,6 @@ import '../gedcom/node.dart';
 import '../model/tree.dart';
 import 'scenes/scene.dart';
 import 'scenes/tree_scene.dart' show paintCard;
-import 'guide.dart';
 import 'state.dart';
 import 'theme.dart';
 
@@ -43,11 +42,10 @@ bool resizeText(AppState st, KeyEvent e) {
   return true;
 }
 
-Future<void> showTextSize(BuildContext context, AppState st) => showDialog<void>(context: context, builder: (_) => HelpTopic('confort', child: ListenableBuilder(listenable: st, builder: (ctx, _) => _TextSize(st))));
-
-class _TextSize extends StatelessWidget {
+/// La page « Texte » de la personnalisation.
+class TextPage extends StatelessWidget {
   final AppState st;
-  const _TextSize(this.st);
+  const TextPage(this.st, {super.key});
 
   Widget _steps(double? on, void Function(double) pick) => Wrap(spacing: 7, runSpacing: 7, children: [
         for (final s in textSteps) Semantics(selected: on == s, child: Btn(label: '${(s * 100).round()} %', on: on == s, onTap: () => pick(s))),
@@ -56,13 +54,8 @@ class _TextSize extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final cmd = Platform.isMacOS ? '⌘' : 'Ctrl', system = MediaQuery.textScalerOf(context).scale(14) / 14 / st.textSize;
-    return AlertDialog(
-        title: Text(tr('Taille du texte', 'Text size')),
-        content: SizedBox(
-            width: 560,
-            child: SingleChildScrollView(
-                child: Column(mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.start, children: [
-              Text(tr('Dans Filiation', 'In Filiation'), style: strong),
+    return Column(mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.start, children: [
+              Text(tr('Taille du texte', 'Text size'), style: strong),
               const SizedBox(height: 8),
               _steps(st.textSize, st.setTextSize),
               const SizedBox(height: 8),
@@ -81,8 +74,7 @@ class _TextSize extends StatelessWidget {
                   child: ClipRRect(borderRadius: BorderRadius.circular(6), child: SizedBox(width: double.infinity, height: 92, child: CustomPaint(painter: _Sample(st))))),
               const SizedBox(height: 8),
               Text(tr('Avec de grands noms, le dessin en montre moins à la fois. Zoomez pour voir les autres.', 'With larger names, the drawing shows fewer at a time. Zoom in to see the others.'), style: small),
-            ]))),
-        actions: [FilledButton(onPressed: () => Navigator.pop(context), child: Text(tr('Fermer', 'Close')))]);
+            ]);
   }
 }
 

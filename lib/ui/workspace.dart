@@ -12,16 +12,20 @@ import '../i18n.dart';
 import '../import/foreign.dart';
 import '../news.dart';
 import '../model/tree.dart';
+import 'arrangement.dart';
 import 'guide.dart';
 import 'assistant_view.dart';
 import 'checks_view.dart';
 import 'compare_view.dart';
+import 'customize.dart';
 import 'export_dialog.dart';
 import 'forms.dart';
 import 'frame.dart';
 import 'journal_view.dart';
 import 'list_view.dart';
 import 'panel.dart';
+import 'panes_view.dart';
+import 'tabs_view.dart';
 import 'scenes/map_scene.dart';
 import 'scenes/round_scenes.dart';
 import 'scenes/scene.dart';
@@ -43,7 +47,6 @@ import 'proof_view.dart';
 import 'state.dart';
 import 'backups_view.dart';
 import 'print_dialog.dart';
-import 'reading.dart';
 import 'theme.dart';
 import 'trip.dart';
 import 'trip_view.dart';
@@ -124,21 +127,41 @@ class WorkspaceState extends State<Workspace> with TickerProviderStateMixin {
   final canvasFocus = FocusNode(debugLabel: 'dessin');
   Sites? _sites;
   bool _wide = false, _notes = false;
+
+  /// Dans les trois volets : ouvert ou fermé à la main, nul sinon.
+  bool? _left, _right;
+  final _places = <ViewKind, (int, Camera)>{};
+  final _desks = GlobalKey<DeskBarState>();
   AppState get st => widget.state;
+  bool get _tabbed => st.arrangement == Arrangement.onglets;
+  bool get _paned => st.arrangement == Arrangement.volets;
 
   /// La vue est un dessin à explorer, pas une liste ni le cadre.
-  bool get _drawn => !{ViewKind.list, ViewKind.frame, ViewKind.checks, ViewKind.journal}.contains(st.view);
+  bool get _drawn => !st.covered && !{ViewKind.list, ViewKind.frame, ViewKind.checks, ViewKind.journal}.contains(st.view);
 
   @override
   void initState() {
     super.initState();
-    openPanel = () => _wide && mounted ? setState(() => _wide = false) : null;
+    openPanel = () => mounted && (_wide || _paned) ? setState(() {
+      _wide = false;
+      _left = true;
+      _right = null;
+      if (_paned) panel.currentState?.home();
+    }) : null;
     WorldMap.load().then((_) => mounted ? setState(() {}) : null);
     st.loadGazetteer();
+    searchFocus.addListener(_searched);
     st.refused.addListener(_refused);
     st.notice.addListener(_notice);
     if (st.notice.value != null) WidgetsBinding.instance.addPostFrameCallback((_) => _notice());
     if (st.greet) WidgetsBinding.instance.addPostFrameCallback((_) => mounted ? showFirstSteps(context, st) : null);
+  }
+
+  /// Après une recherche, le clavier revient au dessin : sinon, plus aucun
+  /// raccourci ne répondrait avant un clic.
+  void _searched() {
+    if (!mounted || searchFocus.hasFocus || FocusManager.instance.primaryFocus is! FocusScopeNode) return;
+    if (ModalRoute.of(context)?.isCurrent ?? true) canvasFocus.requestFocus();
   }
 
   void _notice() {
@@ -185,9 +208,8 @@ class WorkspaceState extends State<Workspace> with TickerProviderStateMixin {
   }
 
   void export() {
-    final v = st.view;
     ViewRenderer? render;
-    if (v == ViewKind.frame) {
+    if (st.front == ViewKind.frame) {
       render = (px, {bool framed = false}) => frame.currentState!.render(px, framed: framed);
     } else if (_drawn) {
       render = (px, {bool framed = false}) => scene.currentState!.render(px, (px / 1.41421).round());
@@ -213,6 +235,11 @@ class WorkspaceState extends State<Workspace> with TickerProviderStateMixin {
                       (tr('Entrée', 'Enter'), tr('centrer sur la personne choisie', 'centre on the selected person')),
                       ('← ↑', tr('vers le père', 'to the father')), (tr('Maj ←', 'Shift ←'), tr('vers la mère', 'to the mother')), ('→', tr('vers l’enfant', 'to the child')), (tr('Maj →', 'Shift →'), tr('vers le conjoint', 'to the partner')),
                       ('↓', tr('frère ou sœur suivant', 'next sibling')), ('1 – 9, 0', tr('changer de vue', 'switch view')),
+                      if (_tabbed) ...[
+                        ('T', tr('ouvrir la personne choisie dans un onglet', 'open the selected person in a tab')), (_cmd('T'), tr('ouvrir un onglet', 'open a tab')), (_cmd('W'), tr('fermer l’onglet', 'close the tab')), //
+                        ('Ctrl Tab', tr('onglet suivant, précédent avec Maj', 'next tab, previous with Shift')), (_cmd(tr('clic', 'click')), tr('ouvrir quelqu’un dans un onglet', 'open someone in a tab')),
+                      ],
+                      if (_paned) ...[('Alt ← →', tr('personne précédente, suivante', 'previous, next person')), ('Ctrl Tab', tr('onglet du centre suivant, précédent avec Maj', 'next centre tab, previous with Shift'))],
                       (_cmd('N'), tr('saisir un acte', 'enter a record')), (_cmd('E'), tr('exporter', 'export')), (_cmd('Z'), tr('annuler', 'undo')), (_cmd('+ −'), tr('taille du texte', 'text size')), ('F1', tr('guide de l’endroit où vous êtes', 'guide for where you are')), (_cmd('⇧Z'), tr('rétablir', 'redo')), (tr('Échap', 'Esc'), tr('tout désélectionner', 'clear selection')),
                     ], 78)),
                   ]))),
@@ -251,8 +278,7 @@ class WorkspaceState extends State<Workspace> with TickerProviderStateMixin {
           MenuLine(Icons.ios_share, tr('Exporter un rapport ou une image', 'Export a report or picture'), export, keys: _cmd('E')),
         ]),
         (tr('Réglages', 'Settings'), [
-          MenuLine(Icons.palette_outlined, tr('Thème', 'Theme'), () => showThemes(context, st)),
-          MenuLine(Icons.text_increase, tr('Taille du texte', 'Text size'), () => showTextSize(context, st), keys: _cmd('+')),
+          MenuLine(Icons.palette_outlined, tr('Personnalisation', 'Personalisation'), () => showCustomize(context, st)),
           MenuLine(Icons.photo_library_outlined, tr('Emplacement des médias', 'Media location'), () => showMediaPlaces(context, st)),
           MenuLine(Icons.hub_outlined, tr('Assistants IA', 'AI assistants'), () => showAssistant(context, st)),
           MenuLine(Icons.language, isFrench ? 'English' : 'Français', () => st.setLanguage(!isFrench)),
@@ -265,6 +291,17 @@ class WorkspaceState extends State<Workspace> with TickerProviderStateMixin {
           MenuLine(Icons.system_update_alt, tr('Mises à jour', 'Updates'), () => showUpdates(context, st)),
         ]),
       ]);
+
+  /// Ouvre d'abord le panneau s'il est replié : sinon, la touche ne ferait rien.
+  void _inPanel(void Function(SidePanelState) f) {
+    final now = panel.currentState;
+    if (now != null) return f(now);
+    openPanel?.call();
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      final s = panel.currentState;
+      if (mounted && s != null) f(s);
+    });
+  }
 
   void _walk(LogicalKeyboardKey k, bool shift) {
     final p = st.selected ?? st.root;
@@ -289,8 +326,14 @@ class WorkspaceState extends State<Workspace> with TickerProviderStateMixin {
     if (e is KeyUpEvent) return KeyEventResult.ignored;
     final h = HardwareKeyboard.instance, k = e.logicalKey;
     final cmd = Platform.isMacOS ? h.isMetaPressed : h.isControlPressed;
+    if (_tabbed && _tabKey(k, cmd)) return KeyEventResult.handled;
+    if (_paned && k == LogicalKeyboardKey.tab && h.isControlPressed) {
+      _desks.currentState?.turn(h.isShiftPressed ? -1 : 1);
+      canvasFocus.requestFocus();
+      return KeyEventResult.handled;
+    }
     if (cmd) {
-      if (k == LogicalKeyboardKey.keyF) { h.isShiftPressed ? panel.currentState?.openFilter() : searchFocus.requestFocus(); }
+      if (k == LogicalKeyboardKey.keyF) { h.isShiftPressed ? _inPanel((s) => s.openFilter()) : _inPanel((_) => searchFocus.requestFocus()); }
       else if (k == LogicalKeyboardKey.keyE) { export(); }
       else if (k == LogicalKeyboardKey.keyO) { openTree(context, st); }
       else if (k == LogicalKeyboardKey.keyS) { st.path == null ? saveCopy() : st.flush(); }
@@ -312,6 +355,10 @@ class WorkspaceState extends State<Workspace> with TickerProviderStateMixin {
       return KeyEventResult.handled;
     }
     if (_typing) return KeyEventResult.ignored;
+    if (_paned && h.isAltPressed && (k == LogicalKeyboardKey.arrowLeft || k == LogicalKeyboardKey.arrowRight)) {
+      st.step(k == LogicalKeyboardKey.arrowLeft ? -1 : 1);
+      return KeyEventResult.handled;
+    }
     if ({LogicalKeyboardKey.arrowLeft, LogicalKeyboardKey.arrowRight, LogicalKeyboardKey.arrowUp, LogicalKeyboardKey.arrowDown}.contains(k)) {
       _walk(k, h.isShiftPressed);
       return KeyEventResult.handled;
@@ -333,7 +380,7 @@ class WorkspaceState extends State<Workspace> with TickerProviderStateMixin {
       return KeyEventResult.handled;
     }
     if (k == LogicalKeyboardKey.keyH) {
-      panel.currentState?.openSeen();
+      _inPanel((s) => s.openSeen());
       return KeyEventResult.handled;
     }
     // Rangée des chiffres, par sa place : un clavier français y écrit « & é " ».
@@ -349,17 +396,32 @@ class WorkspaceState extends State<Workspace> with TickerProviderStateMixin {
     return KeyEventResult.ignored;
   }
 
+  /// Les touches des onglets. Ctrl + Tab vaut aussi sur un Mac, comme dans un navigateur.
+  bool _tabKey(LogicalKeyboardKey k, bool cmd) {
+    final h = HardwareKeyboard.instance;
+    if (k == LogicalKeyboardKey.tab && h.isControlPressed) {
+      st.turnTab(h.isShiftPressed ? -1 : 1);
+      canvasFocus.requestFocus();
+    } else if (cmd && k == LogicalKeyboardKey.keyW) {
+      st.closeTab(st.tab);
+      canvasFocus.requestFocus();
+    } else if (cmd && k == LogicalKeyboardKey.keyT) {
+      showOpenTab(context, st);
+    } else if (!cmd && !_typing && k == LogicalKeyboardKey.keyT) {
+      st.openPerson(st.selected ?? st.root);
+    } else {
+      return false;
+    }
+    return true;
+  }
+
   bool get _typing {
     final c = FocusManager.instance.primaryFocus?.context;
     return c != null && (c.widget is EditableText || c.findAncestorWidgetOfExactType<EditableText>() != null);
   }
 
   @override
-  Widget build(BuildContext context) {
-    final canvas = _drawn, timed = st.view == ViewKind.trip, thread = canvas && !timed && st.threadPath.length > 1;
-    if (timed) trip.calm(MediaQuery.maybeDisableAnimationsOf(context) ?? false);
-    final low = timed ? tripBarHeight(context) + 14 : thread ? threadBarHeight(context) + 20 : 20.0;
-    return HelpTopic(_topic, child: Focus(
+  Widget build(BuildContext context) => HelpTopic(_topic, child: Focus(
         focusNode: canvasFocus,
         autofocus: true,
         onKeyEvent: _key,
@@ -368,25 +430,70 @@ class WorkspaceState extends State<Workspace> with TickerProviderStateMixin {
           if (st.locked) NewerGuard(st),
           if (st.status == SaveStatus.failed || st.changedOutside) SaveGuard(st, saveCopy),
           ListenableBuilder(listenable: st.share, builder: (_, __) => st.share.disputes.isEmpty && st.share.state != ShareState.broken ? const SizedBox.shrink() : ShareGuard(st)),
-          Expanded(child: Row(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+          if (_tabbed) TabStrip(st, onOpen: () => showOpenTab(context, st), onMoved: canvasFocus.requestFocus),
+          Expanded(child: _paned ? LayoutBuilder(builder: (_, box) => _panes(box.maxWidth)) : Row(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
           if (!_wide) ...[
-            SidePanel(key: panel, state: st, trip: trip, onPlace: (r) => scene.currentState?.goTo(r), frame: options, searchFocus: searchFocus, menu: _menu(), onExport: export, sites: _sites),
+            _side(),
             const CustomPaint(size: Size(2, double.infinity), painter: _Seam()),
           ],
-          Expanded(
-              child: Stack(children: [
+          Expanded(child: _stage()),
+        ]))]))));
+
+  Widget _side([double? width]) => SidePanel(key: panel, width: width, state: st, trip: trip, onPlace: (r) => scene.currentState?.goTo(r), frame: options, searchFocus: searchFocus, menu: _menu(), onExport: export, sites: _sites);
+
+  /// Les trois volets, sous leur barre et au-dessus de leur ligne d'état.
+  Widget _panes(double width) {
+    final now = Panes(width, textGrowth(context), wantsLeft: _left, wantsRight: _right);
+    const seam = CustomPaint(size: Size(2, double.infinity), painter: _Seam());
+    return Column(children: [
+      PanesToolbar(st,
+          menu: _menu(), panes: now, onExport: export, //
+          onLeft: () => setState(() => now.showsLeft ? _left = false : (_left = true, _right = _right == true ? null : _right)),
+          onRight: () => setState(() => now.showsRight ? _right = false : (_right = true, _left = _left == true ? null : _left))),
+      Expanded(
+          child: Row(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+        if (now.showsLeft) ...[_side(now.left), seam],
+        Expanded(
+            child: Column(children: [
+          DeskBar(st, key: _desks),
+          // Chaque vue garde en haut la place de la barre flottante, qui n'est pas
+          // là : on remonte d'autant.
+          Expanded(child: ClipRect(child: Stack(children: [Positioned.fill(top: st.covered ? 0 : -58, child: _stage())]))),
+        ])),
+        if (now.showsRight) ...[seam, ToolPane(st, width: now.right, extra: st.front != ViewKind.trip || st.selected == null ? null : TripInfo(trip, st.selected!, onFrame: (r) => scene.currentState?.goTo(r)))],
+      ])),
+      PanesStatus(st, saved: _status()),
+    ]);
+  }
+
+  /// Ce qui prend la place des vues : les proches, ou une fiche.
+  Widget _cover() => _paned
+      ? st.cover == Cover.near
+          ? NearView(st)
+          : RecordPage(st, st.shown)
+      : RecordPage(st, st.selected!, top: 66, onClose: () {
+          st.closeTab(st.tab);
+          canvasFocus.requestFocus();
+        });
+
+  Widget _stage() {
+    final canvas = _drawn, timed = st.front == ViewKind.trip, thread = canvas && !timed && st.threadPath.length > 1;
+    if (timed) trip.calm(MediaQuery.maybeDisableAnimationsOf(context) ?? false);
+    final low = timed ? tripBarHeight(context) + 14 : thread ? threadBarHeight(context) + 20 : 20.0;
+    return Stack(children: [
             Positioned.fill(
                 bottom: timed ? tripBarHeight(context) : thread ? threadBarHeight(context) : 0,
                 child: Listener(
-                    onPointerDown: (_) => canvas ? canvasFocus.requestFocus() : null,
-                    child: switch (st.view) {
-                      ViewKind.list => PeopleList(st, onFilter: () => panel.currentState?.openFilter()),
+                    onPointerDown: (_) => canvas || st.cover == Cover.near ? canvasFocus.requestFocus() : null,
+                    child: switch (st.front) {
+                      null => _cover(),
+                      ViewKind.list => PeopleList(st, onFilter: () => _inPanel((s) => s.openFilter())),
                       ViewKind.checks => ChecksView(st),
                       ViewKind.journal => JournalView(st),
                       ViewKind.frame => FrameView(key: frame, state: st, options: options),
-                      _ => SceneView(key: scene, state: st, build: _build)
+                      _ => SceneView(key: scene, state: st, build: _build, places: _tabbed ? _places : null)
                     })),
-            if (st.view == ViewKind.down && st.root.children.isEmpty)
+            if (st.front == ViewKind.down && st.root.children.isEmpty)
               Align(
                   alignment: const Alignment(0, .32),
                   child: Column(mainAxisSize: MainAxisSize.min, children: [
@@ -399,8 +506,8 @@ class WorkspaceState extends State<Workspace> with TickerProviderStateMixin {
               if (MediaQuery.sizeOf(context).height > 480 + 200 * textGrowth(context)) Positioned(left: 14, bottom: tripBarHeight(context) + 14, child: IgnorePointer(child: TripLegend(trip))),
               Positioned(left: 0, right: 0, bottom: 0, child: TripBar(trip, onFilm: () => showFilm(context, trip, view: scene.currentState?.seen))),
             ],
-            if (canvas && !timed && !thread) Positioned(left: 20, bottom: 16, child: IgnorePointer(child: _status())),
-            Positioned(left: 18, right: 18, top: 14, child: _bar()),
+            if (canvas && !timed && !thread && !_paned) Positioned(left: 20, bottom: 16, child: IgnorePointer(child: _status())),
+            if (!_paned) Positioned(left: 18, right: 18, top: 14, child: st.covered ? Align(alignment: Alignment.centerLeft, child: _fold()) : _bar()),
             Positioned(right: 18, bottom: low, child: _controls(canvas)),
             if (thread) Positioned(left: 0, right: 0, bottom: 0, child: ThreadBar(st)),
             // À gauche des boutons : le même bouton l'ouvre et le ferme.
@@ -413,16 +520,16 @@ class WorkspaceState extends State<Workspace> with TickerProviderStateMixin {
                   child: Align(
                       alignment: Alignment.bottomRight,
                       child: ConstrainedBox(constraints: BoxConstraints(maxWidth: 360 * textGrowth(context), maxHeight: 340 * textGrowth(context)), child: NotepadPanel(st.notepad, onClose: toggleNotes)))),
-          ])),
-        ]))]))));
+          ]);
   }
 
   /// Ce que F1 explique ici.
-  String get _topic => switch (st.view) {
+  String get _topic => switch (st.front) {
+        null => _paned && st.cover == Cover.near ? 'volets' : 'fiche',
         ViewKind.trip => 'epoques',
         ViewKind.frame => 'cadre',
         ViewKind.journal => switch (st.journalPart) { JournalPart.strengthen => 'consolider', JournalPart.registers => 'registres', _ => 'recherche' },
-        _ when st.selected != null => 'fiche',
+        _ when st.selected != null && !_paned => 'fiche',
         ViewKind.list => 'liste',
         ViewKind.checks => 'anomalies',
         _ when panel.currentState?.tab == PanelTab.filter => 'filtrer',
@@ -434,12 +541,14 @@ class WorkspaceState extends State<Workspace> with TickerProviderStateMixin {
     if (!_notes) canvasFocus.requestFocus();
   }
 
+  Widget _fold() => Btn(
+      icon: _wide ? Icons.keyboard_double_arrow_right : Icons.keyboard_double_arrow_left,
+      tip: _wide ? tr('Montrer le panneau', 'Show the panel') : tr('Cacher le panneau', 'Hide the panel'),
+      onTap: () => setState(() => _wide = !_wide));
+
   Widget _bar() => LayoutBuilder(
       builder: (_, box) => Row(children: [
-            Btn(
-                icon: _wide ? Icons.keyboard_double_arrow_right : Icons.keyboard_double_arrow_left,
-                tip: _wide ? tr('Montrer le panneau', 'Show the panel') : tr('Cacher le panneau', 'Hide the panel'),
-                onTap: () => setState(() => _wide = !_wide)),
+            _fold(),
             const SizedBox(width: 8),
             Flexible(child: GuideSpot('vues', child: ViewBar(st, width: box.maxWidth))),
             const SizedBox(width: 8),
@@ -471,9 +580,9 @@ class WorkspaceState extends State<Workspace> with TickerProviderStateMixin {
   }
 
   Widget _controls(bool canvas) {
-    final r = st.view.depthRange;
+    final r = st.front?.depthRange;
     Widget box(IconData i, String tip, VoidCallback f) => Padding(padding: const EdgeInsets.only(top: 4), child: DecoratedBox(decoration: BoxDecoration(color: C.deep, borderRadius: BorderRadius.circular(6)), child: Btn(icon: i, tip: tip, onTap: f)));
-    final trees = const {ViewKind.thread, ViewKind.up, ViewKind.down, ViewKind.hourglass}.contains(st.view);
+    final trees = const {ViewKind.thread, ViewKind.up, ViewKind.down, ViewKind.hourglass}.contains(st.front);
     return Row(crossAxisAlignment: CrossAxisAlignment.end, children: [
       if (trees) ...[
         Column(mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.end, children: [
@@ -530,6 +639,7 @@ class _Seam extends CustomPainter {
 double threadBarHeight(BuildContext c) => max(78, 34 + 46 * textGrowth(c));
 
 class ThreadBar extends StatelessWidget {
+  static bool _tabs(AppState st) => st.arrangement == Arrangement.onglets;
   final AppState st;
   const ThreadBar(this.st, {super.key});
   @override
@@ -547,8 +657,9 @@ class ThreadBar extends StatelessWidget {
                 constraints: const BoxConstraints(maxWidth: 190),
                 child: RowTap(
                     on: p == st.selected,
-                    onTap: () => st.select(p),
+                    onTap: () => pick(st, p),
                     onDoubleTap: () => st.center(p),
+                    onMiddle: _tabs(st) ? () => st.openPerson(p) : null,
                     child: Column(mainAxisAlignment: MainAxisAlignment.center, crossAxisAlignment: CrossAxisAlignment.start, children: [
                       Text(p.name, style: strong, maxLines: 1, overflow: TextOverflow.ellipsis),
                       Text(p.span, style: small, maxLines: 1),
