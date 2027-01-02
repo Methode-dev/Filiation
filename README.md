@@ -219,6 +219,14 @@ Six themes are in the menu, under “Personalisation”, including a high contra
 | --- | --- | --- |
 | ![Light theme](docs/images/theme-lin.jpg) | ![Dark theme](docs/images/theme-nuit.jpg) | ![Dark red theme](docs/images/theme-bordeaux.jpg) |
 
+## Layout · Disposition
+
+The same window, “Personalisation”, arranges Filiation in three ways: a panel beside the drawing, tabs for people and views, or three panes with the family in the centre. The guide explains [each layout](docs/guide/en/layouts.md).
+
+> La même fenêtre, « Personnalisation », range Filiation de trois façons : un panneau à côté du dessin, des onglets pour les personnes et les vues, ou trois volets avec la famille au centre. Le guide explique [chaque disposition](docs/guide/fr/dispositions.md).
+
+![Three panes: the list of people, the close family and the tools](docs/guide/en/images/panes.jpg)
+
 ## Questions
 
 **Is my family's data sent anywhere?** Not without your consent. Your tree stays on your computer, except what an online AI assistant reads if you connect one, or what a storage service holds if you share the tree between computers, and the map works offline. When Filiation starts, it asks GitHub if there is a new version, without sending anything about your tree. You can turn this off under “Updates”. The search links on a card (Geneanet, FamilySearch, Gallica…) open your browser with the person's name, only when you click them, and they are hidden for people who may be alive. [Privacy](docs/VIE-PRIVEE.md) explains who counts as living and what each export leaves out.

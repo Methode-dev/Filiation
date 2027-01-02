@@ -6,6 +6,12 @@ import 'i18n.dart';
 import 'update.dart';
 
 const news = <(String, List<(String, String)>)>[
+  ('1.3.0', [
+    ('La fenêtre peut se ranger autrement : avec des onglets, pour garder ouvertes plusieurs personnes et plusieurs vues, ou en trois volets, avec la famille au centre.', 'The window can be arranged differently: with tabs, to keep several people and views open, or in three panes, with the family in the centre.'),
+    ('« Personnalisation », dans le menu, réunit la disposition, le thème et la taille du texte.', '“Personalisation”, in the menu, brings together the layout, the theme and the text size.'),
+    ('Sur un Mac, les images que Filiation copie ne remplissent plus les « Récents » du Finder.', 'On a Mac, the pictures Filiation copies no longer fill up “Recents” in the Finder.'),
+    ('Le clavier répond aussitôt après une recherche, et Échap ferme un acte dès son ouverture.', 'The keyboard responds right after a search, and Escape closes a record as soon as it opens.'),
+  ]),
   ('1.2.0', [
     ('F1 ouvre le guide à la page de l’endroit où vous êtes. Il se consulte sans connexion, et une goutte rouge montre à l’écran le bouton dont il parle.', 'F1 opens the guide at the page for where you are. It works offline, and a red drop shows on screen the button it talks about.'),
     ('« Taille du texte », dans le menu, va jusqu’à 200 %. Les noms des dessins peuvent avoir leur propre taille.', '“Text size”, in the menu, goes up to 200%. Names in drawings can have their own size.'),
