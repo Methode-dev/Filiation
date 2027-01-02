@@ -68,13 +68,15 @@ They are the name, background, panel, text and accent. A colour without enough c
 
 1. Update the version in `pubspec.yaml` and `lib/update.dart`. Write `notes/vX.Y.Z.md`, and three to six lines in `lib/news.dart`, shown after the update.
 2. Push to `main` and wait for the build to pass.
-3. Tag that commit `vX.Y.Z` and push the tag. GitHub Actions creates the release with the Windows and Linux files already built on `main`.
-4. On a Mac, run `tool/release_macos.sh vX.Y.Z`. It builds the tag and uploads the archive with [`gh`](https://cli.github.com), or shows you the file to add if `gh` is not logged in.
+3. Tag that commit `vX.Y.Z` and push the tag. GitHub Actions creates the release with the Windows, Linux and macOS files already built on `main`.
+
+If the macOS file has to be replaced, run `tool/release_macos.sh vX.Y.Z` on a Mac with Xcode 16: Flutter 3.27 does not build with Xcode 27.
 
 > 1. Mettre à jour la version dans `pubspec.yaml` et `lib/update.dart`. Écrire `notes/vX.Y.Z.md`, et trois à six lignes dans `lib/news.dart`, montrées après la mise à jour.
 > 2. Envoyer sur `main` et attendre que la compilation réussisse.
-> 3. Poser le tag `vX.Y.Z` sur ce commit et l'envoyer. GitHub Actions crée la release avec les fichiers Windows et Linux déjà compilés sur `main`.
-> 4. Sur un Mac, lancer `tool/release_macos.sh vX.Y.Z`. Le script compile le tag et dépose l'archive avec [`gh`](https://cli.github.com), ou montre le fichier à ajouter si `gh` n'est pas connecté.
+> 3. Poser le tag `vX.Y.Z` sur ce commit et l'envoyer. GitHub Actions crée la release avec les fichiers Windows, Linux et macOS déjà compilés sur `main`.
+>
+> S'il faut remplacer le fichier macOS, lancer `tool/release_macos.sh vX.Y.Z` sur un Mac avec Xcode 16 : Flutter 3.27 ne compile pas avec Xcode 27.
 
 A candidate is numbered `1.0.0-rc.1`. Its tag creates a pre-release, which Filiation never offers by itself. Testers install it by hand, with [these instructions](TESTEURS.md).
 

@@ -1,3 +1,5 @@
+import 'dart:io';
+
 import 'package:filiation/ui/reading.dart';
 import 'package:filiation/ui/state.dart';
 import 'package:filiation/ui/theme.dart';
@@ -22,10 +24,11 @@ void main() {
 
   testWidgets('au clavier et dans la fenêtre', (t) async {
     final st = await screens.start(t, const Size(1280, 800));
+    final held = Platform.isMacOS ? LogicalKeyboardKey.metaLeft : LogicalKeyboardKey.controlLeft;
     Future<void> cmd(LogicalKeyboardKey k) async {
-      await t.sendKeyDownEvent(LogicalKeyboardKey.meta);
+      await t.sendKeyDownEvent(held);
       await t.sendKeyEvent(k);
-      await t.sendKeyUpEvent(LogicalKeyboardKey.meta);
+      await t.sendKeyUpEvent(held);
       await screens.settle(t);
     }
 

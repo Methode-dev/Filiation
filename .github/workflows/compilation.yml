@@ -20,8 +20,8 @@ jobs:
           commit=$(gh api "repos/$GH_REPO/commits/$GITHUB_REF_NAME" -q .sha)
           run=$(gh run list --workflow compilation.yml --branch main --event push --commit "$commit" --status success --limit 1 --json databaseId -q '.[0].databaseId // empty')
           if [ -n "$run" ]; then
-            n=$(gh api "repos/$GH_REPO/actions/runs/$run/artifacts" -q '[.artifacts[] | select(.expired | not) | .name | select(. == "Filiation-windows" or . == "Filiation-linux")] | unique | length')
-            [ "$n" = 2 ] || run=
+            n=$(gh api "repos/$GH_REPO/actions/runs/$run/artifacts" -q '[.artifacts[] | select(.expired | not) | .name | select(. == "Filiation-windows" or . == "Filiation-linux" or . == "Filiation-macos")] | unique | length')
+            [ "$n" = 3 ] || run=
           fi
           echo "Compilation reprise : ${run:-aucune, tout est recompilé}"
           echo "run=$run" >> "$GITHUB_OUTPUT"
@@ -46,6 +46,8 @@ jobs:
           # Flutter 3.27 ne connaît pas Visual Studio 2026, présent sur windows-latest.
           - { os: windows-2022, target: windows, archive: Filiation-windows.zip }
           - { os: ubuntu-22.04, target: linux, archive: Filiation-linux.tar.gz }
+          # Flutter 3.27 ne compile pas avec Xcode 27, qui refuse aussi macOS 10.14.
+          - { os: macos-15, target: macos, archive: Filiation-macos.zip }
     runs-on: ${{ matrix.os }}
     steps:
       - uses: actions/checkout@v4
@@ -53,6 +55,8 @@ jobs:
         with: { flutter-version: 3.27.4, cache: true }
       - if: matrix.target == 'linux'
         run: sudo apt-get update && sudo apt-get install -y clang cmake ninja-build pkg-config libgtk-3-dev liblzma-dev
+      - if: matrix.target == 'macos'
+        run: sudo xcode-select -s /Applications/Xcode_16.2.app
       - name: Compilation
         shell: bash
         run: |
@@ -129,12 +133,28 @@ jobs:
           cp -r build/linux/x64/release/bundle Filiation
           cp LICENSE Filiation/
           tar -czf ${{ matrix.archive }} Filiation
+      # Les contrôles de tool/release_macos.sh, et ceux que fait Filiation avant une mise à jour.
+      - name: Archive macOS
+        if: matrix.target == 'macos'
+        shell: bash
+        run: |
+          set -euo pipefail
+          app=build/macos/Build/Products/Release/Filiation.app
+          plist() { /usr/libexec/PlistBuddy -c "Print $1" "$app/Contents/Info.plist"; }
+          version=$(sed -nE 's/^version: ([^+ ]+).*/\1/p' pubspec.yaml)
+          short=$(plist CFBundleShortVersionString)
+          grep -aqF "$version" "$app/Contents/Frameworks/App.framework/Versions/A/App" || { echo "::error::Le programme compilé ne porte pas la version $version."; exit 1; }
+          [ "$short" = "$(echo "$version" | tr -cd '0-9.' | tr -s .)" ] || { echo "::error::Info.plist porte $short, l'application $version."; exit 1; }
+          [ "$(plist LSMinimumSystemVersion)" = 10.14 ] || { echo "::error::macOS minimal changé : $(plist LSMinimumSystemVersion)"; exit 1; }
+          archs=$(lipo -archs "$app/Contents/MacOS/Filiation")
+          [[ $archs == *x86_64* && $archs == *arm64* ]] || { echo "::error::Architectures incomplètes : $archs"; exit 1; }
+          codesign --verify --deep --strict "$app"
+          ditto -c -k --keepParent "$app" ${{ matrix.archive }}
       - uses: actions/upload-artifact@v4
         with:
           name: Filiation-${{ matrix.target }}
           path: ${{ matrix.archive }}
-  # Un tag v* crée la release avec Windows et Linux.
-  # macOS se compile sur un Mac, avec tool/release_macos.sh.
+  # Un tag v* crée la release avec Windows, Linux et macOS.
   release:
     needs: [reprise, application]
     if: ${{ !cancelled() && startsWith(github.ref, 'refs/tags/v') && (needs.reprise.outputs.run != '' || needs.application.result == 'success') }}
@@ -144,11 +164,11 @@ jobs:
     steps:
       - uses: actions/checkout@v4
       - name: Archives
-        run: gh run download ${{ needs.reprise.outputs.run || github.run_id }} --name Filiation-windows --name Filiation-linux --dir archives
+        run: gh run download ${{ needs.reprise.outputs.run || github.run_id }} --name Filiation-windows --name Filiation-linux --name Filiation-macos --dir archives
       - name: Release
         run: |
           files=$(find archives -type f -name 'Filiation-*')
-          [ "$(echo "$files" | wc -l)" -eq 2 ] || { echo "::error::Archives incomplètes : $files"; exit 1; }
+          [ "$(echo "$files" | wc -l)" -eq 3 ] || { echo "::error::Archives incomplètes : $files"; exit 1; }
           if gh release view "$GITHUB_REF_NAME" >/dev/null 2>&1; then
             gh release upload "$GITHUB_REF_NAME" $files --clobber
           else

@@ -174,10 +174,11 @@ void main() {
       await screens.settle(t);
     }
 
+    final cmd = Platform.isMacOS ? LogicalKeyboardKey.metaLeft : LogicalKeyboardKey.controlLeft;
     Future<void> save() async {
-      await t.sendKeyDownEvent(LogicalKeyboardKey.meta);
+      await t.sendKeyDownEvent(cmd);
       await t.sendKeyEvent(LogicalKeyboardKey.enter);
-      await t.sendKeyUpEvent(LogicalKeyboardKey.meta);
+      await t.sendKeyUpEvent(cmd);
       await screens.settle(t);
     }
 
