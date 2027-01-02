@@ -6,6 +6,11 @@ import 'i18n.dart';
 import 'update.dart';
 
 const news = <(String, List<(String, String)>)>[
+  ('1.1.0', [
+    ('Un bloc-notes s’ouvre d’un clic en bas à droite, dans chaque vue. Chaque arbre a le sien, et il n’est jamais exporté.', 'A notepad opens with one click at the bottom right of every view. Each tree has its own, and it is never exported.'),
+    ('« Comparer avec… », sur une fiche, montre les deux lignes depuis l’ancêtre commun, les années où deux personnes ont pu se connaître et ce qu’elles partagent.', '“Compare with…”, on a card, shows both lines from the common ancestor, the years when two people may have known each other and what they share.'),
+    ('Devant un doublon, Filiation dit ce qui interdit que ce soit la même personne et ce qui peut concorder.', 'For a possible duplicate, Filiation says what rules out a single person and what may agree.'),
+  ]),
   ('1.0.0', [
     ('« Premiers pas » montre les gestes de base. La fenêtre se retrouve à l’accueil et dans le menu, sous « Aide ».', '“First steps” shows the basics. The window is on the start screen and in the menu, under “Help”.'),
     ('Un guide illustré explique chaque fonction. Il est en ligne, et l’accueil y mène.', 'An illustrated guide explains each function. It is online, and the start screen leads to it.'),
