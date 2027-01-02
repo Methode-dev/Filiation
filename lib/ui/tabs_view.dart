@@ -65,7 +65,10 @@ class _TabStripState extends State<TabStrip> {
 
   Widget _tab(WorkTab t) {
     final on = t == st.tab, p = st.tree.persons[t.person], fixed = t == st.tabs.first, ink = on ? C.wool : C.dim;
-    final name = t.view?.label ?? p?.name ?? '';
+    // Quand les centres diffèrent, l'onglet dit autour de qui il est.
+    final about = t.near ? (on ? st.shown : st.tree.persons[t.picked] ?? st.centerOf(t)) : t.centred && st.severalCenters ? st.centerOf(t) : null;
+    final what = t.near ? Cover.near.label : t.view?.label ?? '';
+    final name = p?.name ?? [what, about?.name].nonNulls.join(' · '), brief = p?.shortName ?? [what, about?.shortName].nonNulls.join(' · ');
     final issues = t.view == ViewKind.checks ? st.openIssues : 0;
     final face = Container(
         key: _keys[t] ??= GlobalKey(),
@@ -74,7 +77,9 @@ class _TabStripState extends State<TabStrip> {
             borderRadius: const BorderRadius.vertical(top: Radius.circular(6))),
         foregroundDecoration: BoxDecoration(border: Border(top: BorderSide(width: 3, color: on ? C.red : Colors.transparent))),
         child: Row(mainAxisSize: MainAxisSize.min, children: [
-          Semantics(
+          Tooltip(
+              message: tr('$name\nPersonne centrale : ${st.centerOf(t).name}', '$name\nCentral person: ${st.centerOf(t).name}'),
+              child: Semantics(
               selected: on,
               button: true,
               child: InkWell(
@@ -86,13 +91,13 @@ class _TabStripState extends State<TabStrip> {
                   child: Padding(
                       padding: EdgeInsets.fromLTRB(12, 10, fixed ? 14 : 6, 8),
                       child: Row(mainAxisSize: MainAxisSize.min, children: [
-                        if (p != null) SexMark(p.sex, color: lineColor(st, p)) else Icon(viewIcon(t.view!), size: 17, color: ink),
+                        if (p != null) SexMark(p.sex, color: lineColor(st, p)) else Icon(t.near ? Icons.family_restroom : viewIcon(t.view!), size: 17, color: ink),
                         const SizedBox(width: 8),
                         ConstrainedBox(
-                            constraints: BoxConstraints(maxWidth: 190 * min(1.5, textGrowth(context))),
-                            child: Text(p?.shortName ?? name, maxLines: 1, overflow: TextOverflow.ellipsis, style: strong.copyWith(fontSize: 14, color: ink))),
+                            constraints: BoxConstraints(maxWidth: 220 * min(1.5, textGrowth(context))),
+                            child: Text(brief, maxLines: 1, overflow: TextOverflow.ellipsis, style: strong.copyWith(fontSize: 14, color: ink))),
                         if (issues > 0) Padding(padding: const EdgeInsets.only(left: 6), child: Text('$issues', style: small.copyWith(color: C.redSoft, fontWeight: FontWeight.w800))),
-                      ])))),
+                      ]))))),
           if (!fixed)
             Padding(
                 padding: const EdgeInsets.only(right: 5),
@@ -125,7 +130,9 @@ class _TabStripState extends State<TabStrip> {
 }
 
 /// Une personne ou une vue, à mettre dans son onglet.
-Future<void> showOpenTab(BuildContext context, AppState st) => showDialog<void>(
+Future<void> showOpenTab(BuildContext context, AppState st) {
+  var tree = false; // l'arbre de la personne, ou sa fiche
+  return showDialog<void>(
     context: context,
     builder: (ctx) => HelpTopic('onglets', child: AlertDialog(
             title: Text(tr('Ouvrir un onglet', 'Open a tab')),
@@ -134,15 +141,26 @@ Future<void> showOpenTab(BuildContext context, AppState st) => showDialog<void>(
                 child: SingleChildScrollView(
                     child: Column(mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.start, children: [
                   const SizedBox(height: 6),
+                  StatefulBuilder(
+                      builder: (_, set) => Wrap(spacing: 7, runSpacing: 7, children: [
+                            for (final (on, icon, label) in [(false, Icons.badge_outlined, tr('La fiche de quelqu’un', 'Someone’s record')), (true, Icons.account_tree_outlined, tr('L’arbre de quelqu’un', 'Someone’s tree'))])
+                              Semantics(selected: tree == on, child: Btn(icon: icon, label: label, on: tree == on, onTap: () => set(() => tree = on))),
+                          ])),
+                  const SizedBox(height: 10),
                   PersonPicker(st, autofocus: true, label: tr('Nom, lieu ou année', 'Name, place or year'), onPick: (p) {
                     Navigator.pop(ctx);
-                    st.openPerson(p);
+                    tree ? st.openTree(p) : st.openPerson(p);
                   }),
                   Section(tr('Ou une vue', 'Or a view')),
                   const SizedBox(height: 4),
                   Wrap(spacing: 7, runSpacing: 7, children: [
+                    if (!st.tabs.any((t) => t.near && st.centerOf(t) == st.root))
+                      Btn(icon: Icons.family_restroom, label: Cover.near.label, onTap: () {
+                        Navigator.pop(ctx);
+                        st.showCover(Cover.near);
+                      }),
                     for (final v in ViewKind.values)
-                      if (!st.tabs.any((t) => t.view == v))
+                      if (!st.tabs.any((t) => t.view == v && (!v.centred || st.centerOf(t) == st.root)))
                         Btn(icon: viewIcon(v), label: v.label, onTap: () {
                           Navigator.pop(ctx);
                           st.show(v);
@@ -150,6 +168,7 @@ Future<void> showOpenTab(BuildContext context, AppState st) => showDialog<void>(
                   ]),
                 ]))),
             actions: [TextButton(onPressed: () => Navigator.pop(ctx), child: Text(tr('Fermer', 'Close')))])));
+}
 
 /// La fiche entière, sur deux colonnes quand la place le permet.
 class RecordPage extends StatefulWidget {

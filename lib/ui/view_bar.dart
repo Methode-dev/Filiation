@@ -1,5 +1,5 @@
-/// La barre du haut : les dessins de l'arbre sous un seul bouton, puis les
-/// autres vues.
+/// La barre du haut : les dessins de l'arbre sous un seul bouton, les proches,
+/// la fiche, puis les autres vues.
 library;
 
 import 'dart:math';
@@ -7,6 +7,7 @@ import 'dart:math';
 import 'package:flutter/material.dart';
 
 import '../i18n.dart';
+import 'arrangement.dart';
 import 'person_card.dart' show MenuBtn;
 import 'state.dart';
 import 'theme.dart';
@@ -69,19 +70,18 @@ class _ViewBarState extends State<ViewBar> {
     if (v != null) st.show(v);
   }
 
-  Widget _tab(ViewKind v) {
-    final on = st.view == v, issues = v == ViewKind.checks ? st.openIssues : 0;
+  Widget _tab(String label, bool on, VoidCallback open, [int issues = 0]) {
     return Semantics(
         selected: on,
         button: true,
         child: InkWell(
             borderRadius: BorderRadius.circular(5),
-            onTap: () => st.show(v),
+            onTap: open,
             child: Container(
                 padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 7),
                 decoration: BoxDecoration(color: on ? C.wool : null, borderRadius: BorderRadius.circular(5)),
                 child: Row(mainAxisSize: MainAxisSize.min, children: [
-                  Text(v.label, style: TextStyle(fontWeight: FontWeight.w600, fontSize: 14, color: on ? C.deep : C.dim)),
+                  Text(label, style: TextStyle(fontWeight: FontWeight.w600, fontSize: 14, color: on ? C.deep : C.dim)),
                   if (issues > 0)
                     Container(
                         margin: const EdgeInsets.only(left: 6),
@@ -94,7 +94,7 @@ class _ViewBarState extends State<ViewBar> {
   /// Dessin ouvert : tout le bouton déroule. Ailleurs, le nom y ramène et la
   /// flèche déroule.
   Widget _tree() {
-    final on = drawings.contains(st.view), ink = on ? C.deep : C.dim;
+    final on = drawings.contains(st.front), ink = on ? C.deep : C.dim;
     return Builder(
         builder: (at) => DecoratedBox(
             decoration: BoxDecoration(color: on ? C.wool : null, borderRadius: BorderRadius.circular(5)),
@@ -129,14 +129,15 @@ class _ViewBarState extends State<ViewBar> {
     if (widget.width < 560) {
       return DecoratedBox(
           decoration: BoxDecoration(color: C.deep, borderRadius: BorderRadius.circular(6)),
-          child: MenuBtn(icon: Icons.expand_more, label: tr('Vue : ${st.view.label}', 'View: ${st.view.label}'), items: [
+          child: MenuBtn(icon: Icons.expand_more, label: tr('Vue : ${st.front?.label ?? st.cover!.label}', 'View: ${st.front?.label ?? st.cover!.label}'), items: [
+            for (final c in Cover.values) (c.label, () => st.showCover(c)),
             for (final v in [...drawings, ..._others]) (v == ViewKind.checks && st.openIssues > 0 ? '${v.label} (${st.openIssues})' : v.label, () => st.show(v))
           ]));
     }
     return Container(
         padding: const EdgeInsets.all(3),
         decoration: BoxDecoration(color: C.deep, borderRadius: BorderRadius.circular(7)),
-        child: SingleChildScrollView(scrollDirection: Axis.horizontal, child: Row(mainAxisSize: MainAxisSize.min, children: [_tree(), for (final v in _others) _tab(v)])));
+        child: SingleChildScrollView(scrollDirection: Axis.horizontal, child: Row(mainAxisSize: MainAxisSize.min, children: [_tree(), for (final c in Cover.values) _tab(c.label, st.cover == c, () => st.showCover(c)), for (final v in _others) _tab(v.label, st.front == v, () => st.show(v), v == ViewKind.checks ? st.openIssues : 0)])));
   }
 }
 

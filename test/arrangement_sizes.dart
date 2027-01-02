@@ -42,14 +42,14 @@ void everySize(Arrangement a) {
         st.select(far);
         await check('${v.name}-choix');
       }
+      for (final c in Cover.values) {
+        st.showCover(c);
+        await check(c.name);
+      }
       if (a == Arrangement.onglets) {
-        st.openPerson(far);
-        await check('fiche');
-      } else {
-        for (final c in Cover.values) {
-          st.showCover(c);
-          await check(c.name);
-        }
+        st.openTree(far);
+        await check('autre-centre');
+      } else if (a == Arrangement.volets) {
         final ws = t.state<WorkspaceState>(find.byType(Workspace));
         await t.tap(find.byTooltip(find.byType(ToolPane).evaluate().isEmpty ? 'Montrer les outils' : 'Cacher les outils'));
         await check('outils');

@@ -80,7 +80,7 @@ class SidePanelState extends State<SidePanel> {
   @override
   Widget build(BuildContext context) {
     // La fiche ne se répète pas quand elle occupe déjà le reste de la fenêtre.
-    final p = volets || st.covered ? null : st.selected;
+    final p = volets || st.cover == Cover.data ? null : st.selected;
     final shown = (p?.id, tab, openSource);
     if (_shown != shown) {
       _shown = shown;
@@ -184,7 +184,7 @@ class SidePanelState extends State<SidePanel> {
               if (o is Person) {
                 st.emphasize(null, const []);
                 // Depuis une fiche en onglet, on ne perd pas celle que l'on lisait.
-                st.arrangement == Arrangement.onglets && st.covered ? st.openPerson(o) : pick(st, o);
+                st.arrangement == Arrangement.onglets && st.cover == Cover.data ? st.openPerson(o) : pick(st, o);
               } else if (o is Proposal) {
                 showProposals(context, st, find: o.id);
               } else {

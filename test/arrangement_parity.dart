@@ -76,7 +76,8 @@ void parity(Arrangement a) {
   /// Les écrans propres à la disposition, puis ceux qu'elle partage.
   List<(String, VoidCallback)> places(AppState st) => [
         for (final v in [ViewKind.thread, ViewKind.trip, ViewKind.list, ViewKind.checks, ViewKind.journal, ViewKind.frame]) (v.name, () => st.show(v)),
-        if (tabs) ('fiche', () => st.openPerson(st.root.father!)) else ...[('famille', () => st.showCover(Cover.near)), ('données', () => st.showCover(Cover.data))],
+        ('famille', () => st.showCover(Cover.near)),
+        ('données', () => st.showCover(Cover.data)),
       ];
 
   testWidgets('${a.name} : le même menu que dans la disposition classique', (t) async {
@@ -233,7 +234,8 @@ void parity(Arrangement a) {
         expect(C.look.id, l.id);
         expect(pale(t, tabs ? find.byType(TabStrip) : find.byType(PanesToolbar)), isEmpty, reason: '$name, en haut');
         if (tabs) {
-          if (name == 'fiche') expect(pale(t, find.byType(RecordPage)), isEmpty, reason: name);
+          if (name == 'famille') expect(pale(t, find.byType(NearView)), isEmpty, reason: name);
+          if (name == 'données') expect(pale(t, find.byType(RecordPage)), isEmpty, reason: name);
         } else {
           for (final w in [DeskBar, ToolPane, PanesStatus, if (name == 'famille') NearView, if (name == 'données') RecordPage, if (find.byType(PeopleColumn).evaluate().isNotEmpty) PeopleColumn]) {
             expect(pale(t, find.byType(w)), isEmpty, reason: '$name, $w');

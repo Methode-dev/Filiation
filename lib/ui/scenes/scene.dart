@@ -323,9 +323,10 @@ class SceneView extends StatefulWidget {
   final AppState state;
   final Scene Function() build;
 
-  /// Où l'on en était dans chaque vue, pour les onglets ; nul, rien n'est retenu.
-  final Map<ViewKind, (int, Camera)>? places;
-  const SceneView({super.key, required this.state, required this.build, this.places});
+  /// Où l'on en était dans chaque onglet, et celui de devant ; nuls, rien n'est retenu.
+  final Expando<(Object, Camera)>? places;
+  final Object? at;
+  const SceneView({super.key, required this.state, required this.build, this.places, this.at});
   @override
   State<SceneView> createState() => SceneViewState();
 }
@@ -337,6 +338,7 @@ class SceneViewState extends State<SceneView> with TickerProviderStateMixin {
   Person? hovered;
   int _rev = -1;
   ViewKind? _view;
+  Object? _at, _drawn;
   Person? _selected;
   Camera? _from, _to;
 
@@ -383,15 +385,18 @@ class SceneViewState extends State<SceneView> with TickerProviderStateMixin {
 
   void _sync({bool first = false}) {
     final st = widget.state;
-    if (_rev != st.revision || _view != st.view) {
-      if (_view != st.view) _leave();
+    final moved = _view != st.view || _at != widget.at;
+    if (_rev != st.revision || moved) {
+      if (moved) _leave();
       final next = widget.build();
-      final sameView = _view == st.view;
+      final sameView = !moved;
       if (!first) next.continueFrom(scene);
       scene = next;
       hovered = null;
       _rev = st.revision;
       _view = st.view;
+      _at = widget.at;
+      _drawn = st.drawn;
       if (!first) {
         _still ? _morph.value = 1 : _morph.forward(from: 0);
         _free = false;
@@ -409,15 +414,13 @@ class SceneViewState extends State<SceneView> with TickerProviderStateMixin {
   /// Retient la place d'une vue que l'utilisateur a déplacée, tant que le
   /// dessin reste le même.
   void _leave() {
-    final v = _view;
-    if (v == null) return;
-    widget.places?.remove(v);
-    if (_free) widget.places?[v] = (_rev, Camera(cam.center, cam.sx, cam.sy));
+    final at = _at, drawn = _drawn;
+    if (at != null && drawn != null) widget.places?[at] = _free ? (drawn, Camera(cam.center, cam.sx, cam.sy)) : null;
   }
 
   void _return() {
-    final was = widget.places?[widget.state.view];
-    if (was == null || was.$1 != widget.state.revision) return;
+    final at = widget.at, was = at == null ? null : widget.places?[at];
+    if (was == null || was.$1 != widget.state.drawn) return;
     _move.stop();
     _free = true;
     cam = Camera(was.$2.center, was.$2.sx, was.$2.sy);

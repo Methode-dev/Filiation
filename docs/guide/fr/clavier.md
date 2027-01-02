@@ -42,6 +42,8 @@ Sur un Mac, remplacez Ctrl par Cmd.
 | C | changer la personne centrale |
 | H | favoris et fiches vues |
 | 1 à 9, et 0 | changer de vue |
+| P | la famille proche |
+| F | la fiche entière |
 
 « Signes et raccourcis », dans le menu, garde cette liste sous la main avec le sens des signes de l'arbre.
 

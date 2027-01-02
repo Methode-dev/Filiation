@@ -6,7 +6,7 @@
 
 <!-- montrer: vues -->
 
-Le premier bouton en haut choisit le dessin : tout l'arbre, les ancêtres, les descendants, la roue et d'autres. À côté viennent la carte, la liste, les anomalies et le journal.
+Le premier bouton en haut choisit le dessin : tout l'arbre, les ancêtres, les descendants, la roue et d'autres. À côté viennent les proches, la fiche entière, la carte, la liste, les anomalies et le journal.
 
 Faites tourner la molette pour zoomer, et glissez le dessin pour vous déplacer. Le dernier des boutons de zoom, en bas à droite, remet tout l'arbre à l'écran. Un clic sur une personne ouvre sa fiche et trace en rouge le chemin jusqu'à la personne centrale.
 
@@ -25,6 +25,14 @@ La famille est en haut de la fiche, puis viennent les étapes de la vie. Cliquez
 « Ajouter » crée un parent, un conjoint, un enfant, un frère ou une sœur, et aussi une étape de vie. Le menu aux trois points contient le reste : citer une source, comparer, détacher un lien, supprimer la fiche.
 
 Les dates s'écrivent comme vous les dites : `12 mars 1874`, `vers 1850`, `avant 1900`.
+
+## La famille proche
+
+<!-- montrer: proches -->
+
+« Proches », en haut, montre les grands-parents, les parents, la personne, ses conjoints et ses enfants sur un seul écran. Un clic sur l'un d'eux l'affiche à son tour, et un double clic le met au centre. Une case vide propose d'ajouter le parent qui manque.
+
+« Fiche » donne toute la largeur à la fiche, et Échap la referme. Le bouton « Voir en grand » d'une fiche fait de même. Au clavier, P ouvre les proches et F la fiche.
 
 ## Chercher quelqu'un
 

@@ -73,7 +73,7 @@ void main() {
         final (st, _) = await start(t);
         st.setArrangement(Arrangement.onglets);
         st.show(ViewKind.wheel);
-        st.openPerson(st.root.father!.father!);
+        st.openTree(st.root.father!);
         await shoot(t, 'tabs');
         st.setArrangement(Arrangement.volets);
         st.select(st.root.father!);

@@ -1,6 +1,7 @@
 import 'dart:io';
 
 import 'package:filiation/i18n.dart';
+import 'package:filiation/model/kinship.dart';
 import 'package:filiation/model/tree.dart';
 import 'package:filiation/ui/arrangement.dart';
 import 'package:filiation/ui/guide.dart';
@@ -13,6 +14,7 @@ import 'package:filiation/ui/main_menu.dart';
 import 'package:filiation/ui/theme.dart';
 import 'package:filiation/ui/state.dart';
 import 'package:filiation/ui/tabs_view.dart';
+import 'package:filiation/ui/view_bar.dart';
 import 'package:filiation/ui/workspace.dart';
 import 'package:flutter/gestures.dart';
 import 'package:flutter/material.dart';
@@ -42,7 +44,7 @@ Future<AppState> open(WidgetTester t, Arrangement a, [Size size = const Size(144
   return st;
 }
 
-List<String> names(AppState st) => [for (final x in st.tabs) x.view?.name ?? st.tree.persons[x.person]!.name];
+List<String> names(AppState st) => [for (final x in st.tabs) x.view?.name ?? (x.near ? 'proches' : st.tree.persons[x.person]!.name)];
 
 void main() {
   setUp(() => isFrench = true);
@@ -130,6 +132,182 @@ void main() {
     st.openPerson(mother);
     st.setArrangement(Arrangement.fil);
     expect((st.covered, st.selected, st.view), (false, mother, ViewKind.thread));
+  });
+
+  test('onglets : chacun a sa personne centrale, et la garde', () async {
+    final d = folder(), prefs = File('${d.path}/reglages.json'), a = tree(d, 'a').path;
+    final st = AppState(Prefs(prefs))..setArrangement(Arrangement.onglets);
+    await st.open(a);
+    final root = st.root, father = root.father!, mother = root.mother!;
+    expect(st.severalCenters, isFalse);
+    st.show(ViewKind.wheel);
+    st.setDepth(4);
+    st.select(father);
+    st.openTree(father);
+    expect(names(st), ['thread', 'wheel', 'wheel'], reason: 'la roue de l’un à côté de celle de l’autre');
+    expect((st.root, st.kinship.root, st.sosa[father], st.severalCenters), (father, father, BigInt.one, true));
+    st.setDepth(7);
+    st.center(father.father!);
+    st.select(mother);
+    st.goTab(st.tabs[1]);
+    expect((st.root, st.depth, st.selected, st.sosa[father]), (root, 4, father, BigInt.two));
+    expect(st.canGoBack, isFalse, reason: 'le retour au centre d’avant est propre à l’onglet');
+    st.goTab(st.tabs[2]);
+    expect((st.root, st.depth, st.selected, st.canGoBack), (father.father, 7, mother, true));
+    st.centerBack();
+    expect(st.root, father);
+    st.openTree(root);
+    expect(st.tab, st.tabs[1], reason: 'pas de doublon');
+    st.goTab(st.tabs[2]);
+
+    // Une vue s'ouvre autour du centre d'où l'on vient ; celles de tout l'arbre, une fois.
+    st.show(ViewKind.map);
+    expect(st.root, father);
+    expect(names(st), ['thread', 'wheel', 'wheel', 'map']);
+    st.show(ViewKind.list);
+    st.goTab(st.tabs.first);
+    st.show(ViewKind.list);
+    expect((st.root, names(st).where((n) => n == 'list').length), (root, 1));
+    st.goTab(st.tabs[2]);
+    await st.flush();
+    expect(Prefs(prefs).rootFor(a), isNull, reason: 'le centre de l’arbre reste celui de « Fil »');
+
+    // Tout revient à l'ouverture, autour des mêmes personnes.
+    final again = AppState(Prefs(prefs));
+    await again.open(a);
+    expect((again.root.id, again.view, again.depth), (father.id, ViewKind.wheel, 7));
+    expect([for (final t in again.tabs) again.centerOf(t).id], [root.id, root.id, father.id, father.id, root.id]);
+
+    // Le centre d'un onglet est supprimé : il reprend celui de « Fil ».
+    again.edit('suppression', (e) => e.delete(father.id));
+    expect((again.root.id, again.kinship.root.id, again.severalCenters), (root.id, root.id, false));
+    again.undo();
+    await again.flush();
+  });
+
+  test('onglets : un filtre sur une lignée suit sa lignée, pas son rang', () async {
+    final st = AppState(Prefs(null))..setArrangement(Arrangement.onglets);
+    await st.open(tree(folder(), 'a').path);
+    // Quelqu'un pour qui la même lignée n'a pas le même rang.
+    final (line, other) = [
+      for (final p in st.tree.persons.values)
+        for (final m in lineages(p))
+          for (final l in st.lines)
+            if (l.head == m.head && l.index != m.index) (l, p)
+    ].first;
+    st.filter.line = line.index;
+    st.applyFilter();
+    final who = {...st.highlight};
+    st.openTree(other);
+    expect(st.lines[st.filter.line!].head, line.head);
+    st.goTab(st.tabs.first);
+    expect(st.filter.line, line.index);
+    expect(st.highlight, who);
+  });
+
+  test('changer de disposition garde la personne centrale que l’on voit', () async {
+    final d = folder(), prefs = File('${d.path}/reglages.json'), a = tree(d, 'a').path;
+    final st = AppState(Prefs(prefs))..setArrangement(Arrangement.onglets);
+    await st.open(a);
+    final root = st.root, father = root.father!;
+    st.openTree(father);
+    st.setArrangement(Arrangement.fil);
+    expect((st.root, Prefs(prefs).rootFor(a)), (father, father.id));
+    st.center(root);
+    st.select(father);
+    st.show(ViewKind.wheel);
+    st.setArrangement(Arrangement.onglets);
+    expect((st.root, st.kinship.root, st.view, st.selected), (root, root, ViewKind.wheel, father));
+    expect(st.centerOf(st.tabs.first), root);
+  });
+
+  testWidgets('onglets : deux roues, chacune son nom et sa place', (t) async {
+    final st = await open(t, Arrangement.onglets);
+    final father = st.root.father!;
+    st.show(ViewKind.wheel);
+    st.select(father);
+    await screens.settle(t);
+    SceneViewState scene() => t.state<SceneViewState>(find.byType(SceneView));
+    scene().zoomBy(2);
+    await screens.settle(t);
+    final zoom = scene().cam.sx;
+    await t.tap(find.text('Ouvrir son arbre'));
+    await screens.settle(t);
+    expect((st.root, st.front), (father, ViewKind.wheel));
+    expect(scene().cam.sx, isNot(closeTo(zoom, .001)));
+    Finder tab(String s) => find.descendant(of: find.byType(TabStrip), matching: find.text(s));
+    expect(tab('Roue · ${father.shortName}'), findsOneWidget);
+    await screens.shoot(t, 'onglets-deux-roues');
+    await t.tap(tab('Roue · ${st.centerOf(st.tabs.first).shortName}'));
+    await screens.settle(t);
+    expect(st.root, isNot(father));
+    expect(scene().cam.sx, closeTo(zoom, .001), reason: 'chaque roue garde sa place');
+    await press(t, LogicalKeyboardKey.arrowLeft);
+    await press(t, LogicalKeyboardKey.keyT, held: [LogicalKeyboardKey.shiftLeft]);
+    expect(st.root, isNot(st.centerOf(st.tabs.first)), reason: 'Maj + T');
+    // La fenêtre « Ouvrir un onglet », pour l'arbre de quelqu'un.
+    final mother = st.centerOf(st.tabs.first).mother!;
+    await t.tap(find.byTooltip('Ouvrir un onglet'));
+    await screens.settle(t);
+    await t.tap(find.text('L’arbre de quelqu’un'));
+    await screens.settle(t);
+    await t.enterText(find.descendant(of: find.byType(AlertDialog), matching: find.byType(TextField)), mother.name);
+    await screens.settle(t);
+    await t.testTextInput.receiveAction(TextInputAction.done);
+    await screens.settle(t);
+    expect((st.root, st.front), (mother, ViewKind.wheel));
+  });
+
+  for (final a in [Arrangement.fil, Arrangement.onglets]) {
+    testWidgets('${a.name} : les proches et la fiche entière', (t) async {
+      final st = await open(t, a), root = st.root, father = root.father!;
+      Finder bar(String s) => find.descendant(of: find.byType(ViewBar), matching: find.text(s));
+      await t.tap(bar('Proches'));
+      await screens.settle(t);
+      expect(find.byType(NearView), findsOneWidget);
+      await screens.shoot(t, '${a.name}-proches');
+      await t.tap(find.descendant(of: find.byType(NearView), matching: find.text(father.name)).first);
+      await screens.settle(t);
+      expect((st.shown, st.root, st.cover), (father, root, Cover.near));
+      await screens.shoot(t, '${a.name}-proches-choix');
+      await t.tap(find.descendant(of: find.byType(NearView), matching: find.text('Ouvrir la fiche')));
+      await screens.settle(t);
+      expect(t.widget<RecordPage>(find.byType(RecordPage)).person, father);
+      expect(find.byType(PersonCard), findsOneWidget, reason: 'la fiche ne se répète pas à gauche');
+      await screens.shoot(t, '${a.name}-fiche');
+      await press(t, LogicalKeyboardKey.escape);
+      expect(find.byType(RecordPage), findsNothing);
+      expect(st.selected, father, reason: 'quitter la fiche ne perd pas la personne');
+      // Au clavier, puis retour à un dessin.
+      await press(t, LogicalKeyboardKey.keyF);
+      expect(st.cover, Cover.data);
+      await press(t, LogicalKeyboardKey.keyP);
+      expect((st.cover, st.shown), (Cover.near, father));
+      await press(t, LogicalKeyboardKey.f1);
+      expect(t.widget<GuideView>(find.byType(GuideView)).at, guideTopics['proches']);
+      await press(t, LogicalKeyboardKey.escape);
+      await t.tap(bar('Carte'));
+      await screens.settle(t);
+      expect(st.front, ViewKind.map);
+      expect(t.takeException(), isNull);
+    });
+  }
+
+  testWidgets('classique : « Voir en grand », et Échap sur la fiche de la personne centrale', (t) async {
+    final st = await open(t, Arrangement.fil);
+    st.select(st.root.father);
+    await screens.settle(t);
+    await t.tap(find.text('Voir en grand'));
+    await screens.settle(t);
+    expect(find.byType(RecordPage), findsOneWidget);
+    await t.tap(find.text('Fermer la fiche'));
+    await screens.settle(t);
+    expect((st.front, st.selected), (ViewKind.thread, st.root.father));
+    st.select(null);
+    await press(t, LogicalKeyboardKey.keyF);
+    expect(t.widget<RecordPage>(find.byType(RecordPage)).person, st.root);
+    await press(t, LogicalKeyboardKey.escape);
+    expect(st.front, ViewKind.thread);
   });
 
   testWidgets('la fenêtre « Disposition » applique aussitôt', (t) async {

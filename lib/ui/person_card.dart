@@ -204,7 +204,11 @@ class PersonCard extends StatelessWidget {
           Btn(icon: Icons.my_location, label: tr('Mettre au centre', 'Make central'), onTap: () => st.center(p), on: true),
         Btn(icon: Icons.edit_outlined, label: tr('Modifier', 'Edit'), onTap: () => editPerson(context, st, p)),
         GuideSpot('ajouter', child: AddMenu(st, p)),
-        if (st.arrangement == Arrangement.onglets && !st.covered) Btn(icon: Icons.tab, label: tr('Ouvrir dans un onglet', 'Open in a tab'), onTap: () => st.openPerson(p)),
+        if (st.arrangement == Arrangement.onglets) ...[
+          if (st.cover != Cover.data) Btn(icon: Icons.tab, label: tr('Ouvrir dans un onglet', 'Open in a tab'), onTap: () => st.openPerson(p)),
+          if (p != st.root) Btn(icon: Icons.account_tree_outlined, label: tr('Ouvrir son arbre', 'Open their tree'), tip: tr('Un autre onglet, avec ${p.name} au centre', 'Another tab, with ${p.name} in the centre'), onTap: () => st.openTree(p)),
+        ] else if (st.arrangement == Arrangement.fil && st.cover != Cover.data)
+          Btn(icon: Icons.open_in_full, label: tr('Voir en grand', 'See full size'), onTap: () => st.showCover(Cover.data)),
       ]),
       if (_sheet(p) case final s?) _LineRow(st, s, headOf(st, p)),
       if (extra != null) extra!,

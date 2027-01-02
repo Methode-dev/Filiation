@@ -42,6 +42,8 @@ On a Mac, use Cmd instead of Ctrl.
 | C | change the central person |
 | H | favourites and recently viewed |
 | 1 to 9, and 0 | switch view |
+| P | the close family |
+| F | the full record |
 
 “Signs and shortcuts”, in the menu, keeps this list at hand with the meaning of the signs in the tree.
 

@@ -55,6 +55,9 @@ extension ViewInfo on ViewKind {
         ViewKind.trip => tr('Époques', 'Through time'),
       };
 
+  /// Le dessin part de la personne centrale.
+  bool get centred => !const {ViewKind.list, ViewKind.checks, ViewKind.journal}.contains(this);
+
   /// Bornes du réglage de générations ; null quand il n'a pas de sens.
   (int, int)? get depthRange => switch (this) {
         ViewKind.up || ViewKind.down || ViewKind.hourglass || ViewKind.time => (1, 30),
@@ -198,7 +201,7 @@ class AppState extends ChangeNotifier {
   /// Montre un thème sans le retenir.
   void tryLook(Look l) {
     C.look = l;
-    revision++;
+    _redraw();
     notifyListeners();
     repaintEverything();
   }
@@ -216,7 +219,7 @@ class AppState extends ChangeNotifier {
   void _resize(String key, double? v) {
     prefs.set(key, v);
     readSizes();
-    revision++;
+    _redraw();
     notifyListeners();
   }
 
@@ -261,30 +264,48 @@ class AppState extends ChangeNotifier {
 
   Arrangement get arrangement => Arrangement.values.where((a) => a.name == prefs.data['disposition']).firstOrNull ?? Arrangement.fil;
 
+  bool get _tabbed => arrangement == Arrangement.onglets;
+
   void setArrangement(Arrangement a) {
     if (a == arrangement) return;
-    final chosen = selected, seen = view;
+    final seen = view, center = isOpen ? root : null, chosen = selected;
     prefs.set('disposition', a.name);
-    cover = Cover.near;
-    if (isOpen && a == Arrangement.onglets) {
+    cover = _home;
+    if (center != null && a == Arrangement.onglets) {
       // La vue en cours reste devant ; les onglets gardés reviennent autour.
       _readTabs();
-      _kept = chosen?.id;
+      root = center;
       selected = chosen;
+      tab = _viewTab = tabs.first;
+      cover = null;
       show(seen);
+    } else if (center != null && path != null) {
+      prefs.setRoot(path!, center.id); // le centre de l'onglet quitté devient celui de l'arbre
     }
     notifyListeners();
   }
 
-  /// Dans les trois volets, ce qui recouvre les dessins ; nul devant une vue.
-  Cover? cover = Cover.near;
+  /// Ce qui recouvre les dessins : les proches, ou une fiche ; nul devant une vue.
+  late Cover? cover = _home;
+
+  /// Ce que la disposition montre d'abord.
+  Cover? get _home => arrangement == Arrangement.volets ? Cover.near : null;
+
   void showCover(Cover c) {
+    if (_tabbed) return c == Cover.data ? openPerson(shown) : _openNear();
     cover = c;
     notifyListeners();
   }
 
+  /// Revient aux dessins ; la personne reste choisie.
+  void uncover() {
+    if (_tabbed) return leavePerson();
+    cover = null;
+    notifyListeners();
+  }
+
   /// Une fiche, ou les proches, prend la place des dessins.
-  bool get covered => switch (arrangement) { Arrangement.fil => false, Arrangement.onglets => tab.person != null, Arrangement.volets => cover != null };
+  bool get covered => cover != null;
 
   /// La vue affichée, nulle quand elle est recouverte.
   ViewKind? get front => covered ? null : view;
@@ -292,29 +313,43 @@ class AppState extends ChangeNotifier {
   /// La personne que montrent les volets : la choisie, sinon la centrale.
   Person get shown => selected ?? root;
 
-  /// Retire le choix, là où il cache autre chose. Les trois volets ont leur
-  /// place pour la personne : ils la gardent.
-  void unpick() => arrangement == Arrangement.volets ? null : select(null);
+  /// Retire le choix, là où il cache autre chose : la fiche du panneau. Les
+  /// trois volets et une fiche en grand ont leur place, ils la gardent.
+  void unpick() => arrangement == Arrangement.volets || arrangement == Arrangement.fil && cover == Cover.data ? null : select(null);
 
-  // Onglets. Le premier, « Fil », ne se ferme pas.
+  // Onglets. Chacun a sa personne centrale, son choix et ses générations. Le
+  // premier, « Fil », ne se ferme pas ; son centre est celui de l'arbre.
 
   List<WorkTab> tabs = [WorkTab.view(ViewKind.thread)];
   late WorkTab tab = tabs.first;
 
-  /// Qui était choisi dans les vues avant d'ouvrir une fiche.
-  String? _kept;
+  /// La dernière vue, où l'on revient en quittant une fiche.
+  late WorkTab _viewTab = tabs.first;
+
+  /// La personne au centre de l'onglet [t].
+  Person centerOf(WorkTab t) => t == tab ? root : tree.persons[t.root] ?? root;
+
+  /// Les onglets n'ont pas tous le même centre : il faut dire lequel.
+  bool get severalCenters => tabs.any((t) => t.centred && centerOf(t) != centerOf(tabs.first));
+
+  Person get _mainRoot => _tabbed ? centerOf(tabs.first) : root;
 
   void _readTabs() {
     final all = (prefs.data['onglets'] as Map?)?[_treeKey];
     final read = all is Map && all['tous'] is List ? [for (final t in all['tous'] as List) WorkTab.read(t, tree)] : const <WorkTab?>[];
     final at = all is Map && all['devant'] is int ? all['devant'] as int : 0;
     final now = at >= 0 && at < read.length ? read[at] : null;
-    final seen = <String>{'vue thread'};
-    tabs = [WorkTab.view(ViewKind.thread), for (final t in read.nonNulls) if (seen.add(t.view == null ? 'fiche ${t.person}' : 'vue ${t.view!.name}')) t];
-    tab = now != null && tabs.contains(now) ? now : tabs.first;
-    _kept = null;
-    view = tab.view ?? ViewKind.thread;
-    selected = tree.persons[tab.person];
+    final first = WorkTab.view(ViewKind.thread), seen = <String>{};
+    tabs = [first, for (final t in read.nonNulls.skip(read.firstOrNull?.view == ViewKind.thread ? 1 : 0)) t];
+    for (final t in tabs) {
+      if (t == first || !tree.persons.containsKey(t.root)) t.root = root.id;
+      final r = t.view?.depthRange;
+      if (r != null) t.depth = (t.depth ?? depths[t.view] ?? r.$1).clamp(r.$1, r.$2);
+    }
+    if (read.firstOrNull?.view == ViewKind.thread) first.depth = read.first!.depth ?? first.depth;
+    tabs.retainWhere((t) => seen.add(t.key));
+    _past.clear();
+    _enter(now != null && tabs.contains(now) ? now : first);
   }
 
   void _keepTabs() => prefs.set('onglets', {
@@ -322,30 +357,65 @@ class AppState extends ChangeNotifier {
         _treeKey: {'tous': [for (final t in tabs) t.toJson()], 'devant': tabs.indexOf(tab)}
       });
 
-  void goTab(WorkTab t) {
-    if (tab.view != null) _kept = selected?.id;
+  /// Met [t] devant, sans refaire les calculs du centre. Vrai s'il a changé.
+  bool _enter(WorkTab t) {
     tab = t;
-    if (t.view != null) {
-      view = t.view!;
-      selected = tree.persons[_kept];
-    } else {
-      selected = tree.persons[t.person];
-      _remember(selected!);
+    cover = t.cover;
+    if (t.person == null) _viewTab = t;
+    final v = t.view, d = t.depth;
+    if (v != null) view = v;
+    if (v != null && d != null && depths[v] != d) {
+      depths[v] = d;
+      revision++;
     }
-    _thread();
-    _keepTabs();
-    notifyListeners();
+    selected = tree.persons[t.person ?? t.picked];
+    if (t.person != null && selected != null) _remember(selected!);
+    final c = tree.persons[t.root]!, moved = c != root;
+    root = c;
+    return moved;
   }
 
-  void _openTab(WorkTab t) {
+  void goTab(WorkTab t) {
+    if (tab.person == null) tab.picked = selected?.id;
+    final before = root;
+    if (_enter(t)) {
+      _refresh(from: before);
+    } else {
+      _thread();
+      notifyListeners();
+    }
+    _keepTabs();
+  }
+
+  void _openTab(WorkTab t, {Person? center}) {
+    t.root = (center ?? root).id;
+    t.depth = depths[t.view];
     tabs.insert(tabs.indexOf(tab) + 1, t);
     goTab(t);
   }
 
-  /// La fiche dans son onglet : celui qu'elle a déjà, sinon un nouveau.
+  /// La fiche dans son onglet : celui qu'elle a déjà, sinon un nouveau. Elle
+  /// dit la parenté avec la personne centrale d'où l'on vient.
   void openPerson(Person p) {
     final t = tabs.where((t) => t.person == p.id).firstOrNull;
-    t != null ? goTab(t) : _openTab(WorkTab.person(p.id));
+    if (t == null) return _openTab(WorkTab.person(p.id));
+    t.root = root.id;
+    goTab(t);
+  }
+
+  /// Le dessin en cours, dans un onglet dont [p] est le centre.
+  void openTree(Person p) {
+    final v = _viewTab.view, kind = v != null && v.centred ? v : ViewKind.thread;
+    final t = tabs.where((t) => t.view == kind && centerOf(t) == p).firstOrNull;
+    t != null ? goTab(t) : _openTab(WorkTab.view(kind), center: p);
+  }
+
+  void _openNear() {
+    final who = shown.id, t = tabs.where((t) => t.near && centerOf(t) == root).firstOrNull;
+    if (t != null && t == tab) return;
+    if (t == null) return _openTab(WorkTab.near()..picked = who);
+    t.picked = who;
+    goTab(t);
   }
 
   void closeTab(WorkTab t) {
@@ -354,6 +424,7 @@ class AppState extends ChangeNotifier {
     final next = tabs[i - 1];
     if (t == tab) goTab(next);
     tabs.remove(t);
+    if (_viewTab == t) _viewTab = tabs.take(i).lastWhere((t) => t.person == null);
     _keepTabs();
     notifyListeners();
   }
@@ -362,21 +433,21 @@ class AppState extends ChangeNotifier {
   void turnTab(int by) => goTab(tabs[(tabs.indexOf(tab) + by) % tabs.length]);
 
   /// D'une fiche, revient à la dernière vue sans fermer l'onglet.
-  void leavePerson() => tab.person == null ? null : goTab(tabs.lastWhere((t) => t.view == view, orElse: () => tabs.first));
+  void leavePerson() => tab.person == null ? null : goTab(_viewTab);
 
-  /// Les fiches supprimées emportent leur onglet.
+  /// L'arbre a changé : les fiches supprimées emportent leur onglet, et un
+  /// onglet qui perd son centre reprend celui de « Fil ».
   void _pruneTabs() {
-    if (arrangement != Arrangement.onglets) return;
-    final at = tabs.indexOf(tab);
+    final main = tree.persons[tabs.first.root] ?? defaultRoot(tree)!;
+    for (final t in tabs) {
+      if (!tree.persons.containsKey(t.root)) t.root = main.id;
+    }
+    root = tree.persons[tab.root]!;
     bool gone(WorkTab t) => t.person != null && !tree.persons.containsKey(t.person);
-    if (!tabs.any(gone)) return;
-    final before = tabs.take(at).where((t) => !gone(t)).lastOrNull ?? tabs.first;
-    final lost = gone(tab);
-    tabs.removeWhere(gone);
-    if (lost) {
-      tab = before;
-      if (tab.view != null) view = tab.view!;
-      selected = tree.persons[tab.person ?? _kept];
+    if (tabs.any(gone)) {
+      final before = tabs.take(tabs.indexOf(tab)).where((t) => !gone(t)).lastOrNull ?? tabs.first, lost = gone(tab);
+      tabs.removeWhere(gone);
+      if (lost) _enter(before);
     }
     _keepTabs();
   }
@@ -395,7 +466,8 @@ class AppState extends ChangeNotifier {
 
   late Person root;
   Person? selected;
-  final List<String> _centers = [];
+  final List<String> _past = [];
+  List<String> get _centers => _tabbed ? tab.past : _past;
 
   /// Personnes mises en avant (un nom, un métier, un lieu…), avec le motif.
   Set<Person> highlight = {};
@@ -526,11 +598,19 @@ class AppState extends ChangeNotifier {
 
   Gazetteer? gazetteer;
   int revision = 0; // change avec l'arbre ou le centre : les dessins se recalculent
+  int _edition = 0; // de même, sans compter le centre ni les générations
+  void _redraw() {
+    revision++;
+    _edition++;
+  }
+
+  /// Ce que montre le dessin : pareil au retour dans un onglet, rien n'a bougé.
+  Object get drawn => (_edition, root.id, depths[view]);
 
   Future<void> loadGazetteer() async {
     if (gazetteer != null) return;
     gazetteer = await Gazetteer.load();
-    revision++;
+    _redraw();
     notifyListeners();
   }
 
@@ -542,7 +622,7 @@ class AppState extends ChangeNotifier {
     _found.clear();
     _undo.clear();
     _redo.clear();
-    _centers.clear();
+    _past.clear();
     _seen.clear();
     selected = null;
     highlight = {};
@@ -552,10 +632,10 @@ class AppState extends ChangeNotifier {
     filter = PeopleFilter();
     root = t.persons[rootId] ?? defaultRoot(t) ?? (throw GedcomFormatException(tr('Ce fichier ne contient personne.', 'This file contains nobody.')));
     view = ViewKind.thread;
-    cover = Cover.near;
+    cover = _home;
     _trail.clear();
     _step = -1;
-    if (arrangement == Arrangement.onglets) _readTabs();
+    if (_tabbed) _readTabs();
     _refresh();
   }
 
@@ -741,9 +821,9 @@ class AppState extends ChangeNotifier {
 
   void _swap(FamilyTree t) {
     _tree = t;
-    root = t.persons[root.id] ?? defaultRoot(t)!;
+    if (!_tabbed) root = t.persons[root.id] ?? defaultRoot(t)!;
     selected = t.persons[selected?.id];
-    _pruneTabs();
+    if (_tabbed) _pruneTabs();
     highlight = {for (final p in highlight) t.persons[p.id]}.nonNulls.toSet();
     _refresh();
     if (path == null) return;
@@ -752,7 +832,10 @@ class AppState extends ChangeNotifier {
     _timer = Timer(const Duration(milliseconds: 900), _save);
   }
 
-  void _refresh() {
+  /// [from] : la personne centrale d'avant, quand elle seule a changé.
+  void _refresh({Person? from}) {
+    // Une lignée du filtre se reconnaît à son ancêtre, pas à son rang.
+    final filtered = !filter.isEmpty, head = from != null && filter.line != null ? lines[filter.line!].head.id : null;
     kinship = Kinship(root);
     lines = lineages(root);
     sosa = sosaNumbers(root);
@@ -762,10 +845,14 @@ class AppState extends ChangeNotifier {
         lineOf[p] = l.index;
       }
     }
-    _index = null;
-    _issues = null;
+    if (from == null) {
+      _index = null;
+      _issues = null;
+      _edition++;
+    }
     _thread();
-    if (!filter.isEmpty) {
+    if (filtered) {
+      if (head != null) filter.line = lines.where((l) => l.head.id == head).firstOrNull?.index;
       if (filter.line != null && filter.line! >= lines.length) filter.line = null;
       _runFilter();
     } else if (bar != null) {
@@ -780,12 +867,13 @@ class AppState extends ChangeNotifier {
   // -------------------------------------------------------------- navigation
 
   void select(Person? p) {
+    // Une fiche en grand se ferme d'abord ; la personne reste choisie.
+    if (p == null && cover == Cover.data && arrangement == Arrangement.fil) return uncover();
     if (selected == p) return;
     // Dans un onglet de fiche, on passe à l'autre fiche comme d'une page à l'autre.
-    if (arrangement == Arrangement.onglets && tab.person != null) {
+    if (_tabbed && tab.person != null) {
       if (p == null) return leavePerson();
-      final own = tabs.where((t) => t.person == p.id).firstOrNull;
-      if (own != null) return goTab(own);
+      if (tabs.any((t) => t.person == p.id)) return openPerson(p);
       tab.person = p.id;
       _keepTabs();
     }
@@ -833,9 +921,14 @@ class AppState extends ChangeNotifier {
   void center(Person p, {bool remember = true}) {
     if (p == root) return;
     if (remember) _centers.add(root.id);
+    final before = root;
     root = p;
-    if (path != null) prefs.setRoot(path!, p.id);
-    _refresh();
+    if (_tabbed) {
+      tab.root = p.id;
+      _keepTabs();
+    }
+    if (path != null && (!_tabbed || tab == tabs.first)) prefs.setRoot(path!, p.id);
+    _refresh(from: before);
   }
 
   bool get canGoBack => lastCenter != null;
@@ -862,11 +955,15 @@ class AppState extends ChangeNotifier {
   }
 
   void show(ViewKind v) {
-    cover = null;
-    if (arrangement == Arrangement.onglets) {
-      final t = tabs.where((t) => t.view == v).firstOrNull;
-      return t != null ? goTab(t) : _openTab(WorkTab.view(v));
+    if (_tabbed) {
+      // Une vue de tout l'arbre, comme la liste, n'a qu'un onglet.
+      final here = [for (final t in tabs) if (t.view == v && (!v.centred || centerOf(t) == root)) t];
+      if (here.isEmpty) return _openTab(WorkTab.view(v)..picked = selected?.id);
+      final t = here.contains(tab) ? tab : here.first;
+      if (!v.centred) t.root = root.id;
+      return goTab(t);
     }
+    cover = null;
     view = v;
     notifyListeners();
   }
@@ -888,6 +985,10 @@ class AppState extends ChangeNotifier {
   void setDepth(int d) {
     final r = view.depthRange!;
     depths[view] = d.clamp(r.$1, r.$2);
+    if (_tabbed) {
+      tab.depth = depths[view];
+      _keepTabs();
+    }
     revision++;
     notifyListeners();
   }
@@ -1146,8 +1247,8 @@ class AppState extends ChangeNotifier {
     changedOutside = false;
     _backedUp = false;
     prefs.opened(file);
-    prefs.setRoot(file, root.id);
-    if (arrangement == Arrangement.onglets) _keepTabs();
+    prefs.setRoot(file, _mainRoot.id);
+    if (_tabbed) _keepTabs();
     await _save();
     await share.attach();
   }
@@ -1210,7 +1311,7 @@ class AppState extends ChangeNotifier {
   void _setRoots(List<String> l) {
     prefs.set('medias', {...?(prefs.data['medias'] as Map?)?.cast<String, dynamic>(), path ?? '': l});
     _found.clear();
-    revision++;
+    _redraw();
     notifyListeners();
   }
 

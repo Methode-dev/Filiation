@@ -14,19 +14,22 @@ Ouvrez le menu, puis « Personnalisation ». L'onglet « Disposition » en propo
 
 ## Les onglets
 
-Une rangée d'onglets s'ajoute en haut. « Fil » y reste toujours. Chaque autre vue que vous ouvrez, comme « Roue » ou « Carte », prend son onglet et garde son zoom.
+Une rangée d'onglets s'ajoute en haut. « Fil » y reste toujours. Chaque autre vue que vous ouvrez, comme « Roue », « Carte » ou « Proches », prend son onglet et garde son zoom.
 
-![Une fiche dans son onglet](images/tabs.jpg)
+![Deux roues, chacune autour de sa personne centrale](images/tabs.jpg)
 
 Un clic sur une personne montre sa fiche à gauche, comme d'habitude. Pour lui donner un onglet, cliquez sur « Ouvrir dans un onglet » dans sa fiche, ou cliquez sur son nom avec le bouton du milieu ou en tenant Ctrl (Cmd sur un Mac). Dans cet onglet, la fiche prend toute la largeur, et un clic sur un proche passe à la sienne.
 
 La croix ferme un onglet, et un clic du milieu aussi. Chaque arbre retrouve ses onglets à l'ouverture. Si vous supprimez une personne, son onglet disparaît avec elle.
 
-La personne centrale est la même pour tous les onglets : les numéros Sosa et les liens de parenté ne changent pas de l'un à l'autre.
+Chaque onglet a sa propre personne centrale. « Mettre au centre » ne change que l'onglet ouvert : les autres gardent leurs générations, leurs couleurs et leurs numéros Sosa. Pour comparer deux personnes, ouvrez la roue de l'une, cliquez sur l'autre, puis sur « Ouvrir son arbre » dans sa fiche : sa roue s'ouvre à côté. Dès que les centres diffèrent, chaque onglet dit autour de qui il est.
+
+Un nouvel onglet part de la personne centrale de celui d'où vous venez. « Liste », « Anomalies » et « Journal » parlent de tout l'arbre et n'ont qu'un onglet. Au prochain lancement, et dans les autres dispositions, le centre est celui de « Fil », sauf si vous changez de disposition depuis un autre onglet : son centre est alors gardé.
 
 | Touches | Effet |
 | --- | --- |
 | T | ouvrir la personne choisie dans un onglet |
+| Maj + T | ouvrir son arbre dans un onglet |
 | Ctrl + T | ouvrir un onglet |
 | Ctrl + W | fermer l'onglet |
 | Ctrl + Tab | onglet suivant |

@@ -130,7 +130,7 @@ class WorkspaceState extends State<Workspace> with TickerProviderStateMixin {
 
   /// Dans les trois volets : ouvert ou fermé à la main, nul sinon.
   bool? _left, _right;
-  final _places = <ViewKind, (int, Camera)>{};
+  final _places = Expando<(Object, Camera)>();
   final _desks = GlobalKey<DeskBarState>();
   AppState get st => widget.state;
   bool get _tabbed => st.arrangement == Arrangement.onglets;
@@ -234,9 +234,9 @@ class WorkspaceState extends State<Workspace> with TickerProviderStateMixin {
                       ('H', tr('favoris et fiches vues', 'favourites and recently viewed')),
                       (tr('Entrée', 'Enter'), tr('centrer sur la personne choisie', 'centre on the selected person')),
                       ('← ↑', tr('vers le père', 'to the father')), (tr('Maj ←', 'Shift ←'), tr('vers la mère', 'to the mother')), ('→', tr('vers l’enfant', 'to the child')), (tr('Maj →', 'Shift →'), tr('vers le conjoint', 'to the partner')),
-                      ('↓', tr('frère ou sœur suivant', 'next sibling')), ('1 – 9, 0', tr('changer de vue', 'switch view')),
+                      ('↓', tr('frère ou sœur suivant', 'next sibling')), ('1 – 9, 0', tr('changer de vue', 'switch view')), ('P', tr('la famille proche', 'the close family')), ('F', tr('la fiche entière', 'the full record')),
                       if (_tabbed) ...[
-                        ('T', tr('ouvrir la personne choisie dans un onglet', 'open the selected person in a tab')), (_cmd('T'), tr('ouvrir un onglet', 'open a tab')), (_cmd('W'), tr('fermer l’onglet', 'close the tab')), //
+                        ('T', tr('ouvrir la personne choisie dans un onglet', 'open the selected person in a tab')), (tr('Maj T', 'Shift T'), tr('ouvrir son arbre dans un onglet', 'open their tree in a tab')), (_cmd('T'), tr('ouvrir un onglet', 'open a tab')), (_cmd('W'), tr('fermer l’onglet', 'close the tab')), //
                         ('Ctrl Tab', tr('onglet suivant, précédent avec Maj', 'next tab, previous with Shift')), (_cmd(tr('clic', 'click')), tr('ouvrir quelqu’un dans un onglet', 'open someone in a tab')),
                       ],
                       if (_paned) ...[('Alt ← →', tr('personne précédente, suivante', 'previous, next person')), ('Ctrl Tab', tr('onglet du centre suivant, précédent avec Maj', 'next centre tab, previous with Shift'))],
@@ -347,7 +347,7 @@ class WorkspaceState extends State<Workspace> with TickerProviderStateMixin {
     if (k == LogicalKeyboardKey.escape) {
       if (_typing) {
         canvasFocus.requestFocus();
-      } else if (st.selected != null) {
+      } else if (st.selected != null || st.cover == Cover.data) {
         st.select(null);
       } else {
         st.clearFilter();
@@ -379,6 +379,10 @@ class WorkspaceState extends State<Workspace> with TickerProviderStateMixin {
       CenterPicker(st).choose(context);
       return KeyEventResult.handled;
     }
+    if (k == LogicalKeyboardKey.keyP || k == LogicalKeyboardKey.keyF) {
+      st.showCover(k == LogicalKeyboardKey.keyP ? Cover.near : Cover.data);
+      return KeyEventResult.handled;
+    }
     if (k == LogicalKeyboardKey.keyH) {
       _inPanel((s) => s.openSeen());
       return KeyEventResult.handled;
@@ -408,7 +412,7 @@ class WorkspaceState extends State<Workspace> with TickerProviderStateMixin {
     } else if (cmd && k == LogicalKeyboardKey.keyT) {
       showOpenTab(context, st);
     } else if (!cmd && !_typing && k == LogicalKeyboardKey.keyT) {
-      st.openPerson(st.selected ?? st.root);
+      h.isShiftPressed ? st.openTree(st.shown) : st.openPerson(st.shown);
     } else {
       return false;
     }
@@ -467,14 +471,13 @@ class WorkspaceState extends State<Workspace> with TickerProviderStateMixin {
   }
 
   /// Ce qui prend la place des vues : les proches, ou une fiche.
-  Widget _cover() => _paned
-      ? st.cover == Cover.near
-          ? NearView(st)
-          : RecordPage(st, st.shown)
-      : RecordPage(st, st.selected!, top: 66, onClose: () {
-          st.closeTab(st.tab);
-          canvasFocus.requestFocus();
-        });
+  Widget _cover() => st.cover == Cover.near
+      ? NearView(st)
+      : RecordPage(st, st.shown,
+          onClose: _paned ? null : () {
+            _tabbed ? st.closeTab(st.tab) : st.uncover();
+            canvasFocus.requestFocus();
+          });
 
   Widget _stage() {
     final canvas = _drawn, timed = st.front == ViewKind.trip, thread = canvas && !timed && st.threadPath.length > 1;
@@ -482,6 +485,7 @@ class WorkspaceState extends State<Workspace> with TickerProviderStateMixin {
     final low = timed ? tripBarHeight(context) + 14 : thread ? threadBarHeight(context) + 20 : 20.0;
     return Stack(children: [
             Positioned.fill(
+                top: st.covered && !_paned ? 44 + 18 * textGrowth(context) : 0, // sous la barre des vues
                 bottom: timed ? tripBarHeight(context) : thread ? threadBarHeight(context) : 0,
                 child: Listener(
                     onPointerDown: (_) => canvas || st.cover == Cover.near ? canvasFocus.requestFocus() : null,
@@ -491,7 +495,7 @@ class WorkspaceState extends State<Workspace> with TickerProviderStateMixin {
                       ViewKind.checks => ChecksView(st),
                       ViewKind.journal => JournalView(st),
                       ViewKind.frame => FrameView(key: frame, state: st, options: options),
-                      _ => SceneView(key: scene, state: st, build: _build, places: _tabbed ? _places : null)
+                      _ => SceneView(key: scene, state: st, build: _build, places: _tabbed ? _places : null, at: _tabbed ? st.tab : null)
                     })),
             if (st.front == ViewKind.down && st.root.children.isEmpty)
               Align(
@@ -507,7 +511,7 @@ class WorkspaceState extends State<Workspace> with TickerProviderStateMixin {
               Positioned(left: 0, right: 0, bottom: 0, child: TripBar(trip, onFilm: () => showFilm(context, trip, view: scene.currentState?.seen))),
             ],
             if (canvas && !timed && !thread && !_paned) Positioned(left: 20, bottom: 16, child: IgnorePointer(child: _status())),
-            if (!_paned) Positioned(left: 18, right: 18, top: 14, child: st.covered ? Align(alignment: Alignment.centerLeft, child: _fold()) : _bar()),
+            if (!_paned) Positioned(left: 18, right: 18, top: 14, child: _bar()),
             Positioned(right: 18, bottom: low, child: _controls(canvas)),
             if (thread) Positioned(left: 0, right: 0, bottom: 0, child: ThreadBar(st)),
             // À gauche des boutons : le même bouton l'ouvre et le ferme.
@@ -525,7 +529,7 @@ class WorkspaceState extends State<Workspace> with TickerProviderStateMixin {
 
   /// Ce que F1 explique ici.
   String get _topic => switch (st.front) {
-        null => _paned && st.cover == Cover.near ? 'volets' : 'fiche',
+        null => st.cover == Cover.data ? 'fiche' : _paned ? 'volets' : 'proches',
         ViewKind.trip => 'epoques',
         ViewKind.frame => 'cadre',
         ViewKind.journal => switch (st.journalPart) { JournalPart.strengthen => 'consolider', JournalPart.registers => 'registres', _ => 'recherche' },
@@ -554,16 +558,16 @@ class WorkspaceState extends State<Workspace> with TickerProviderStateMixin {
             const SizedBox(width: 8),
             GuideSpot('cadre', child: Btn(
                 icon: Icons.filter_frames_outlined,
-                label: box.maxWidth < 700 ? null : ViewKind.frame.label,
+                label: box.maxWidth < 840 ? null : ViewKind.frame.label,
                 tip: tr('Un tableau de vos ancêtres, à encadrer', 'A picture of your ancestors, ready to frame'),
-                on: st.view == ViewKind.frame,
+                on: st.front == ViewKind.frame,
                 onTap: () => st.show(ViewKind.frame))),
             const SizedBox(width: 8),
             GuideSpot('epoques', child: Btn(
                 icon: Icons.history,
-                label: box.maxWidth < 860 ? null : ViewKind.trip.label,
+                label: box.maxWidth < 940 ? null : ViewKind.trip.label,
                 tip: tr('Remonter le temps : où vivait chacun, année après année', 'Travel through time: where everyone lived, year after year'),
-                on: st.view == ViewKind.trip,
+                on: st.front == ViewKind.trip,
                 onTap: () => st.show(ViewKind.trip))),
             const SizedBox(width: 8),
             GuideSpot('exporter', child: Btn(icon: Icons.ios_share, tip: tr('Exporter et imprimer', 'Export and print'), onTap: export)),

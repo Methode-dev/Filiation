@@ -27,8 +27,8 @@ const guidePages = [
 /// le début). Les deux langues ont les mêmes parties dans le même ordre.
 const guideTopics = <String, (String, int)>{
   'accueil': ('README', 0), 'premiers-pas': ('premiers-pas', 0), 'dessin': ('explorer', 1), 'fiche': ('explorer', 3), //
-  'filtrer': ('explorer', 5), 'liste': ('explorer', 6), 'anomalies': ('explorer', 7), 'clavier': ('clavier', 1), 'confort': ('confort', 1), 'couleurs': ('confort', 3),
-  'disposition': ('dispositions', 1), 'onglets': ('dispositions', 2), 'volets': ('dispositions', 3),
+  'filtrer': ('explorer', 6), 'liste': ('explorer', 7), 'anomalies': ('explorer', 8), 'clavier': ('clavier', 1), 'confort': ('confort', 1), 'couleurs': ('confort', 3),
+  'disposition': ('dispositions', 1), 'onglets': ('dispositions', 2), 'volets': ('dispositions', 3), 'proches': ('explorer', 4),
   'acte': ('premiers-pas', 3), 'sauvegardes': ('premiers-pas', 5), 'import': ('autre-logiciel', 0), 'epoques': ('epoques', 0), 'contexte': ('epoques', 3), 'video': ('epoques', 4),
   'lignee': ('lignees', 1), 'comparer': ('lignees', 3), 'preuve': ('preuves', 1), 'consolider': ('preuves', 3), 'chemin': ('preuves', 4),
   'recherche': ('registres', 1), 'registres': ('registres', 2), 'lecture': ('registres', 3), 'imprimer': ('imprimer', 1), 'cadre': ('imprimer', 2), 'exporter': ('imprimer', 3),
