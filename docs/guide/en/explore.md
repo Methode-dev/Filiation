@@ -6,7 +6,7 @@
 
 <!-- montrer: vues -->
 
-The first button at the top chooses the drawing: the whole tree, ancestors, descendants, the wheel and others. Next to it are the close family, the full record, the map, the list, the anomalies and the journal.
+The first button at the top chooses the drawing: the close family, the whole tree, ancestors, descendants, the wheel and others. Next to it are the map, the list, the anomalies and the journal.
 
 Turn the mouse wheel to zoom, and drag the drawing to move around. The last of the zoom buttons, at the bottom right, brings the whole tree back on screen. A click on a person opens their card and draws the path to the central person in red.
 
@@ -30,9 +30,9 @@ Write dates as you would say them: `12 March 1874`, `about 1850`, `before 1900`.
 
 <!-- montrer: proches -->
 
-“Close family”, at the top, shows the grandparents, the parents, the person, their partners and their children on one screen. Click one of them to show that person in turn, or double-click to put them in the centre. An empty box offers to add the missing parent.
+“Close family”, in the list of the “Tree” button, shows the grandparents, the parents, the person, their partners and their children on one screen. Click one of them to show that person in turn, or double-click to put them in the centre. An empty box offers to add the missing parent.
 
-“Record” gives the record the full width, and Escape closes it. The “See full size” button on a card does the same. On the keyboard, P opens the close family and F the record.
+“Record”, at the top, opens the full record on top of the drawing. Clicking a relative there goes to theirs, and Escape closes it. The “See full size” button on a card does the same. In the “Tabs” layout, it gets a tab instead. On the keyboard, P opens the close family and F the record.
 
 ## Find someone
 

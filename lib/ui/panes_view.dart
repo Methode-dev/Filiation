@@ -15,6 +15,7 @@ import 'forms.dart';
 import 'guide_spots.dart';
 import 'person_card.dart';
 import 'state.dart';
+import 'tabs_view.dart';
 import 'theme.dart';
 
 /// La place que prend chaque volet, et ceux qui tiennent dans [width].
@@ -251,7 +252,7 @@ class NearView extends StatelessWidget {
               if (e != null) Text(['$sign ${e.date?.label ?? ''}'.trim(), if (e.place != null) shortPlace(e.place!)].join(', '), style: big),
             const SizedBox(height: 12),
             Wrap(spacing: 7, runSpacing: 7, children: [
-              Btn(icon: Icons.badge_outlined, label: tr('Ouvrir la fiche', 'Open the record'), on: true, onTap: () => st.showCover(Cover.data)),
+              Btn(icon: st.arrangement == Arrangement.fil ? Icons.open_in_new : Icons.badge_outlined, label: tr('Ouvrir la fiche', 'Open the record'), on: true, onTap: () => openRecord(context, st)),
               if (p != st.root) Btn(icon: Icons.my_location, label: tr('Mettre au centre', 'Make central'), onTap: () => st.center(p)),
             ]),
           ])),

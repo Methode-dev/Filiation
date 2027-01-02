@@ -170,6 +170,67 @@ Future<void> showOpenTab(BuildContext context, AppState st) {
             actions: [TextButton(onPressed: () => Navigator.pop(ctx), child: Text(tr('Fermer', 'Close')))])));
 }
 
+/// La fiche de la personne affichée : par-dessus, comme la comparaison, ou à sa
+/// place dans un onglet et dans les trois volets.
+void openRecord(BuildContext context, AppState st) {
+  if (st.cover == Cover.data) return;
+  if (st.arrangement != Arrangement.fil) return st.showCover(Cover.data);
+  st.select(st.shown);
+  showDialog<void>(context: context, builder: (_) => HelpTopic('fiche', child: _RecordDialog(st)));
+}
+
+/// Suit la personne choisie : un clic sur un proche passe à sa fiche.
+class _RecordDialog extends StatefulWidget {
+  final AppState st;
+  const _RecordDialog(this.st);
+  @override
+  State<_RecordDialog> createState() => _RecordDialogState();
+}
+
+class _RecordDialogState extends State<_RecordDialog> {
+  AppState get st => widget.st;
+  bool _gone = false;
+
+  @override
+  void initState() {
+    super.initState();
+    st.addListener(_follow);
+  }
+
+  @override
+  void dispose() {
+    st.removeListener(_follow);
+    super.dispose();
+  }
+
+  /// La fiche a été supprimée : la fenêtre s'efface.
+  void _follow() {
+    if (_gone || !mounted) return;
+    if (st.isOpen && st.selected != null) return setState(() {});
+    _gone = true;
+    final route = ModalRoute.of(context);
+    if (route == null) return;
+    route.isCurrent ? Navigator.pop(context) : Navigator.of(context).removeRoute(route);
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final p = st.isOpen ? st.selected : null, s = MediaQuery.sizeOf(context);
+    return Dialog(
+        insetPadding: const EdgeInsets.all(24),
+        child: SizedBox(
+            width: min(1120, s.width),
+            height: min(900, s.height),
+            child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+              Expanded(child: p == null ? const SizedBox.shrink() : RecordPage(st, p, top: 24)),
+              const Divider(height: 1),
+              Padding(
+                  padding: const EdgeInsets.fromLTRB(16, 8, 16, 8),
+                  child: Align(alignment: Alignment.centerRight, child: TextButton(onPressed: () => Navigator.pop(context), child: Text(tr('Fermer', 'Close'))))),
+            ])));
+  }
+}
+
 /// La fiche entière, sur deux colonnes quand la place le permet.
 class RecordPage extends StatefulWidget {
   final AppState st;
@@ -209,5 +270,5 @@ class _RecordPageState extends State<RecordPage> {
                   alignment: Alignment.topLeft,
                   child: ConstrainedBox(
                       constraints: const BoxConstraints(maxWidth: 1180),
-                      child: PersonCard(widget.st, widget.person, wide: box.maxWidth > 720 * textGrowth(context), closes: widget.onClose != null, onClose: widget.onClose))))));
+                      child: PersonCard(widget.st, widget.person, wide: box.maxWidth > 720 * textGrowth(context), page: true, closes: widget.onClose != null, onClose: widget.onClose))))));
 }

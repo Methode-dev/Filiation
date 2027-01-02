@@ -23,6 +23,7 @@ import 'settings.dart';
 import 'deed_view.dart';
 import 'line_view.dart';
 import 'state.dart';
+import 'tabs_view.dart';
 import 'theme.dart';
 
 Color lineColor(AppState st, Person p) {
@@ -140,10 +141,13 @@ class PersonCard extends StatelessWidget {
   /// Assez de place pour deux colonnes : la famille, puis la vie.
   final bool wide;
 
+  /// La fiche a déjà toute la place : rien à agrandir.
+  final bool page;
+
   /// Ce que ferme le bouton du haut ; par défaut, la fiche du panneau.
   final VoidCallback? onClose;
   final bool closes;
-  const PersonCard(this.state, this.person, {super.key, this.extra, this.wide = false, this.onClose, this.closes = true});
+  const PersonCard(this.state, this.person, {super.key, this.extra, this.wide = false, this.page = false, this.onClose, this.closes = true});
 
   @override
   Widget build(BuildContext context) {
@@ -207,8 +211,8 @@ class PersonCard extends StatelessWidget {
         if (st.arrangement == Arrangement.onglets) ...[
           if (st.cover != Cover.data) Btn(icon: Icons.tab, label: tr('Ouvrir dans un onglet', 'Open in a tab'), onTap: () => st.openPerson(p)),
           if (p != st.root) Btn(icon: Icons.account_tree_outlined, label: tr('Ouvrir son arbre', 'Open their tree'), tip: tr('Un autre onglet, avec ${p.name} au centre', 'Another tab, with ${p.name} in the centre'), onTap: () => st.openTree(p)),
-        ] else if (st.arrangement == Arrangement.fil && st.cover != Cover.data)
-          Btn(icon: Icons.open_in_full, label: tr('Voir en grand', 'See full size'), onTap: () => st.showCover(Cover.data)),
+        ] else if (!page)
+          Btn(icon: Icons.open_in_new, label: tr('Voir en grand', 'See full size'), tip: tr('La fiche entière, par-dessus', 'The full record, on top'), onTap: () => openRecord(context, st)),
       ]),
       if (_sheet(p) case final s?) _LineRow(st, s, headOf(st, p)),
       if (extra != null) extra!,

@@ -1,5 +1,5 @@
-/// La barre du haut : les dessins de l'arbre sous un seul bouton, les proches,
-/// la fiche, puis les autres vues.
+/// La barre du haut : les proches et les dessins de l'arbre sous un seul bouton,
+/// puis les autres vues.
 library;
 
 import 'dart:math';
@@ -15,7 +15,9 @@ import 'theme.dart';
 const drawings = [ViewKind.thread, ViewKind.up, ViewKind.down, ViewKind.hourglass, ViewKind.relations, ViewKind.wheel, ViewKind.time];
 const _others = [ViewKind.map, ViewKind.list, ViewKind.checks, ViewKind.journal];
 
-String _hint(ViewKind v) => switch (v) {
+/// Nul pour les proches.
+String _hint(ViewKind? v) => switch (v) {
+      null => tr('Parents, conjoints et enfants, en cases', 'Parents, partners and children, in boxes'),
       ViewKind.thread => tr('Toutes les lignées d’un coup d’œil', 'Every line at a glance'),
       ViewKind.up => tr('Parents, grands-parents et au-delà', 'Parents, grandparents and beyond'),
       ViewKind.down => tr('Enfants, petits-enfants et au-delà', 'Children, grandchildren and beyond'),
@@ -36,38 +38,43 @@ class ViewBar extends StatefulWidget {
 }
 
 class _ViewBarState extends State<ViewBar> {
-  /// Le dessin à retrouver en revenant de la carte ou de la liste.
-  ViewKind _last = ViewKind.thread;
+  /// Le dessin à retrouver en revenant de la carte ou de la liste ; nul, les proches.
+  ViewKind? _last = ViewKind.thread;
+  bool get _drawing => st.cover == Cover.near || drawings.contains(st.front);
+  String _name(ViewKind? v) => v?.label ?? Cover.near.label;
+  void _go(ViewKind? v) => v == null ? st.showCover(Cover.near) : st.show(v);
   AppState get st => widget.st;
 
   Future<void> _choose(BuildContext at) async {
     final box = at.findRenderObject() as RenderBox, over = Overlay.of(at).context.findRenderObject() as RenderBox;
     final place = box.localToGlobal(Offset(0, box.size.height + 7), ancestor: over) & Size(box.size.width, 0);
-    final v = await showMenu<ViewKind>(
+    final now = _drawing ? (st.front,) : null;
+    // Dans un enregistrement : nul y dit les proches, et non un menu refermé.
+    final v = await showMenu<(ViewKind?,)>(
         context: context,
         position: RelativeRect.fromRect(place, Offset.zero & over.size),
         constraints: const BoxConstraints.tightFor(width: 350),
-        initialValue: st.view,
+        initialValue: now,
         items: [
-          for (final v in drawings)
+          for (final v in [null, ...drawings])
             PopupMenuItem(
-                value: v,
+                value: (v,),
                 height: 52,
                 child: Semantics(
-                    selected: v == st.view,
+                    selected: (v,) == now,
                     child: Row(children: [
-                      CustomPaint(size: const Size(38, 28), painter: _Glyph(v, v == st.view ? C.deep : C.inkDim)),
+                      CustomPaint(size: const Size(38, 28), painter: _Glyph(v, (v,) == now ? C.deep : C.inkDim)),
                       const SizedBox(width: 14),
                       Expanded(
                           child: Column(mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.start, children: [
-                        Text(v.label, style: TextStyle(color: C.deep, fontWeight: FontWeight.w700)),
+                        Text(_name(v), style: TextStyle(color: C.deep, fontWeight: FontWeight.w700)),
                         Text(_hint(v), maxLines: 1, overflow: TextOverflow.ellipsis, style: small.copyWith(color: C.inkDim)),
                       ])),
                       const SizedBox(width: 10),
-                      Text('${v.index + 1}', style: small.copyWith(color: C.inkDim)),
+                      Text(v == null ? 'P' : '${v.index + 1}', style: small.copyWith(color: C.inkDim)),
                     ])))
         ]);
-    if (v != null) st.show(v);
+    if (v != null) _go(v.$1);
   }
 
   Widget _tab(String label, bool on, VoidCallback open, [int issues = 0]) {
@@ -94,7 +101,7 @@ class _ViewBarState extends State<ViewBar> {
   /// Dessin ouvert : tout le bouton déroule. Ailleurs, le nom y ramène et la
   /// flèche déroule.
   Widget _tree() {
-    final on = drawings.contains(st.front), ink = on ? C.deep : C.dim;
+    final on = _drawing, ink = on ? C.deep : C.dim;
     return Builder(
         builder: (at) => DecoratedBox(
             decoration: BoxDecoration(color: on ? C.wool : null, borderRadius: BorderRadius.circular(5)),
@@ -104,13 +111,13 @@ class _ViewBarState extends State<ViewBar> {
                   button: true,
                   child: InkWell(
                       borderRadius: BorderRadius.circular(5),
-                      onTap: () => on ? _choose(at) : st.show(_last),
+                      onTap: () => on ? _choose(at) : _go(_last),
                       child: Padding(
                           padding: const EdgeInsets.fromLTRB(12, 7, 2, 7),
                           child: Text.rich(
                               TextSpan(children: [
                                 TextSpan(text: on && widget.width >= 640 ? tr('Arbre : ', 'Tree: ') : on ? '' : tr('Arbre', 'Tree')),
-                                if (on) TextSpan(text: _last.label, style: const TextStyle(fontWeight: FontWeight.w800)),
+                                if (on) TextSpan(text: _name(_last), style: const TextStyle(fontWeight: FontWeight.w800)),
                               ]),
                               style: TextStyle(fontWeight: FontWeight.w600, fontSize: 14, color: ink))))),
               Tooltip(
@@ -124,26 +131,26 @@ class _ViewBarState extends State<ViewBar> {
 
   @override
   Widget build(BuildContext context) {
-    if (drawings.contains(st.view)) _last = st.view;
+    if (_drawing) _last = st.front;
     // Trop étroit pour les onglets : une seule liste, qui nomme la vue ouverte.
     if (widget.width < 560) {
       return DecoratedBox(
           decoration: BoxDecoration(color: C.deep, borderRadius: BorderRadius.circular(6)),
           child: MenuBtn(icon: Icons.expand_more, label: tr('Vue : ${st.front?.label ?? st.cover!.label}', 'View: ${st.front?.label ?? st.cover!.label}'), items: [
-            for (final c in Cover.values) (c.label, () => st.showCover(c)),
-            for (final v in [...drawings, ..._others]) (v == ViewKind.checks && st.openIssues > 0 ? '${v.label} (${st.openIssues})' : v.label, () => st.show(v))
+            for (final v in [null, ...drawings]) (_name(v), () => _go(v)),
+            for (final v in _others) (v == ViewKind.checks && st.openIssues > 0 ? '${v.label} (${st.openIssues})' : v.label, () => st.show(v))
           ]));
     }
     return Container(
         padding: const EdgeInsets.all(3),
         decoration: BoxDecoration(color: C.deep, borderRadius: BorderRadius.circular(7)),
-        child: SingleChildScrollView(scrollDirection: Axis.horizontal, child: Row(mainAxisSize: MainAxisSize.min, children: [_tree(), for (final c in Cover.values) _tab(c.label, st.cover == c, () => st.showCover(c)), for (final v in _others) _tab(v.label, st.front == v, () => st.show(v), v == ViewKind.checks ? st.openIssues : 0)])));
+        child: SingleChildScrollView(scrollDirection: Axis.horizontal, child: Row(mainAxisSize: MainAxisSize.min, children: [_tree(), for (final v in _others) _tab(v.label, st.front == v, () => st.show(v), v == ViewKind.checks ? st.openIssues : 0)])));
   }
 }
 
 /// Un croquis de chaque dessin, plus parlant que son nom.
 class _Glyph extends CustomPainter {
-  final ViewKind v;
+  final ViewKind? v;
   final Color ink;
   _Glyph(this.v, this.ink);
 
@@ -166,6 +173,14 @@ class _Glyph extends CustomPainter {
     }
 
     switch (v) {
+      case null:
+        void box(double x, double y, double w, Paint p) => c.drawRRect(RRect.fromRectAndRadius(Rect.fromLTWH(x, y, w, 6), const Radius.circular(1.5)), p);
+        for (final x in [3.0, 21.0]) {
+          box(x, 1, 14, fill);
+          box(x, 21, 14, fill);
+          c.drawLine(Offset(x + 7, 7), Offset(x + 7, 21), line);
+        }
+        box(7, 11, 24, main);
       case ViewKind.thread:
         for (final y in [4.0, 10.0, 18.0, 24.0]) {
           curve(3, y, 33, 14);

@@ -10,6 +10,7 @@ import 'package:filiation/ui/panes_view.dart';
 import 'package:filiation/ui/person_card.dart';
 import 'package:filiation/ui/scenes/scene.dart';
 import 'package:filiation/ui/customize.dart';
+import 'package:filiation/ui/look.dart';
 import 'package:filiation/ui/main_menu.dart';
 import 'package:filiation/ui/theme.dart';
 import 'package:filiation/ui/state.dart';
@@ -21,6 +22,8 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 
+import 'access_test.dart' show nameless, overflows;
+import 'arrangement_parity.dart' show pale;
 import 'screens_test.dart' as screens;
 
 /// Les dispositions : le choix, les onglets, les trois volets.
@@ -262,8 +265,13 @@ void main() {
     testWidgets('${a.name} : les proches et la fiche entière', (t) async {
       final st = await open(t, a), root = st.root, father = root.father!;
       Finder bar(String s) => find.descendant(of: find.byType(ViewBar), matching: find.text(s));
-      await t.tap(bar('Proches'));
+      expect(bar('Proches'), findsNothing, reason: 'il est dans la liste des arbres');
+      await t.tap(find.byTooltip('Changer de dessin'));
       await screens.settle(t);
+      await screens.shoot(t, '${a.name}-arbres');
+      await t.tap(find.text('Proches'));
+      await screens.settle(t);
+      expect(find.textContaining('Arbre : Proches', findRichText: true), findsOneWidget);
       expect(find.byType(NearView), findsOneWidget);
       await screens.shoot(t, '${a.name}-proches');
       await t.tap(find.descendant(of: find.byType(NearView), matching: find.text(father.name)).first);
@@ -273,14 +281,26 @@ void main() {
       await t.tap(find.descendant(of: find.byType(NearView), matching: find.text('Ouvrir la fiche')));
       await screens.settle(t);
       expect(t.widget<RecordPage>(find.byType(RecordPage)).person, father);
-      expect(find.byType(PersonCard), findsOneWidget, reason: 'la fiche ne se répète pas à gauche');
+      final over = a == Arrangement.fil;
+      expect(find.byType(Dialog), over ? findsOneWidget : findsNothing, reason: 'par-dessus en classique, dans son onglet sinon');
       await screens.shoot(t, '${a.name}-fiche');
       await press(t, LogicalKeyboardKey.escape);
       expect(find.byType(RecordPage), findsNothing);
-      expect(st.selected, father, reason: 'quitter la fiche ne perd pas la personne');
+      expect((st.shown, st.cover), (father, Cover.near), reason: 'quitter la fiche ne perd ni la personne ni la vue');
       // Au clavier, puis retour à un dessin.
       await press(t, LogicalKeyboardKey.keyF);
-      expect(st.cover, Cover.data);
+      expect(find.byType(RecordPage), findsOneWidget);
+      // Un proche : la même fenêtre passe à sa fiche.
+      await t.tap(find.descendant(of: find.byType(RecordPage), matching: find.widgetWithText(PersonRow, father.father!.name)).first);
+      await screens.settle(t);
+      expect(t.widget<RecordPage>(find.byType(RecordPage)).person, father.father);
+      await press(t, LogicalKeyboardKey.f1);
+      expect(t.widget<GuideView>(find.byType(GuideView)).at, guideTopics['fiche']);
+      await press(t, LogicalKeyboardKey.escape);
+      over ? await t.tap(find.text('Fermer')) : st.select(null);
+      await screens.settle(t);
+      expect(find.byType(RecordPage), findsNothing);
+      st.select(father);
       await press(t, LogicalKeyboardKey.keyP);
       expect((st.cover, st.shown), (Cover.near, father));
       await press(t, LogicalKeyboardKey.f1);
@@ -289,26 +309,83 @@ void main() {
       await t.tap(bar('Carte'));
       await screens.settle(t);
       expect(st.front, ViewKind.map);
+      await t.tap(find.descendant(of: find.byType(ViewBar), matching: find.textContaining('Arbre', findRichText: true)).first);
+      await screens.settle(t);
+      expect(st.cover, Cover.near, reason: '« Arbre » ramène au dernier, proches compris');
+      if (a == Arrangement.onglets) {
+        st.openTree(father);
+        expect((st.cover, st.root, st.shown), (Cover.near, father, father), reason: 'ses proches, dans un autre onglet');
+      }
       expect(t.takeException(), isNull);
     });
   }
 
-  testWidgets('classique : « Voir en grand », et Échap sur la fiche de la personne centrale', (t) async {
+  testWidgets('classique : « Voir en grand », la fiche de la personne centrale, et la suppression', (t) async {
     final st = await open(t, Arrangement.fil);
     st.select(st.root.father);
     await screens.settle(t);
     await t.tap(find.text('Voir en grand'));
     await screens.settle(t);
     expect(find.byType(RecordPage), findsOneWidget);
-    await t.tap(find.text('Fermer la fiche'));
-    await screens.settle(t);
+    await screens.shoot(t, 'fil-fiche-dessus');
+    await press(t, LogicalKeyboardKey.escape);
     expect((st.front, st.selected), (ViewKind.thread, st.root.father));
     st.select(null);
     await press(t, LogicalKeyboardKey.keyF);
     expect(t.widget<RecordPage>(find.byType(RecordPage)).person, st.root);
     await press(t, LogicalKeyboardKey.escape);
-    expect(st.front, ViewKind.thread);
+    expect(find.byType(RecordPage), findsNothing);
+    await t.tap(find.descendant(of: find.byType(Workspace), matching: find.text('Fiche')));
+    await screens.settle(t);
+    // La personne disparaît : sa fiche aussi.
+    final gone = st.root.father!;
+    st.select(gone);
+    await screens.settle(t);
+    st.edit('suppression', (e) => e.delete(gone.id));
+    await screens.settle(t);
+    expect(find.byType(Dialog), findsNothing);
+    expect(t.takeException(), isNull);
   });
+
+  testWidgets('onglets : « Fiche » ouvre un onglet, pas une fenêtre', (t) async {
+    final st = await open(t, Arrangement.onglets), father = st.root.father!;
+    st.select(father);
+    await screens.settle(t);
+    expect(find.text('Voir en grand'), findsNothing);
+    await t.tap(find.widgetWithText(Btn, 'Fiche'));
+    await screens.settle(t);
+    expect(find.byType(Dialog), findsNothing);
+    expect((st.cover, st.tab.person), (Cover.data, father.id));
+    await press(t, LogicalKeyboardKey.keyF);
+    expect(names(st), ['thread', father.name]);
+  });
+
+  for (final french in [true, false]) {
+    testWidgets('la fiche par-dessus : petite fenêtre, 200 %, chaque thème, en ${french ? 'français' : 'anglais'}', (t) async {
+      final spoken = t.ensureSemantics(), before = C.look;
+      addTearDown(() => C.look = before);
+      final st = await open(t, Arrangement.fil, const Size(820, 560));
+      st.setLanguage(french);
+      st.select(st.root.father!.father);
+      await press(t, LogicalKeyboardKey.keyF);
+      for (final growth in [1.0, 2.0]) {
+        t.platformDispatcher.textScaleFactorTestValue = growth;
+        final bad = await overflows(() async {
+          await screens.settle(t);
+          await screens.shoot(t, 'fiche-dessus-${french ? 'fr' : 'en'}-${(growth * 100).toInt()}');
+        });
+        expect(bad, isEmpty);
+        expect(nameless(t), isEmpty);
+      }
+      t.platformDispatcher.clearTextScaleFactorTestValue();
+      for (final l in builtInLooks) {
+        st.setLook(l);
+        await screens.settle(t);
+        expect(pale(t, find.byType(Dialog)), isEmpty, reason: l.name);
+      }
+      spoken.dispose();
+    });
+  }
 
   testWidgets('la fenêtre « Disposition » applique aussitôt', (t) async {
     final st = await screens.start(t, const Size(1280, 800));

@@ -291,16 +291,11 @@ class AppState extends ChangeNotifier {
   /// Ce que la disposition montre d'abord.
   Cover? get _home => arrangement == Arrangement.volets ? Cover.near : null;
 
+  /// La fiche n'a sa page que dans un onglet ou les trois volets : ailleurs,
+  /// elle s'ouvre par-dessus, avec [openRecord].
   void showCover(Cover c) {
     if (_tabbed) return c == Cover.data ? openPerson(shown) : _openNear();
     cover = c;
-    notifyListeners();
-  }
-
-  /// Revient aux dessins ; la personne reste choisie.
-  void uncover() {
-    if (_tabbed) return leavePerson();
-    cover = null;
     notifyListeners();
   }
 
@@ -314,8 +309,8 @@ class AppState extends ChangeNotifier {
   Person get shown => selected ?? root;
 
   /// Retire le choix, là où il cache autre chose : la fiche du panneau. Les
-  /// trois volets et une fiche en grand ont leur place, ils la gardent.
-  void unpick() => arrangement == Arrangement.volets || arrangement == Arrangement.fil && cover == Cover.data ? null : select(null);
+  /// trois volets ont leur place pour la personne : ils la gardent.
+  void unpick() => arrangement == Arrangement.volets ? null : select(null);
 
   // Onglets. Chacun a sa personne centrale, son choix et ses générations. Le
   // premier, « Fil », ne se ferme pas ; son centre est celui de l'arbre.
@@ -405,9 +400,10 @@ class AppState extends ChangeNotifier {
 
   /// Le dessin en cours, dans un onglet dont [p] est le centre.
   void openTree(Person p) {
-    final v = _viewTab.view, kind = v != null && v.centred ? v : ViewKind.thread;
-    final t = tabs.where((t) => t.view == kind && centerOf(t) == p).firstOrNull;
-    t != null ? goTab(t) : _openTab(WorkTab.view(kind), center: p);
+    final v = _viewTab.view, near = _viewTab.near, kind = near ? null : v != null && v.centred ? v : ViewKind.thread;
+    final t = tabs.where((t) => t.near == near && t.view == kind && t.person == null && centerOf(t) == p).firstOrNull;
+    if (near && t != null) t.picked = p.id;
+    t != null ? goTab(t) : _openTab(kind == null ? WorkTab.near() : WorkTab.view(kind), center: p);
   }
 
   void _openNear() {
@@ -867,8 +863,6 @@ class AppState extends ChangeNotifier {
   // -------------------------------------------------------------- navigation
 
   void select(Person? p) {
-    // Une fiche en grand se ferme d'abord ; la personne reste choisie.
-    if (p == null && cover == Cover.data && arrangement == Arrangement.fil) return uncover();
     if (selected == p) return;
     // Dans un onglet de fiche, on passe à l'autre fiche comme d'une page à l'autre.
     if (_tabbed && tab.person != null) {

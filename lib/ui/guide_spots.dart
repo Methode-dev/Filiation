@@ -70,7 +70,7 @@ void _nobody(AppState st) => st.unpick();
 
 final guideSpots = <String, SpotPlan>{
   'vues': SpotPlan('vues', () => tr('Changez de dessin ou de vue ici.', 'Change the drawing or the view here.')),
-  'proches': SpotPlan('vues', () => tr('La famille proche s’ouvre ici.', 'The close family opens here.')),
+  'proches': SpotPlan('vues', () => tr('« Proches » est dans la liste « Arbre ».', '“Close family” is in the “Tree” list.')),
   'centre': SpotPlan('centre', () => tr('La personne au centre. Cliquez pour en choisir une autre.', 'The person in the centre. Click to choose another.')),
   'ajouter': SpotPlan('ajouter', () => tr('« Ajouter » crée un parent, un conjoint ou un enfant.', '“Add” creates a parent, a partner or a child.'), _someone),
   'recherche': SpotPlan('recherche', () => tr('Tapez un nom, un lieu ou une référence.', 'Type a name, a place or a reference.')),

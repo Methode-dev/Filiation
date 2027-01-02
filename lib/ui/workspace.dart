@@ -347,7 +347,7 @@ class WorkspaceState extends State<Workspace> with TickerProviderStateMixin {
     if (k == LogicalKeyboardKey.escape) {
       if (_typing) {
         canvasFocus.requestFocus();
-      } else if (st.selected != null || st.cover == Cover.data) {
+      } else if (st.selected != null) {
         st.select(null);
       } else {
         st.clearFilter();
@@ -380,7 +380,7 @@ class WorkspaceState extends State<Workspace> with TickerProviderStateMixin {
       return KeyEventResult.handled;
     }
     if (k == LogicalKeyboardKey.keyP || k == LogicalKeyboardKey.keyF) {
-      st.showCover(k == LogicalKeyboardKey.keyP ? Cover.near : Cover.data);
+      k == LogicalKeyboardKey.keyP ? st.showCover(Cover.near) : openRecord(context, st);
       return KeyEventResult.handled;
     }
     if (k == LogicalKeyboardKey.keyH) {
@@ -475,7 +475,7 @@ class WorkspaceState extends State<Workspace> with TickerProviderStateMixin {
       ? NearView(st)
       : RecordPage(st, st.shown,
           onClose: _paned ? null : () {
-            _tabbed ? st.closeTab(st.tab) : st.uncover();
+            st.closeTab(st.tab);
             canvasFocus.requestFocus();
           });
 
@@ -556,16 +556,23 @@ class WorkspaceState extends State<Workspace> with TickerProviderStateMixin {
             const SizedBox(width: 8),
             Flexible(child: GuideSpot('vues', child: ViewBar(st, width: box.maxWidth))),
             const SizedBox(width: 8),
+            Btn(
+                icon: _tabbed ? Icons.badge_outlined : Icons.open_in_new,
+                label: box.maxWidth < 760 ? null : Cover.data.label,
+                tip: _tabbed ? tr('La fiche de ${st.shown.name}, dans un onglet', '${st.shown.name}’s record, in a tab') : tr('La fiche de ${st.shown.name}, par-dessus', '${st.shown.name}’s record, on top'),
+                on: st.cover == Cover.data,
+                onTap: () => openRecord(context, st)),
+            const SizedBox(width: 8),
             GuideSpot('cadre', child: Btn(
                 icon: Icons.filter_frames_outlined,
-                label: box.maxWidth < 840 ? null : ViewKind.frame.label,
+                label: box.maxWidth < 860 ? null : ViewKind.frame.label,
                 tip: tr('Un tableau de vos ancêtres, à encadrer', 'A picture of your ancestors, ready to frame'),
                 on: st.front == ViewKind.frame,
                 onTap: () => st.show(ViewKind.frame))),
             const SizedBox(width: 8),
             GuideSpot('epoques', child: Btn(
                 icon: Icons.history,
-                label: box.maxWidth < 940 ? null : ViewKind.trip.label,
+                label: box.maxWidth < 980 ? null : ViewKind.trip.label,
                 tip: tr('Remonter le temps : où vivait chacun, année après année', 'Travel through time: where everyone lived, year after year'),
                 on: st.front == ViewKind.trip,
                 onTap: () => st.show(ViewKind.trip))),
