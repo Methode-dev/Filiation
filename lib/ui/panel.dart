@@ -11,6 +11,7 @@ import '../model/line.dart';
 import '../model/birthdays.dart';
 import '../model/register.dart';
 import '../model/tree.dart';
+import 'guide_spots.dart';
 import 'assistant_view.dart';
 import 'conditions_view.dart';
 import 'forms.dart';
@@ -86,12 +87,12 @@ class SidePanelState extends State<SidePanel> {
                           padding: const EdgeInsets.only(top: 5),
                           child: Text(s.isEmpty ? tr('Mon arbre', 'My tree') : tr('Au fil des $s', 'The $s thread'),
                               maxLines: 2, overflow: TextOverflow.ellipsis, style: h2.copyWith(fontSize: 28)))),
-                  widget.menu
+                  GuideSpot('menu', child: widget.menu)
                 ]),
                 const SizedBox(height: 12),
-                CenterPicker(st),
+                GuideSpot('centre', child: CenterPicker(st)),
                 const SizedBox(height: 10),
-                Padding(padding: const EdgeInsets.only(right: 8), child: _search()),
+                Padding(padding: const EdgeInsets.only(right: 8), child: GuideSpot('recherche', child: _search())),
                 const SizedBox(height: 8),
                 if (p == null && st.view != ViewKind.frame) _tabs(),
               ])),
@@ -139,10 +140,10 @@ class SidePanelState extends State<SidePanel> {
                         tab = t;
                         openSource = null;
                       }),
-                  child: Container(
+                  child: GuideSpot(t == PanelTab.filter ? 'filtrer' : t == PanelTab.lines ? 'lignees' : t.name, child: Container(
                       padding: const EdgeInsets.fromLTRB(0, 8, 0, 8),
                       decoration: BoxDecoration(border: Border(bottom: BorderSide(width: 3, color: tab == t ? C.red : Colors.transparent))),
-                      child: Text(l, style: strong.copyWith(color: tab == t ? C.wool : C.dim)))))
+                      child: Text(l, style: strong.copyWith(color: tab == t ? C.wool : C.dim))))))
       ]);
 
   Widget _search() => LayoutBuilder(

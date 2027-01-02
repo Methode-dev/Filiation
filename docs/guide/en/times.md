@@ -2,6 +2,8 @@
 
 [Guide](README.md) · [Français](../fr/epoques.md)
 
+<!-- montrer: epoques -->
+
 The “Through time” button, marked with a clock next to “Frame”, places everyone on the map, year by year.
 
 ![The map in 1875](images/times.jpg)
@@ -18,6 +20,8 @@ Someone with no event that has both a date and a place does not appear. The pane
 
 ## Crossings
 
+<!-- montrer: croisements -->
+
 “Crossings” looks for places where two branches of your ancestry lived in the same town at the same time, before they united.
 
 ![Crossings between branches](images/crossings.jpg)
@@ -31,6 +35,8 @@ A crossing does not prove a meeting, least of all in a large city. Take it as a 
 Below the year, Filiation recalls an event of the time. You can add to the list and correct it with “Edit the historical context”. It serves all your trees and stays on your computer.
 
 ## The video
+
+<!-- montrer: video -->
 
 “Video” saves the map as an MP4. Choose the years, length and format, then click “Create the video”.
 

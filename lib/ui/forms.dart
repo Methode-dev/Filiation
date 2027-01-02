@@ -1,5 +1,8 @@
+import 'dart:io';
+
 import 'package:file_selector/file_selector.dart';
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 
 import '../gedcom/date.dart';
 import '../gedcom/node.dart';
@@ -12,13 +15,22 @@ import '../model/tree.dart';
 import '../model/witness.dart';
 import 'person_card.dart' show MediaThumb, MenuBtn, showMedia;
 import 'batch.dart' show sayDone;
+import 'guide.dart';
 import 'state.dart';
 import 'theme.dart';
 
-Future<bool?> showForm(BuildContext context, {required String title, required List<Widget> children, required VoidCallback? Function() onSave, Listenable? watch, List<Widget> extra = const [], double width = 520, String? saveLabel}) =>
+Future<bool?> showForm(BuildContext context, {required String title, required List<Widget> children, required VoidCallback? Function() onSave, Listenable? watch, List<Widget> extra = const [], double width = 520, String? saveLabel, String topic = 'fiche'}) =>
     showDialog<bool>(
         context: context,
-        builder: (ctx) => AlertDialog(
+        builder: (ctx) => FormKeys(
+            topic: topic,
+            onSave: () {
+              final save = onSave();
+              if (save == null) return;
+              Navigator.pop(ctx, true);
+              save();
+            },
+            child: AlertDialog(
               title: Text(title),
               content: SizedBox(
                   width: width,
@@ -43,7 +55,21 @@ Future<bool?> showForm(BuildContext context, {required String title, required Li
                           child: Text(saveLabel ?? tr('Enregistrer', 'Save')));
                     }),
               ],
-            ));
+            )));
+
+/// Ctrl + Entrée enregistre, où que soit le curseur.
+class FormKeys extends StatelessWidget {
+  final VoidCallback onSave;
+  final String topic;
+  final Widget child;
+  const FormKeys({super.key, required this.onSave, this.topic = 'fiche', required this.child});
+  @override
+  Widget build(BuildContext context) => HelpTopic(topic,
+      child: CallbackShortcuts(bindings: {
+        for (final k in const [LogicalKeyboardKey.enter, LogicalKeyboardKey.numpadEnter])
+          SingleActivator(k, meta: Platform.isMacOS, control: !Platform.isMacOS): onSave,
+      }, child: child));
+}
 
 const gapH = SizedBox(height: 14);
 
@@ -62,6 +88,7 @@ class _DateFieldState extends State<DateField> {
     final d = GedDate.fromInput(t);
     return TextField(
         controller: widget.controller,
+        textInputAction: TextInputAction.next,
         onChanged: (_) => setState(() {}),
         decoration: InputDecoration(
             labelText: widget.label,
@@ -106,7 +133,7 @@ class PlaceField extends StatelessWidget {
             },
             onSelected: (s) => controller.text = s,
             fieldViewBuilder: (_, c, focus, submit) => TextField(
-                controller: c, focusNode: focus, onChanged: (s) => controller.text = s, onSubmitted: (_) => submit(), //
+                controller: c, focusNode: focus, textInputAction: TextInputAction.next, onChanged: (s) => controller.text = s, onSubmitted: (_) => submit(), //
                 decoration: InputDecoration(labelText: label)),
             optionsViewBuilder: (_, pick, options) => OptionList(width: box.maxWidth, options: options.toList(), onPick: pick),
           ));
@@ -138,20 +165,65 @@ class OptionList extends StatelessWidget {
               ]))));
 }
 
-class SexField extends StatelessWidget {
+/// Un seul arrêt de tabulation : F, H ou les flèches changent le choix.
+class SexField extends StatefulWidget {
   final ValueNotifier<String> sex;
   const SexField(this.sex, {super.key});
   @override
-  Widget build(BuildContext context) => ValueListenableBuilder(
-      valueListenable: sex,
-      builder: (_, v, __) => Wrap(spacing: 7, runSpacing: 7, children: [
-            for (final (k, l) in [('F', tr('Femme', 'Female')), ('M', tr('Homme', 'Male')), ('U', tr('Non précisé', 'Not given'))])
-              Semantics(selected: v == k, child: Btn(label: l, on: v == k, onTap: () => sex.value = k))
-          ]));
+  State<SexField> createState() => _SexFieldState();
+}
+
+class _SexFieldState extends State<SexField> {
+  static const _codes = ['F', 'M', 'U'];
+  final nodes = [for (final c in _codes) FocusNode(debugLabel: 'sexe $c')];
+
+  @override
+  void dispose() {
+    for (final n in nodes) {
+      n.dispose();
+    }
+    super.dispose();
+  }
+
+  KeyEventResult _key(FocusNode _, KeyEvent e) {
+    final h = HardwareKeyboard.instance, k = e.logicalKey;
+    if (e is KeyUpEvent || h.isControlPressed || h.isMetaPressed || h.isAltPressed) return KeyEventResult.ignored;
+    final at = _codes.indexOf(widget.sex.value);
+    final to = k == LogicalKeyboardKey.keyF
+        ? 0
+        : k == LogicalKeyboardKey.keyH || k == LogicalKeyboardKey.keyM
+            ? 1
+            : k == LogicalKeyboardKey.arrowRight || k == LogicalKeyboardKey.arrowDown
+                ? (at + 1) % 3
+                : k == LogicalKeyboardKey.arrowLeft || k == LogicalKeyboardKey.arrowUp
+                    ? (at + 2) % 3
+                    : null;
+    if (to == null) return KeyEventResult.ignored;
+    widget.sex.value = _codes[to];
+    nodes[to].requestFocus();
+    return KeyEventResult.handled;
+  }
+
+  @override
+  Widget build(BuildContext context) => Focus(
+      canRequestFocus: false,
+      skipTraversal: true,
+      onKeyEvent: _key,
+      child: ValueListenableBuilder(
+          valueListenable: widget.sex,
+          builder: (_, v, __) {
+            for (final (i, c) in _codes.indexed) {
+              nodes[i].skipTraversal = c != (_codes.contains(v) ? v : 'U');
+            }
+            return Wrap(spacing: 7, runSpacing: 7, children: [
+              for (final (i, l) in [tr('Femme', 'Female'), tr('Homme', 'Male'), tr('Non précisé', 'Not given')].indexed)
+                Semantics(selected: v == _codes[i], child: Btn(label: l, focus: nodes[i], on: v == _codes[i], onTap: () => widget.sex.value = _codes[i]))
+            ]);
+          }));
 }
 
 Widget field(TextEditingController c, String label, {int lines = 1, bool focus = false}) => TextField(
-    controller: c, autofocus: focus, minLines: lines, maxLines: lines == 1 ? 1 : lines + 4, decoration: InputDecoration(labelText: label, alignLabelWithHint: true));
+    controller: c, autofocus: focus, textInputAction: lines == 1 ? TextInputAction.next : null, minLines: lines, maxLines: lines == 1 ? 1 : lines + 4, decoration: InputDecoration(labelText: label, alignLabelWithHint: true));
 
 void _setNote(GedNode r, String text) {
   final own = r.all('NOTE').where((n) => n.pointer == null).toList();
@@ -253,8 +325,9 @@ Future<void> editPerson(BuildContext context, AppState st, Person p) {
 
 enum Relative { father, mother, adopter, partner, child, sibling }
 
-Future<void> addRelative(BuildContext context, AppState st, Person p, Relative kind) async {
-  if (refuses(st)) return;
+/// Rend la personne ajoutée ou reliée, nulle si l'on a renoncé.
+Future<Person?> addRelative(BuildContext context, AppState st, Person p, Relative kind) async {
+  if (refuses(st)) return null;
   final f = _PersonFields();
   final existing = ValueNotifier<Person?>(null);
   final family = ValueNotifier<String?>(p.families.firstOrNull?.id);
@@ -331,13 +404,16 @@ Future<void> addRelative(BuildContext context, AppState st, Person p, Relative k
                     e.addSibling(p.id, id);
                 }
               }));
-  if (ok == true && added != null) st.select(st.tree.persons[added]);
+  if (ok != true || added == null) return null;
+  final q = st.tree.persons[added];
+  st.select(q);
+  return q;
 }
 
 /// Première personne d'un nouvel arbre.
 Future<void Function(TreeEdit)?> firstPerson(BuildContext context, AppState st) async {
   final f = _PersonFields();
-  final ok = await showForm(context, title: tr('Commencez par vous', 'Start with yourself'), saveLabel: tr('Créer l’arbre', 'Create tree'), watch: f.names, children: [
+  final ok = await showForm(context, topic: 'premiers-pas', title: tr('Commencez par vous', 'Start with yourself'), saveLabel: tr('Créer l’arbre', 'Create tree'), watch: f.names, children: [
     Text(tr('Ou par la personne dont vous cherchez les ancêtres.', 'Or with the person whose ancestors you are looking for.'), style: small),
     gapH,
     Row(children: [
@@ -360,7 +436,7 @@ Future<void> editBonds(BuildContext context, AppState st, Person p) {
   final bonds = {for (final f in p.parentFamilies) for (final q in f.partners) (f, q): f.bond(p, q)};
   final before = {...bonds};
   final status = {for (final s in BirthStatus.values) if (p.status(s)) s}, was = {...status};
-  return showForm(context, title: tr('Filiation de ${p.firstName}', 'Parentage of ${p.firstName}'), width: 560, children: [
+  return showForm(context, topic: 'fiche', title: tr('Filiation de ${p.firstName}', 'Parentage of ${p.firstName}'), width: 560, children: [
     StatefulBuilder(
         builder: (_, set) => Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
               if (bonds.isEmpty) Text(tr('Aucun parent saisi. Vous pouvez tout de même noter la situation à la naissance.', 'No parents yet. You can still record the birth status.'), style: small),
@@ -995,7 +1071,7 @@ Future<void> editResearch(BuildContext context, AppState st, Rec owner, [Researc
   final state = ValueNotifier(r?.state ?? ResearchState.todo);
   final known = {...st.tree.repositories, for (final x in st.tree.research) x.repository}.nonNulls.toList()..sort();
   final titles = {for (final s in st.tree.sources.values) s.title, for (final x in st.tree.research) x.document}.nonNulls.toList()..sort();
-  return showForm(context,
+  return showForm(context, topic: 'recherche',
       title: all != null && all.length > 1 ? tr('Recherche sur ${all.length} personnes', 'Research on ${all.length} people') : switch (owner) { Family f => tr('Recherche sur le couple ${f.partners.map((p) => p.firstName).join(' et ')}', 'Research on ${f.partners.map((p) => p.firstName).join(' and ')}'), Person p => tr('Recherche sur ${p.name}', 'Research on ${p.name}'), _ => '' },
       watch: question,
       extra: [
@@ -1049,7 +1125,7 @@ Future<void> editResearch(BuildContext context, AppState st, Rec owner, [Researc
 Future<void> locatePlace(BuildContext context, AppState st, String place) {
   if (refuses(st)) return Future.value();
   final town = TextEditingController();
-  return showForm(context,
+  return showForm(context, topic: 'epoques',
       title: place,
       watch: town,
       children: [
@@ -1082,7 +1158,7 @@ Future<void> editLine(BuildContext context, AppState st, Person? head, LineSheet
   final c = {for (final f in LineField.values) f: TextEditingController(text: s?[f] ?? '')};
   final before = s?.node.all('SOUR').toList() ?? const <GedNode>[];
   final cites = _cites(st, before);
-  return showForm(context,
+  return showForm(context, topic: 'lignee',
       title: s?.name ?? (head == null ? tr('Fiche de lignée', 'Line sheet') : lineName(head)),
       children: [
         field(title, tr('Titre (facultatif)', 'Title (optional)'), focus: true),

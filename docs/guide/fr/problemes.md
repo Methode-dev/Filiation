@@ -30,6 +30,8 @@ Filiation n'a pas de certificat payant auprès de Microsoft ou d'Apple, et votre
 
 ## Des images manquent
 
+<!-- montrer: medias -->
+
 Ouvrez « Emplacement des médias » dans le menu, puis « Indiquer le nouveau dossier ». Filiation cherche aussi dans les sous-dossiers.
 
 ## La mise à jour a échoué

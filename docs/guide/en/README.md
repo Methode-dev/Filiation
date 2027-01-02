@@ -4,9 +4,12 @@
 
 This guide is for people who know genealogy, not necessarily computers. The family in the pictures is invented: open it from the start screen with “See an example” and try every page without touching your own tree.
 
+It is also inside the program: press F1, and it opens at the page for where you are.
+
 ## To begin
 
 - [First steps](first-steps.md): create or open a tree, add a parent, enter a record. Allow ten minutes.
+- [Explore the tree](explore.md): the views, a person's card, search and filters.
 - [Come from another program](other-program.md): Heredis, Généatique, Gramps, Geneanet, and what does or does not come across.
 
 ## What it does
@@ -15,8 +18,14 @@ This guide is for people who know genealogy, not necessarily computers. The fami
 - [Lines](lines.md): the colours, and the sheet of a branch.
 - [Evidence](proofs.md): say what each record proves, and find the fragile links.
 - [Journal and registers](registers.md): note your searches and go through a register.
+- [Print and share](print.md): a tree on the wall, a family book, a GEDCOM for a cousin.
 - [Several devices](sharing.md): the same tree on two computers, or with relatives.
 - [AI assistants](assistant.md): what an assistant sees, suggests and cannot do.
+
+## Work in comfort
+
+- [Easier reading](comfort.md): the size of text and names, colours, and how to use this guide.
+- [From the keyboard](keyboard.md): enter a family without the mouse.
 
 ## When in doubt
 

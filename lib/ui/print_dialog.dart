@@ -9,6 +9,7 @@ import '../gedcom/store.dart';
 import '../i18n.dart';
 import '../model/tree.dart';
 import '../report/print_tree.dart';
+import 'guide.dart';
 import 'forms.dart';
 import 'state.dart';
 import 'theme.dart';
@@ -16,7 +17,7 @@ import 'theme.dart';
 Future<void> openPrint(BuildContext context, AppState st) async {
   final fonts = await PrintFonts.load();
   if (!context.mounted) return;
-  await showDialog<void>(context: context, builder: (_) => Dialog(insetPadding: const EdgeInsets.all(20), child: PrintView(st, fonts)));
+  await showDialog<void>(context: context, builder: (_) => HelpTopic('imprimer', child: Dialog(insetPadding: const EdgeInsets.all(20), child: PrintView(st, fonts))));
 }
 
 class PrintView extends StatefulWidget {

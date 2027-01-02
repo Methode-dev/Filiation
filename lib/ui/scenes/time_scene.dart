@@ -66,9 +66,10 @@ class TimeScene extends Scene {
   @override
   double get maxSx => 12;
   @override
-  double get maxSy => 30;
+  double get maxSy => 30 * max(1, drawingScale);
+  double get _head => 84 + 16 * max(1, drawingScale);
   @override
-  EdgeInsets get margin => const EdgeInsets.fromLTRB(36, 112, 220, 36);
+  EdgeInsets get margin => EdgeInsets.fromLTRB(36, _head + 12, 220 * max(1, drawingScale), 36);
   @override
   Rect get bounds => Rect.fromLTRB(_min, 0, _max, max(_rows.length - 1, 1).toDouble());
 
@@ -87,12 +88,12 @@ class TimeScene extends Scene {
 
   @override
   void paint(Canvas c, Size s, Camera cam, Moment m) {
-    final step = [10, 20, 25, 50, 100, 200].firstWhere((k) => k * cam.sx > 54, orElse: () => 500);
+    final step = [10, 20, 25, 50, 100, 200].firstWhere((k) => k * cam.sx > 54 * drawingScale, orElse: () => 500);
     final y0 = cam.toWorld(Offset.zero, s).dx, y1 = cam.toWorld(Offset(s.width, 0), s).dx;
     final ticks = [for (var y = (y0 / step).ceil() * step; y < y1; y += step) y];
     for (final y in ticks) {
       final x = cam.toScreen(Offset(y.toDouble(), 0), s).dx;
-      c.drawLine(Offset(x, 98), Offset(x, s.height),
+      c.drawLine(Offset(x, _head - 2), Offset(x, s.height),
           Paint()..color = y % 100 == 0 ? C.veil(0.19) : C.veil(0.078));
     }
     final path = m.state.threadPath, on = path.toSet();
@@ -149,15 +150,15 @@ class TimeScene extends Scene {
     for (final r in order) {
       if (!done.add(r.person) || m.faded(r.person)) continue;
       final o = cam.toScreen(Offset(r.to, _row[r.person]!.toDouble()), s) + Offset(thick / 2 + 12, 0);
-      if (o.dy < 104 || o.dy > s.height) continue;
+      if (o.dy < _head + 4 || o.dy > s.height) continue;
       final hot = r.person == m.hovered || r.person == m.state.selected;
       labels.draw(c, cam.sy > 13 || hot ? '${r.person.name}  ${r.person.span}' : r.person.name, o,
           chip: r.person == m.state.selected ? C.red : (r.person == m.hovered ? C.wool : null), force: hot);
     }
     c.drawRect(
-        Rect.fromLTWH(0, 0, s.width, 100),
+        Rect.fromLTWH(0, 0, s.width, _head),
         Paint()
-          ..shader = ui.Gradient.linear(const Offset(0, 84), const Offset(0, 100), [C.cloth, C.cloth.withValues(alpha: 0)]));
+          ..shader = ui.Gradient.linear(Offset(0, _head - 16), Offset(0, _head), [C.cloth, C.cloth.withValues(alpha: 0)]));
     for (final y in ticks) {
       final t = layoutText('$y', axisStyle.copyWith(color: y % 100 == 0 ? C.wool : C.dim));
       t.paint(c, Offset(cam.toScreen(Offset(y.toDouble(), 0), s).dx - t.width / 2, 74));

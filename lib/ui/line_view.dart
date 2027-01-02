@@ -9,6 +9,7 @@ import 'package:flutter/material.dart';
 import '../i18n.dart';
 import '../model/line.dart';
 import '../model/tree.dart';
+import 'guide.dart';
 import 'forms.dart';
 import 'person_card.dart';
 import 'state.dart';
@@ -39,7 +40,7 @@ Future<void> showLooseLine(BuildContext context, AppState st, LineSheet s) => _s
 
 Future<void> _show(BuildContext context, AppState st, String? headId, String? sheetId) => showDialog<void>(
     context: context,
-    builder: (ctx) => Dialog(
+    builder: (ctx) => HelpTopic('lignee', child: Dialog(
         child: ConstrainedBox(
             constraints: const BoxConstraints(maxWidth: 680),
             child: ListenableBuilder(
@@ -49,7 +50,7 @@ Future<void> _show(BuildContext context, AppState st, String? headId, String? sh
                   final sheet = head != null ? sheetOf(st.tree, head) : st.tree.lineSheets.where((s) => s.id == sheetId).firstOrNull;
                   if (head == null && sheet == null) return const SizedBox.shrink();
                   return _LineSheetView(st, sheet?.head ?? head, sheet, head);
-                }))));
+                })))));
 
 class _LineSheetView extends StatelessWidget {
   final AppState st;

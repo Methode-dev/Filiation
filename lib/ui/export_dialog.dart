@@ -13,6 +13,7 @@ import '../model/layout.dart';
 import '../model/tree.dart';
 import '../report/report.dart';
 import '../report/writers.dart';
+import 'guide.dart';
 import 'print_dialog.dart';
 import 'state.dart';
 import 'theme.dart';
@@ -21,7 +22,7 @@ import 'theme.dart';
 typedef ViewRenderer = Future<ui.Image> Function(int longSide, {bool framed});
 
 Future<void> openExport(BuildContext context, AppState st, ViewRenderer? view) =>
-    showDialog<void>(context: context, builder: (_) => Dialog(insetPadding: const EdgeInsets.all(28), child: _Export(st, view)));
+    showDialog<void>(context: context, builder: (_) => HelpTopic('exporter', child: Dialog(insetPadding: const EdgeInsets.all(28), child: _Export(st, view))));
 
 class _Export extends StatefulWidget {
   final AppState st;

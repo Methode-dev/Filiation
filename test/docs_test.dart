@@ -61,8 +61,8 @@ void main() {
     final code = plain([for (final f in Directory('lib').listSync(recursive: true).whereType<File>()) if (f.path.endsWith('.dart')) f.readAsStringSync()].join('\n'));
     // Des mots du texte, pas des boutons.
     const words = {
-      'fr': {'prouvé', 'probable', 'appuyé', 'sauvegardes', 'médias', 'Chemin de preuve', 'Déjà dans l\'arbre', 'Non trouvé', 'Partager'},
-      'en': {'proven', 'probable', 'supported', 'sauvegardes', 'médias', 'Proof chain', 'Already in the tree', 'Not found', 'Share'},
+      'fr': {'prouvé', 'probable', 'appuyé', 'sauvegardes', 'médias', 'Chemin de preuve', 'Déjà dans l\'arbre', 'Non trouvé', 'Partager', 'ou', 'sauf'},
+      'en': {'proven', 'probable', 'supported', 'sauvegardes', 'médias', 'Proof chain', 'Already in the tree', 'Not found', 'Share', 'or', 'except'},
     };
     final lost = <String>[];
     for (final (lang, quote) in [('fr', r'«\s?([^»]+?)\s?»'), ('en', '“([^”]+)”')]) {

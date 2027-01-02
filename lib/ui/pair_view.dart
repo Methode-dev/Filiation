@@ -12,6 +12,7 @@ import '../model/kinship.dart';
 import '../model/pair.dart';
 import '../model/proof.dart';
 import '../model/tree.dart';
+import 'guide.dart';
 import 'forms.dart' show PersonPicker;
 import 'state.dart';
 import 'theme.dart';
@@ -19,7 +20,7 @@ import 'theme.dart';
 /// Compare [a] à [b], ou à quelqu'un que l'on choisit dans la fenêtre.
 /// Avec [merge], rend vrai si l'utilisateur veut réunir les deux fiches.
 Future<bool> showPair(BuildContext context, AppState st, Person a, [Person? b, bool merge = false]) async =>
-    await showDialog<bool>(context: context, builder: (_) => _Pair(st, a, b, merge)) ?? false;
+    await showDialog<bool>(context: context, builder: (_) => HelpTopic('comparer', child: _Pair(st, a, b, merge))) ?? false;
 
 class _Pair extends StatefulWidget {
   final AppState st;

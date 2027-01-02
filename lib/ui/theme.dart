@@ -111,6 +111,9 @@ ThemeData appTheme() {
   );
 }
 
+/// Agrandissement des noms dans les dessins : 1 d'ordinaire.
+double drawingScale = 1;
+
 /// Grossissement du texte demandé par l'ordinateur : 1 d'ordinaire, 2 à 200 %.
 double textGrowth(BuildContext c) => MediaQuery.textScalerOf(c).scale(14) / 14;
 
@@ -145,7 +148,8 @@ class Btn extends StatelessWidget {
   final VoidCallback? onTap;
   final String? tip;
   final bool on, danger;
-  const Btn({super.key, this.label, this.icon, this.onTap, this.tip, this.on = false, this.danger = false});
+  final FocusNode? focus;
+  const Btn({super.key, this.label, this.icon, this.onTap, this.tip, this.on = false, this.danger = false, this.focus});
 
   @override
   Widget build(BuildContext context) {
@@ -172,6 +176,7 @@ class Btn extends StatelessWidget {
     );
     final b = TextButton(
         onPressed: onTap,
+        focusNode: focus,
         style: style,
         child: Row(mainAxisSize: MainAxisSize.min, children: [
           if (icon != null) Icon(icon, size: 19, semanticLabel: label == null ? tip : null),

@@ -124,6 +124,7 @@ class AppState extends ChangeNotifier {
   void setChecksUpdates(bool v) => prefs.set('updates', v);
   AppState(this.prefs) {
     _loadLooks();
+    readSizes();
     isFrench = (prefs.data['lang'] as String? ?? Platform.localeName).startsWith('fr');
     addListener(() => notepad.follow(path));
   }
@@ -199,6 +200,25 @@ class AppState extends ChangeNotifier {
     notifyListeners();
     repaintEverything();
   }
+
+  // ---------------------------------------------------------- taille du texte
+
+  /// Propre à Filiation : sur un Mac, l'ordinateur ne transmet pas la sienne.
+  double get textSize => ((prefs.data['texte'] as num?)?.toDouble() ?? 1).clamp(.9, 2);
+
+  /// Celle des noms dans les dessins ; nulle, elle suit le texte.
+  double? get ownNameSize => (prefs.data['noms'] as num?)?.toDouble().clamp(.9, 2);
+
+  void setTextSize(double v) => _resize('texte', v);
+  void setNameSize(double? v) => _resize('noms', v);
+  void _resize(String key, double? v) {
+    prefs.set(key, v);
+    readSizes();
+    revision++;
+    notifyListeners();
+  }
+
+  void readSizes() => drawingScale = ownNameSize ?? textSize;
 
   void setLook(Look l) {
     prefs.set('themeAuto', false);

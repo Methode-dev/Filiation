@@ -57,9 +57,9 @@ On a Mac, first drag Filiation into the Applications folder and try to open it. 
 
 ## Start your tree · Commencer votre arbre
 
-[First steps](docs/guide/en/first-steps.md) walks you through the first ten minutes, with pictures.
+[First steps](docs/guide/en/first-steps.md) walks you through the first ten minutes, with pictures. The same guide is inside the program: press F1.
 
-> [Premiers pas](docs/guide/fr/premiers-pas.md) vous accompagne pendant les dix premières minutes, avec des images.
+> [Premiers pas](docs/guide/fr/premiers-pas.md) vous accompagne pendant les dix premières minutes, avec des images. Le même guide est dans le programme : appuyez sur F1.
 
 If you use Heredis, click “Come from another program” and choose your tree’s folder, whose name ends in “.hmw”. Filiation makes its own copy and leaves the Heredis tree untouched.
 

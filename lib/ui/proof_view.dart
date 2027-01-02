@@ -15,6 +15,7 @@ import '../report/chain.dart';
 import '../report/report.dart' show Report;
 import '../report/writers.dart';
 import '../model/tree.dart';
+import 'guide.dart';
 import 'batch.dart' show sayDone;
 import 'deed_view.dart';
 import 'forms.dart';
@@ -85,7 +86,7 @@ class _Frame extends StatelessWidget {
 /// Ce qui prouve chacun de ces liens, et les actes encore à relire.
 Future<void> showProofs(BuildContext context, AppState st, List<Link> links) => showDialog<void>(
     context: context,
-    builder: (_) => ListenableBuilder(
+    builder: (_) => HelpTopic('preuve', child: ListenableBuilder(
         listenable: st,
         builder: (ctx, _) {
           // L'arbre a pu changer entre-temps.
@@ -94,7 +95,7 @@ Future<void> showProofs(BuildContext context, AppState st, List<Link> links) => 
           return _Frame(links.length == 1 ? tr('Preuves du lien', 'Evidence for this link') : tr('Preuves des liens', 'Evidence for these links'), [
             for (final (i, l) in live.indexed) ...[if (i > 0) const SizedBox(height: 22), _LinkProofs(st, l)],
           ]);
-        }));
+        })));
 
 class _LinkProofs extends StatelessWidget {
   final AppState st;
@@ -256,7 +257,7 @@ class _Ask extends StatelessWidget {
 /// Un acte qui vient d'être saisi ou relu : prouve-t-il chacun de ces liens ?
 Future<void> askLinks(BuildContext context, AppState st, List<Link> links, Citation cite) => showDialog<void>(
     context: context,
-    builder: (_) => ListenableBuilder(
+    builder: (_) => HelpTopic('preuve', child: ListenableBuilder(
         listenable: st,
         builder: (ctx, _) {
           final all = Proofs.of(st.tree), page = fold(cite.page ?? '');
@@ -273,12 +274,12 @@ Future<void> askLinks(BuildContext context, AppState st, List<Link> links, Citat
             Padding(padding: const EdgeInsets.only(top: 10), child: CitationView(st, cite)),
             ...cards,
           ]);
-        }));
+        })));
 
 /// Relire un acte cité pour tous les liens qu'il peut prouver.
 Future<void> reviewActs(BuildContext context, AppState st, List<Link> links, List<Act> acts) => showDialog<void>(
     context: context,
-    builder: (_) => ListenableBuilder(
+    builder: (_) => HelpTopic('preuve', child: ListenableBuilder(
         listenable: st,
         builder: (ctx, _) => _Frame(tr('Relire l’acte', 'Review the record'), [
               for (final old in acts)
@@ -288,7 +289,7 @@ Future<void> reviewActs(BuildContext context, AppState st, List<Link> links, Lis
                       if (st.tree.persons[c.id] case final child?)
                         if (st.tree.persons[p.id] case final parent? when child.parents.contains(parent) && Proofs.of(st.tree).acts(child).any((x) => x.cite.node == a.cite.node)) (child, parent)
                   ], a),
-            ])));
+            ]))));
 
 /// Le même acte dans la version présente de l'arbre.
 Act? _fresh(AppState st, Act a) {
@@ -307,7 +308,7 @@ Future<void> editProof(BuildContext context, AppState st, Link l, {Proof? old, A
   final passage = TextEditingController(text: old?.passage ?? Proofs.passage(act?.cite.quote, l.$2) ?? '');
   final what = ValueNotifier(role ?? old?.role ?? ProofRole.proves), quality = ValueNotifier(old?.quality ?? act?.cite.quality);
   final titles = [for (final s in st.tree.sources.values) s.title]..sort((a, b) => fold(a).compareTo(fold(b)));
-  return showForm(context,
+  return showForm(context, topic: 'preuve',
       title: old == null ? tr('Ajouter une preuve', 'Add evidence') : tr('Modifier la preuve', 'Edit evidence'),
       watch: Listenable.merge([title, remark, what, quality]),
       children: [
@@ -358,7 +359,7 @@ Future<void> editProof(BuildContext context, AppState st, Link l, {Proof? old, A
 // ------------------------------------------------------------ chemin de preuve
 
 /// La suite des liens entre deux personnes, avec ce qui prouve chacun.
-Future<void> showChain(BuildContext context, AppState st, Person a, [Person? b]) => showDialog<void>(context: context, builder: (_) => _Chain(st, a.id, (b ?? st.root).id));
+Future<void> showChain(BuildContext context, AppState st, Person a, [Person? b]) => showDialog<void>(context: context, builder: (_) => HelpTopic('chemin', child: _Chain(st, a.id, (b ?? st.root).id)));
 
 class _Chain extends StatefulWidget {
   final AppState st;

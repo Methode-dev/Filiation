@@ -26,7 +26,11 @@ GED=my-tree.ged SHOTS=/some/folder flutter test
 
 `flutter test tool/guide_images.dart` then `tool/guide_images.sh` do the same for the guides, in both languages. `test/docs_test.dart` checks their links, and that every button they quote exists in the program.
 
+The guide is also bundled with the program: `docs/guide` is read by `lib/ui/guide.dart`, without a connection. It only understands headings, paragraphs, lists, tables, links and pictures. A new page goes in `guidePages`, in both languages with the same sections. `<!-- montrer: name -->` under a heading adds the button that points at a place on screen; the places are listed in `lib/ui/guide_spots.dart`. `HelpTopic` says which page F1 opens.
+
 > `flutter test tool/guide_images.dart` puis `tool/guide_images.sh` font de même pour les guides, dans les deux langues. `test/docs_test.dart` contrôle leurs liens, et que chaque bouton cité existe dans le programme.
+>
+> Le guide est aussi livré avec le programme : `lib/ui/guide.dart` lit `docs/guide`, sans connexion. Il ne comprend que les titres, les paragraphes, les listes, les tableaux, les liens et les images. Une nouvelle page s'ajoute à `guidePages`, dans les deux langues et avec les mêmes parties. `<!-- montrer: nom -->` sous un titre ajoute le bouton qui désigne un endroit de l'écran ; ces endroits sont dans `lib/ui/guide_spots.dart`. `HelpTopic` dit quelle page F1 ouvre.
 
 ## How it works · Fonctionnement
 

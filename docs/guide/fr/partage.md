@@ -6,6 +6,8 @@ Filiation peut garder le même arbre sur deux ordinateurs, ou entre plusieurs me
 
 ## Sur le premier ordinateur
 
+<!-- montrer: partage -->
+
 Ouvrez l'arbre, puis « Plusieurs appareils » dans le menu.
 
 ![La fenêtre Plusieurs appareils](images/devices.jpg)

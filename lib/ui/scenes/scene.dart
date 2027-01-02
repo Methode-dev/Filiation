@@ -93,28 +93,30 @@ TextPainter layoutName(Person p, TextStyle style, double maxWidth) {
   return full.didExceedMaxLines || full.maxIntrinsicWidth > maxWidth ? layoutText(p.shortName, style, maxWidth: maxWidth) : full;
 }
 
-TextPainter layoutText(String t, TextStyle style, {double maxWidth = 400}) {
+TextPainter layoutText(String t, TextStyle style, {double? maxWidth}) {
+  final width = maxWidth ?? 400 * max(1.0, drawingScale);
   if (_texts.length > 6000) _texts.clear();
   return _texts.putIfAbsent(
-      (t, style, maxWidth),
+      (t, style, width),
       () => TextPainter(
           text: TextSpan(text: t, style: style), textDirection: TextDirection.ltr, maxLines: 1, ellipsis: '…')
-        ..layout(maxWidth: maxWidth));
+        ..layout(maxWidth: width));
 }
 
-/// Styles du dessin, refaits quand le thème change.
+/// Styles du dessin, refaits quand le thème ou la taille change.
 class _Styles {
   final Look look = C.look;
-  static const _base = TextStyle(fontFamily: 'Bricolage', fontSize: 13, height: 1.2, fontWeight: FontWeight.w600);
+  final double k = drawingScale;
+  late final _base = TextStyle(fontFamily: 'Bricolage', fontSize: 13 * k, height: 1.2, fontWeight: FontWeight.w600);
   late final label = _base.copyWith(color: C.wool, shadows: [for (final b in const [3.0, 6.0, 6.0]) Shadow(color: C.cloth, blurRadius: b)]);
   late final chip = _base.copyWith(color: C.deep);
-  late final card = _base.copyWith(color: C.cloth, fontSize: 13.5);
-  late final cardDim = _base.copyWith(color: C.inkDim, fontSize: 12, fontWeight: FontWeight.w400);
+  late final card = _base.copyWith(color: C.cloth, fontSize: 13.5 * k);
+  late final cardDim = _base.copyWith(color: C.inkDim, fontSize: 12 * k, fontWeight: FontWeight.w400);
   late final axis = _base.copyWith(color: C.dim);
 }
 
 _Styles? _cached;
-_Styles get _styles => identical(_cached?.look, C.look) ? _cached! : _cached = _Styles();
+_Styles get _styles => identical(_cached?.look, C.look) && _cached!.k == drawingScale ? _cached! : _cached = _Styles();
 TextStyle get labelStyle => _styles.label;
 TextStyle get chipStyle => _styles.chip;
 TextStyle get cardStyle => _styles.card;

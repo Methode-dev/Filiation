@@ -14,14 +14,15 @@ import '../assistant/proposal.dart';
 import '../i18n.dart';
 import '../model/tree.dart';
 import '../update.dart' show revealFile;
+import 'guide.dart';
 import 'deed_view.dart';
 import 'person_card.dart' show Linked, RefTag, showMedia;
 import 'state.dart';
 import 'theme.dart';
 
-Future<void> showAssistant(BuildContext context, AppState st) => showDialog<void>(context: context, builder: (_) => _Settings(st));
+Future<void> showAssistant(BuildContext context, AppState st) => showDialog<void>(context: context, builder: (_) => HelpTopic('assistant', child: _Settings(st)));
 /// [find] : la référence à montrer d'abord.
-Future<void> showProposals(BuildContext context, AppState st, {String? find}) => showDialog<void>(context: context, builder: (_) => _Review(st, find));
+Future<void> showProposals(BuildContext context, AppState st, {String? find}) => showDialog<void>(context: context, builder: (_) => HelpTopic('propositions', child: _Review(st, find)));
 
 class _Settings extends StatefulWidget {
   final AppState st;

@@ -6,10 +6,10 @@ import 'dart:async';
 import 'dart:io';
 
 import 'package:flutter/material.dart';
-import 'package:url_launcher/url_launcher.dart';
 
 import '../i18n.dart';
 import '../update.dart';
+import 'guide.dart';
 import 'state.dart';
 import 'theme.dart';
 
@@ -23,9 +23,6 @@ bool mustGreet(Prefs prefs, String? seen, {required bool known}) {
   if (!beginner) prefs.set(_key, true);
   return beginner;
 }
-
-Uri guidePage({bool first = false}) => Uri.https('github.com',
-    '/Methode-dev/Filiation/blob/main/docs/guide/${first ? tr('fr/premiers-pas.md', 'en/first-steps.md') : tr('fr/README.md', 'en/README.md')}');
 
 Future<void> showFirstSteps(BuildContext context, AppState st) {
   st.greet = false;
@@ -43,7 +40,7 @@ Future<void> showFirstSteps(BuildContext context, AppState st) {
   ];
   return showDialog<void>(
       context: context,
-      builder: (ctx) => AlertDialog(
+      builder: (ctx) => HelpTopic('premiers-pas', child: AlertDialog(
               title: Text(tr('Premiers pas', 'First steps')),
               content: SizedBox(
                   width: 520,
@@ -60,7 +57,7 @@ Future<void> showFirstSteps(BuildContext context, AppState st) {
                     Text(tr('Vous retrouverez ces conseils à l’accueil, et dans le menu sous « Aide ».', 'You will find these tips again on the start screen, and in the menu under “Help”.'), style: small),
                   ]))),
               actions: [
-                TextButton(onPressed: () => unawaited(launchUrl(guidePage(first: true))), child: Text(tr('Guide illustré', 'Illustrated guide'))),
+                TextButton(onPressed: () => unawaited(showGuide(ctx, st, topic: 'premiers-pas')), child: Text(tr('Guide illustré', 'Illustrated guide'))),
                 FilledButton(onPressed: () => Navigator.pop(ctx), child: Text(st.isOpen ? tr('Commencer', 'Get started') : tr('Fermer', 'Close'))),
-              ]));
+              ])));
 }

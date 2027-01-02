@@ -6,6 +6,8 @@ Filiation can keep the same tree on two computers, or between several members of
 
 ## On the first computer
 
+<!-- montrer: partage -->
+
 Open the tree, then “Several devices” in the menu.
 
 ![The Several devices window](images/devices.jpg)

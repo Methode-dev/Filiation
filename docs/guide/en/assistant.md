@@ -6,6 +6,8 @@ An assistant such as Claude can read the open tree and make suggestions. It chan
 
 ## Connect it
 
+<!-- montrer: assistant -->
+
 Open “AI assistants” in the menu and turn on “Allow the connection”.
 
 ![The assistant settings](images/assistant.jpg)

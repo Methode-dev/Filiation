@@ -12,6 +12,8 @@ Dans l'onglet « Recherches » du journal, « Tous les dépôts » permet de n'a
 
 ## Décrire un registre
 
+<!-- montrer: journal -->
+
 Un registre se décrit une fois : ouvrez l'onglet « Registres », puis « Ajouter un registre ».
 
 ![La liste des registres](images/registers.jpg)

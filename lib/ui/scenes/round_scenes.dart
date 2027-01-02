@@ -142,8 +142,8 @@ class WheelScene extends Scene {
         maxLines: 4,
         ellipsis: '…',
         text: TextSpan(children: [
-          TextSpan(text: m.state.root.name, style: cardStyle.copyWith(fontSize: 15, fontWeight: FontWeight.w800, color: sel ? C.deep : null)),
-          TextSpan(text: '\n${m.state.root.span}', style: cardDim.copyWith(color: sel ? C.deep : null))
+          TextSpan(text: m.state.root.name, style: cardStyle.copyWith(fontSize: _largest(m.state.root.name.split(' ').fold('', (a, b) => b.length > a.length ? b : a), min(15, 15 * drawingScale), 15 * drawingScale, (_) => _hub * 1.5), fontWeight: FontWeight.w800, color: sel ? C.deep : null)),
+          TextSpan(text: '\n${m.state.root.span}', style: cardDim.copyWith(fontSize: 12 * min(drawingScale, 1.5), color: sel ? C.deep : null))
         ]))
       ..layout(maxWidth: _hub * 1.55);
     lines.paint(c, Offset(-lines.width / 2, -lines.height / 2));
@@ -154,9 +154,12 @@ class WheelScene extends Scene {
     final radial = x.gen > 3;
     final r = (r0 + r1) / 2;
     final high = radial ? w * r0 : r1 - r0;
-    final size = radial ? min(14.0, high * .42) : (x.gen == 1 ? 15.0 : 13.5);
+    final base = radial ? min(14.0, high * .42) : (x.gen == 1 ? 15.0 : 13.5);
     // Un texte droit dans un anneau : la corde compte autant que l'arc.
-    final room = radial ? r1 - r0 - 10 : min(w * r * .94 - 8, 2 * sqrt(max(0, r1 * r1 - pow(r + size, 2))) - 4);
+    double roomAt(double size) => radial ? r1 - r0 - 10 : min(w * r * .94 - 8, 2 * sqrt(max(0, r1 * r1 - pow(r + size, 2))) - 4);
+    // Agrandi tant que le nom tient dans sa case, qui ne grandit pas.
+    final size = drawingScale <= 1 ? base * drawingScale : _largest(p.shortName, base, min(base * drawingScale, high * .6), roomAt);
+    final room = roomAt(size);
     if (size * scale < (export ? 2 : 5.5)) return;
     final st = cardStyle.copyWith(fontSize: size, color: ink);
     final two = high > size * 2.5;
@@ -181,6 +184,14 @@ class WheelScene extends Scene {
   }
 }
 
+/// La plus grande taille, entre [least] et [most], où [name] tient encore.
+double _largest(String name, double least, double most, double Function(double) room) {
+  for (var s = most; s > least; s -= 1) {
+    if (layoutText(name, cardStyle.copyWith(fontSize: s), maxWidth: 4000).width <= room(s)) return s;
+  }
+  return least;
+}
+
 enum _Tie { parent, partner, child, sibling, record }
 
 /// L'entourage : parents en haut, conjoints à droite, enfants en bas,
@@ -192,7 +203,7 @@ class RelationScene extends Scene {
   final List<(Person, Person, _Tie)> _links = [];
   bool _blood((Person, Person, _Tie) l) => switch (l.$3) { _Tie.parent => l.$1.bondWith(l.$2) == Bond.birth, _Tie.child => l.$2.bondWith(l.$1) == Bond.birth, _ => true };
   final List<double> _rings = [];
-  static const _w = 164.0, _h = 36.0;
+  final double _w = 164 * max(1, drawingScale), _h = 36 * max(1, drawingScale);
 
   RelationScene(this.state) {
     final root = state.root;
@@ -231,7 +242,7 @@ class RelationScene extends Scene {
     for (var d = 1; d <= state.depth; d++) {
       final n = level.values.where((v) => v == d).length;
       if (n == 0) break;
-      r = max(r + (d == 1 ? 165 : 200), n * 74 / (2 * pi));
+      r = max(r + (d == 1 ? 165 : 200), n * 74 * max(1, drawingScale) / (2 * pi));
       _rings.add(r);
     }
     void place(Person p, double from, double sweep) {
@@ -393,7 +404,7 @@ class RelationScene extends Scene {
       // Une ligne au-dessus plutôt que sous les boutons de droite.
       if (x > 24 && x + 34 + t.width > s.width - 236) {
         x = 24;
-        up += 22;
+        up += 22 * max(1, drawingScale);
       }
       final y = s.height - up, line = Paint()..strokeWidth = 2..color = C.trunk;
       if (tie == _Tie.parent) c.drawLine(Offset(x, y), Offset(x + 26, y), line..strokeWidth = 4.5);

@@ -6,6 +6,8 @@ Un assistant comme Claude peut lire l'arbre ouvert et vous faire des proposition
 
 ## Le relier
 
+<!-- montrer: assistant -->
+
 Ouvrez « Assistants IA » dans le menu et activez « Autoriser la connexion ».
 
 ![Le réglage des assistants](images/assistant.jpg)

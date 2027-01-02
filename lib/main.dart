@@ -3,6 +3,7 @@ import 'dart:io';
 import 'dart:ui';
 
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:flutter_localizations/flutter_localizations.dart';
 import 'package:path/path.dart' as p;
 import 'package:path_provider/path_provider.dart';
@@ -11,8 +12,10 @@ import 'i18n.dart';
 import 'install.dart';
 import 'motion.dart';
 import 'news.dart';
+import 'ui/guide.dart';
 import 'ui/home.dart';
 import 'ui/scenes/scene.dart';
+import 'ui/reading.dart';
 import 'ui/settings.dart';
 import 'ui/state.dart';
 import 'ui/theme.dart';
@@ -93,6 +96,7 @@ class _FiliationAppState extends State<FiliationApp> with WidgetsBindingObserver
   void initState() {
     super.initState();
     WidgetsBinding.instance.addObserver(this);
+    HardwareKeyboard.instance.addHandler(_key);
     widget.state.followSystem(_dark, quiet: true);
     if (widget.news.isNotEmpty) {
       WidgetsBinding.instance.addPostFrameCallback((_) {
@@ -122,6 +126,15 @@ class _FiliationAppState extends State<FiliationApp> with WidgetsBindingObserver
     });
   }
 
+  /// Le guide et la taille du texte répondent partout, fenêtres comprises.
+  bool _key(KeyEvent e) {
+    if (resizeText(widget.state, e)) return true;
+    final c = _nav.currentState?.overlay?.context;
+    if (c == null || !asksHelp(e) || widget.state.mustChooseLook) return false;
+    unawaited(showGuide(c, widget.state, topic: HelpTopic.current));
+    return true;
+  }
+
   bool get _dark => WidgetsBinding.instance.platformDispatcher.platformBrightness == Brightness.dark;
   @override
   void didChangePlatformBrightness() => widget.state.followSystem(_dark);
@@ -145,6 +158,7 @@ class _FiliationAppState extends State<FiliationApp> with WidgetsBindingObserver
 
   @override
   void dispose() {
+    HardwareKeyboard.instance.removeHandler(_key);
     WidgetsBinding.instance.removeObserver(this);
     widget.state.share.arrived.removeListener(_arrived);
     widget.state.removeListener(_announce);
@@ -167,7 +181,7 @@ class _FiliationAppState extends State<FiliationApp> with WidgetsBindingObserver
           localizationsDelegates: GlobalMaterialLocalizations.delegates,
           builder: (context, child) => ValueListenableBuilder(
               valueListenable: calmed,
-              builder: (_, calm, __) => MediaQuery(data: MediaQuery.of(context).copyWith(disableAnimations: calm || MediaQuery.disableAnimationsOf(context)), child: child!)),
+              builder: (_, calm, __) => MediaQuery(data: MediaQuery.of(context).copyWith(textScaler: ownScaler(MediaQuery.textScalerOf(context), widget.state.textSize), disableAnimations: calm || MediaQuery.disableAnimationsOf(context)), child: child!)),
           home: Column(children: [
             Expanded(child: widget.state.mustChooseLook ? FirstLook(widget.state) : widget.state.isOpen ? Workspace(widget.state) : Home(widget.state)),
             UpdateBar(widget.state),

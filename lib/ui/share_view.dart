@@ -15,10 +15,11 @@ import '../i18n.dart';
 import '../model/tree.dart';
 import '../share/ledger.dart';
 import '../share/sync.dart';
+import 'guide.dart';
 import 'state.dart';
 import 'theme.dart';
 
-Future<void> showShare(BuildContext context, AppState st, {List<(Cloud, Directory)>? clouds, SharedPlace? join}) => showDialog<void>(context: context, builder: (_) => ShareView(st, clouds: clouds, join: join));
+Future<void> showShare(BuildContext context, AppState st, {List<(Cloud, Directory)>? clouds, SharedPlace? join}) => showDialog<void>(context: context, builder: (_) => HelpTopic('partage', child: ShareView(st, clouds: clouds, join: join)));
 
 /// Ce qu'il faut faire une fois, service par service.
 ({List<String> here, List<String> there, String? url, String? note}) cloudGuide(Cloud c, {String? system}) {

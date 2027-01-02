@@ -3,6 +3,7 @@ import 'package:flutter/material.dart';
 import '../i18n.dart';
 import '../install.dart';
 import '../update.dart';
+import 'guide.dart';
 import 'state.dart';
 import 'theme.dart';
 import 'workspace.dart';
@@ -25,7 +26,7 @@ String _isolated() => tr('Pour les mises à jour automatiques, glissez Filiation
 
 /// Annonce une nouvelle version au centre de la fenêtre, et suit l'installation.
 /// Un clic à côté ne la ferme pas : il faut choisir.
-Future<void> showUpdate(BuildContext context, AppState st) => showDialog<void>(context: context, barrierDismissible: false, builder: (_) => _Update(st));
+Future<void> showUpdate(BuildContext context, AppState st) => showDialog<void>(context: context, barrierDismissible: false, builder: (_) => HelpTopic('mise-a-jour', child: _Update(st)));
 
 class _Update extends StatelessWidget {
   final AppState st;
@@ -126,7 +127,7 @@ Future<void> _restart(BuildContext context, AppState st) async {
 }
 
 /// Version installée, contrôle à la demande et réglage du démarrage.
-Future<void> showUpdates(BuildContext context, AppState st) => showDialog<void>(context: context, builder: (_) => _Updates(st));
+Future<void> showUpdates(BuildContext context, AppState st) => showDialog<void>(context: context, builder: (_) => HelpTopic('mise-a-jour', child: _Updates(st)));
 
 class _Updates extends StatefulWidget {
   final AppState st;

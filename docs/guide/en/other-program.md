@@ -6,6 +6,8 @@ Filiation works on a GEDCOM file, the format genealogy programs share. Keep your
 
 ## Heredis
 
+<!-- montrer: import -->
+
 Filiation reads a Heredis tree directly. Close Heredis, then click “Come from another program” on the start screen or in the menu.
 
 ![Choosing the program you come from](images/import.jpg)

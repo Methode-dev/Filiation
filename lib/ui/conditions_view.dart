@@ -6,12 +6,13 @@ import 'package:flutter/material.dart';
 
 import '../i18n.dart';
 import '../model/conditions.dart';
+import 'guide.dart';
 import 'forms.dart';
 import 'person_card.dart' show MenuBtn;
 import 'state.dart';
 import 'theme.dart';
 
-Future<void> showConditions(BuildContext context, AppState st) => showDialog<void>(context: context, builder: (_) => _Editor(st));
+Future<void> showConditions(BuildContext context, AppState st) => showDialog<void>(context: context, builder: (_) => HelpTopic('filtrer', child: _Editor(st)));
 
 /// Rappel des conditions en place, commun à l'onglet Filtrer et aux chiffres.
 class ConditionsLine extends StatelessWidget {
@@ -38,7 +39,7 @@ class SavedFilters extends StatelessWidget {
 
   Future<void> _save(BuildContext context) {
     final name = TextEditingController(text: st.filterText);
-    return showForm(context, title: tr('Enregistrer ce filtre', 'Save this filter'), watch: name, children: [
+    return showForm(context, topic: 'filtrer', title: tr('Enregistrer ce filtre', 'Save this filter'), watch: name, children: [
       field(name, tr('Nom du filtre', 'Filter name'), focus: true),
       const SizedBox(height: 8),
       ListenableBuilder(

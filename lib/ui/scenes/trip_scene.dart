@@ -230,7 +230,7 @@ class TripScene extends Scene {
     }
     final labels = Labels(s);
     for (final (o, t, n) in _names) {
-      final size = (13 + min(5.0, sqrt(n) * .6)) * scale;
+      final size = (13 + min(5.0, sqrt(n) * .6)) * scale * (m.export ? 1 : drawingScale);
       final text = layoutText(t, labelStyle.copyWith(fontSize: size.roundToDouble()));
       final at = o + shift + Offset(-text.width / 2, 0);
       final double x = at.dx + text.width < 0 || at.dx > s.width ? at.dx : at.dx.clamp(4.0, max(4.0, s.width - text.width - 4)).toDouble();
@@ -263,7 +263,7 @@ class TripScene extends Scene {
 
   void _tip(Canvas c, Size s, Dot d, Offset o) {
     final face = trip.face(d.p), age = ageAt(d.p, trip.year);
-    final a = layoutText(d.p.name, cardStyle, maxWidth: 260), b = layoutText([d.w.spot.name, if (age.isNotEmpty) age].join(', '), cardDim, maxWidth: 260);
+    final a = layoutText(d.p.name, cardStyle, maxWidth: 260 * max(1, drawingScale)), b = layoutText([d.w.spot.name, if (age.isNotEmpty) age].join(', '), cardDim, maxWidth: 260 * max(1, drawingScale));
     final side = face == null ? 0.0 : 54.0;
     final w = max(a.width, b.width) + 22 + (face == null ? 0.0 : side + 9), h = max<double>(a.height + b.height + 14, side + 12);
     var at = o + const Offset(14, 14);

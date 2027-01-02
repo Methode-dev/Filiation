@@ -2,6 +2,8 @@
 
 [Guide](README.md) · [English](../en/times.md)
 
+<!-- montrer: epoques -->
+
 Le bouton « Époques », marqué d'une horloge à côté de « Cadre », place chacun sur la carte, année par année.
 
 ![La carte en 1875](images/times.jpg)
@@ -18,6 +20,8 @@ Une personne sans aucun événement à la fois daté et localisé n'apparaît pa
 
 ## Les croisements
 
+<!-- montrer: croisements -->
+
 « Croisements » cherche où deux branches de votre ascendance ont vécu dans la même commune au même moment, avant de s'unir.
 
 ![Les croisements entre branches](images/crossings.jpg)
@@ -31,6 +35,8 @@ Un croisement ne prouve pas une rencontre, surtout dans une grande ville. C'est 
 Sous l'année, Filiation rappelle un événement de l'époque. La liste se complète et se corrige avec « Modifier le contexte historique ». Elle sert à tous vos arbres et reste sur votre ordinateur.
 
 ## La vidéo
+
+<!-- montrer: video -->
 
 « Vidéo » enregistre la carte en MP4. Choisissez les années, la durée et le format, puis cliquez sur « Créer la vidéo ».
 

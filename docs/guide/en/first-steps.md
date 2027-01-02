@@ -16,6 +16,8 @@ When your first tree opens, a “First steps” window sums up the basics. It is
 
 ## 2. Add a parent
 
+<!-- montrer: ajouter -->
+
 Click someone. Their card opens on the left, and a red thread links them to the central person.
 
 ![A person's card](images/card.jpg)
@@ -27,6 +29,8 @@ Click “Add”, then “Father”, “Mother”, “Partner” or “Child”.
 A given name or a surname is enough. Write dates the way you say them: `12 March 1874`, `about 1850`, `before 1900`. If the person is already in the tree, pick them at the bottom of the form instead of typing them again.
 
 ## 3. Enter a record
+
+<!-- montrer: acte -->
 
 Open the menu (the three lines at the top of the panel) and choose “Enter a record”.
 
@@ -46,11 +50,15 @@ There is nothing to do. Filiation writes every change to your file, and “Saved
 
 ## 5. Know where the copies are
 
+<!-- montrer: sauvegardes -->
+
 Before the first change of each session, Filiation copies your tree into a folder next to it, whose name ends in “sauvegardes”. In the menu, “Go back to a backup” shows these copies and what each one would change.
 
 They are on the same disk as the tree. If that disk fails, everything goes, so now and then copy your `.ged` file, the folder whose name ends in “médias” and the `bloc-notes` file, if there is one, to a USB stick.
 
 ## 6. Jot something down
+
+<!-- montrer: bloc-notes -->
 
 The small notepad icon at the bottom right opens the notepad over any view. Click it again, or press Esc, to close it.
 

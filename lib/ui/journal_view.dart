@@ -6,6 +6,7 @@ import 'package:flutter/material.dart';
 import '../i18n.dart';
 import '../model/research.dart';
 import '../model/tree.dart';
+import 'guide_spots.dart';
 import 'event_picker.dart';
 import 'forms.dart';
 import 'person_card.dart' show Linked, MenuBtn;
@@ -124,7 +125,7 @@ class _JournalViewState extends State<JournalView> {
     return Padding(
         padding: const EdgeInsets.fromLTRB(24, 78, 24, 0),
         child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-          _parts(),
+          GuideSpot('journal', child: _parts()),
           const SizedBox(height: 14),
           if (st.journalPart == JournalPart.strengthen)
             Expanded(child: ConsolidateView(st))

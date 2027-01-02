@@ -8,6 +8,7 @@ import 'package:flutter/material.dart';
 import '../i18n.dart';
 import '../model/travels.dart';
 import '../model/tree.dart';
+import 'guide_spots.dart';
 import 'context_view.dart';
 import 'crossing_view.dart';
 import 'panel.dart';
@@ -133,7 +134,7 @@ class TripBar extends StatelessWidget {
       on: true,
       onTap: trip.playing ? trip.pause : trip.play);
 
-  Widget _film() => Btn(icon: Icons.movie_outlined, label: tr('Vidéo', 'Video'), tip: tr('Exporter cette carte en vidéo', 'Export this map as a video'), onTap: onFilm);
+  Widget _film() => GuideSpot('video', child: Btn(icon: Icons.movie_outlined, label: tr('Vidéo', 'Video'), tip: tr('Exporter cette carte en vidéo', 'Export this map as a video'), onTap: onFilm));
 
   Widget _span(BuildContext context) => PopupMenuButton<int>(
       tooltip: tr('Combien d’années une trace rend une présence probable', 'How many years a trace makes a presence probable'),
@@ -264,7 +265,7 @@ class _TripPanelState extends State<TripPanel> {
                   st.filter.direct = true;
                   st.applyFilter();
                 }),
-            Btn(icon: Icons.join_inner, label: tr('Croisements', 'Crossings'), tip: tr('Où deux branches ont vécu en même temps', 'Where two branches lived at the same time'), onTap: () => trip.showCrossings(true)),
+            GuideSpot('croisements', child: Btn(icon: Icons.join_inner, label: tr('Croisements', 'Crossings'), tip: tr('Où deux branches ont vécu en même temps', 'Where two branches lived at the same time'), onTap: () => trip.showCrossings(true))),
           ]),
           if (places.isEmpty)
             Padding(

@@ -2,6 +2,8 @@
 
 [Guide](README.md) · [English](../en/lines.md)
 
+<!-- montrer: lignees -->
+
 Filiation donne une couleur à chaque grande branche de l'ascendance. Un ancêtre garde la même dans les arbres, sur la carte et dans la vidéo.
 
 ![La roue, une couleur par lignée](images/lines.jpg)

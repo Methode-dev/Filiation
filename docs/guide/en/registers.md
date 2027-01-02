@@ -12,6 +12,8 @@ In the “Research” tab of the journal, “All repositories” lets you show o
 
 ## Describe a register
 
+<!-- montrer: journal -->
+
 A register is described once: open the “Registers” tab, then “Add a register”.
 
 ![The list of registers](images/registers.jpg)

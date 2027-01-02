@@ -11,6 +11,7 @@ import '../gedcom/store.dart';
 import '../i18n.dart';
 import '../news.dart';
 import '../update.dart';
+import 'guide.dart';
 import 'look.dart';
 import 'scenes/scene.dart' show drawWool;
 import 'state.dart';
@@ -20,7 +21,7 @@ final _json = XTypeGroup(label: 'JSON', extensions: const ['json'], uniformTypeI
 
 // -------------------------------------------------------------------- thèmes
 
-Future<void> showThemes(BuildContext context, AppState st) => showDialog<void>(context: context, builder: (_) => _Themes(st));
+Future<void> showThemes(BuildContext context, AppState st) => showDialog<void>(context: context, builder: (_) => HelpTopic('couleurs', child: _Themes(st)));
 
 class _Themes extends StatefulWidget {
   final AppState st;
@@ -292,7 +293,7 @@ Future<void> showNews(BuildContext context, List<(String, List<(String, String)>
 
 // ------------------------------------------------------------------- médias
 
-Future<void> showMediaPlaces(BuildContext context, AppState st) => showDialog<void>(context: context, builder: (_) => _Places(st));
+Future<void> showMediaPlaces(BuildContext context, AppState st) => showDialog<void>(context: context, builder: (_) => HelpTopic('medias', child: _Places(st)));
 
 class _Places extends StatefulWidget {
   final AppState st;

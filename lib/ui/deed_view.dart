@@ -19,6 +19,7 @@ import '../model/deed.dart';
 import '../model/proof.dart';
 import '../model/tree.dart';
 import '../model/witness.dart';
+import 'guide.dart';
 import 'batch.dart' show sayDone;
 import 'forms.dart';
 import 'person_card.dart' show MenuBtn;
@@ -32,7 +33,7 @@ Future<void> showDeed(BuildContext context, AppState st, {Person? about, Proposa
   if (refuses(st)) return Future.value();
   final d = start ?? (from == null ? Deed(about == null || about.birth == null ? DeedKind.birth : DeedKind.marriage) : Deed.fromJson(from.data) ?? Deed(DeedKind.birth));
   if (about != null) fillParty(d, Who.main, about);
-  return showDialog<void>(context: context, barrierDismissible: false, builder: (_) => DeedView(st, d, from: from, picture: [if (st.path != null) from?.image ?? picture].nonNulls.where((f) => File(f).existsSync()).firstOrNull, bar: ScaffoldMessenger.of(context)));
+  return showDialog<void>(context: context, barrierDismissible: false, builder: (_) => HelpTopic('acte', child: DeedView(st, d, from: from, picture: [if (st.path != null) from?.image ?? picture].nonNulls.where((f) => File(f).existsSync()).firstOrNull, bar: ScaffoldMessenger.of(context))));
 }
 
 void fillParty(Deed d, Who w, Person p) => d[w]

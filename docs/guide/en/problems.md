@@ -30,6 +30,8 @@ Filiation has no paid certificate from Microsoft or Apple, so your computer warn
 
 ## Pictures are missing
 
+<!-- montrer: medias -->
+
 Open “Media location” in the menu, then “Choose the new folder”. Filiation looks in the folders inside it too.
 
 ## The update failed

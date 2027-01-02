@@ -6,6 +6,8 @@ Filiation travaille sur un fichier GEDCOM, le format commun aux logiciels de gé
 
 ## Heredis
 
+<!-- montrer: import -->
+
 Filiation lit directement l'arbre d'Heredis. Fermez Heredis, puis cliquez sur « Venir d'un autre logiciel » à l'accueil ou dans le menu.
 
 ![Le choix du logiciel d'origine](images/import.jpg)

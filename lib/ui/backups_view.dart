@@ -9,12 +9,13 @@ import '../i18n.dart';
 import '../gedcom/node.dart';
 import '../model/refs.dart' show isPersonRef;
 import '../model/tree.dart';
+import 'guide.dart';
 import 'state.dart';
 import 'theme.dart';
 
 Future<void> showBackups(BuildContext context, AppState st) async {
   await st.flush();
-  if (context.mounted) await showDialog<void>(context: context, builder: (_) => _Backups(st));
+  if (context.mounted) await showDialog<void>(context: context, builder: (_) => HelpTopic('sauvegardes', child: _Backups(st)));
 }
 
 /// Fiches absentes de la copie, fiches qu'elle seule contient, fiches changées.

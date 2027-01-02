@@ -122,8 +122,9 @@ La 1.0.0 reprend la rc.2 au numéro près, avec ses notes et ses documents. Le r
 - Gramps, Heredis et un compte Geneanet pour relire les exports.
 - Un certificat Apple et un certificat Windows pour supprimer les alertes de sécurité, tous deux payants.
 
-## Idées pour la 1.1
+## Idées réalisées dans la 1.2
 
 - Saisie au clavier, d'une fiche à l'autre sans la souris.
-- Taille du texte réglable dans Filiation, utile surtout sur Mac.
-- Noms agrandis dans les dessins d'arbre, qui ne suivent pas la taille du texte mais peuvent être zoomés.
+- Taille du texte réglable dans Filiation.
+- Noms agrandis dans les dessins, avec leur propre réglage.
+- Guide consultable dans le programme, avec une recherche et la touche F1.

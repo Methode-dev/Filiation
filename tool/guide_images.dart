@@ -16,11 +16,14 @@ import 'package:filiation/ui/film_dialog.dart';
 import 'package:filiation/ui/forms.dart';
 import 'package:filiation/ui/home.dart';
 import 'package:filiation/ui/import_view.dart';
+import 'package:filiation/ui/keyboard_entry.dart';
 import 'package:filiation/ui/look.dart';
 import 'package:filiation/ui/proof_view.dart';
 import 'package:filiation/ui/line_view.dart';
+import 'package:filiation/ui/reading.dart';
 import 'package:filiation/ui/share_view.dart';
 import 'package:filiation/ui/state.dart';
+import 'package:filiation/ui/theme.dart';
 import 'package:filiation/ui/workspace.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/rendering.dart';
@@ -55,6 +58,16 @@ void main() {
     }
 
     group(say('fr', 'en'), () {
+      testWidgets('confort', (t) async {
+        final (st, c) = await start(t);
+        unawaited(showTextSize(c, st));
+        await shoot(t, 'text-size');
+        Navigator.pop(c);
+        unawaited(enterFamily(c, st, st.root));
+        await shoot(t, 'keyboard');
+        drawingScale = 1;
+      });
+
       testWidgets('accueil', (t) async {
         final (st, c) = await start(t, open: false);
         await shoot(t, 'start');

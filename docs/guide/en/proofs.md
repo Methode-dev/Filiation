@@ -6,6 +6,8 @@ A tree can be full of correct dates and still have the wrong father. Filiation t
 
 ## Say what a record proves
 
+<!-- montrer: preuves -->
+
 On a person's card, an icon beside each parent gives the state of the link. Click it.
 
 ![The evidence for a link](images/proof.jpg)
@@ -26,6 +28,8 @@ For first-hand memory, such as your own grandparents, choose “Known in the fam
 A contradiction outweighs everything else: the link becomes contested, even if a record proved it. If you understand the mistake, click “Set aside with an explanation”. The contradiction stays visible, with your reason.
 
 ## Know where to start
+
+<!-- montrer: journal -->
 
 In “Journal”, the “To strengthen” tab ranks the missing records by how many ancestors depend on them.
 

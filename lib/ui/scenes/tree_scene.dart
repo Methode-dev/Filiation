@@ -63,11 +63,11 @@ class TreeScene extends Scene {
   @override
   bool get isotropic => false;
   @override
-  double get maxSx => 236;
+  double get maxSx => 236 * max(1, drawingScale);
   @override
-  double get maxSy => 46;
+  double get maxSy => 46 * max(1, drawingScale);
   @override
-  EdgeInsets get margin => EdgeInsets.fromLTRB(40, 100, max(190, layoutText(state.root.name, labelStyle).width + 30), 46);
+  EdgeInsets get margin => EdgeInsets.fromLTRB(40, 84 + 16 * max(1, drawingScale), max(190, layoutText(state.root.name, labelStyle).width + 30), 46);
   @override
   Rect get bounds =>
       Rect.fromLTRB(-layout.maxGen.toDouble(), 0, -layout.minGen.toDouble(), max(layout.rows, 1).toDouble());
@@ -80,8 +80,8 @@ class TreeScene extends Scene {
   @override
   Offset? whereIs(Person p) => at[p];
 
-  double _cardW(Camera c) => min(196, c.sx - 30);
-  bool _cards(Camera c) => c.sy >= 19 && c.sx >= 130;
+  double _cardW(Camera c) => min(196 * max(1, drawingScale), c.sx - 30);
+  bool _cards(Camera c) => c.sy >= 19 * max(1, drawingScale) && c.sx >= 130 * max(1, drawingScale);
 
   @override
   Person? hit(Offset p, Size s, Camera cam) {
@@ -120,7 +120,7 @@ class TreeScene extends Scene {
     for (var g = layout.minGen; g <= layout.maxGen; g++) {
       final x = cam.toScreen(Offset(-g.toDouble(), 0), s).dx;
       if (x < 0 || x > s.width || g % step != 0) continue;
-      c.drawLine(Offset(x, 96), Offset(x, s.height), Paint()..color = C.veil(0.071));
+      c.drawLine(Offset(x, 80 + 16 * max(1, drawingScale)), Offset(x, s.height), Paint()..color = C.veil(0.071));
     }
 
     final cardW = cards ? _cardW(cam) : 0.0;
@@ -201,7 +201,7 @@ class TreeScene extends Scene {
     if (cards) {
       for (final p in at.keys) {
         final o = pos[p]!;
-        if (view.contains(o)) _card(c, p, o, cardW, min(36.0, cam.sy - 5), m, onPath);
+        if (view.contains(o)) _card(c, p, o, cardW, min(36.0 * max(1, drawingScale), cam.sy - 5), m, onPath);
       }
     } else {
       final r = (cam.sy * .34).clamp(1.5, 7.0);
@@ -289,16 +289,17 @@ void paintCard(Canvas c, Rect r, Person p, Color color,
   }
   final left = r.left + 13, room = r.width - 20;
   final dim = selected ? cardDim.copyWith(color: C.deep) : cardDim, ink = selected ? cardStyle.copyWith(color: C.deep) : cardStyle;
-  if (r.height >= 31) {
-    layoutName(p, ink, room).paint(c, Offset(left, r.top + r.height / 2 - 16));
+  final k = drawingScale;
+  if (r.height >= 31 * max(1, k)) {
+    layoutName(p, ink, room).paint(c, Offset(left, r.top + r.height / 2 - 16 * k));
     final n = sosa == null || sosa.bitLength > 24 ? null : layoutText('$sosa', dim);
     if (n != null) n.paint(c, Offset(r.right - 7 - n.width, r.top + r.height / 2 + 1));
     layoutText(p.vitals, dim, maxWidth: room - (n == null ? 0 : n.width + 6)).paint(c, Offset(left, r.top + r.height / 2 + 1));
   } else {
-    final size = min(13.0, r.height * .72);
+    final size = min(13.0 * k, r.height * .72);
     final st = ink.copyWith(fontSize: size), ds = dim.copyWith(fontSize: size - 1);
     final years = layoutText(p.span, ds, maxWidth: room * .5);
-    final showYears = room > 150;
+    final showYears = room > 150 * max(1, k);
     final name = layoutName(p, st, (showYears ? room - years.width - 6 : room).floorToDouble());
     name.paint(c, Offset(left, r.center.dy - name.height / 2));
     if (showYears) years.paint(c, Offset(r.right - 7 - years.width, r.center.dy - years.height / 2));

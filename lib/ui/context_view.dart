@@ -13,6 +13,7 @@ import '../i18n.dart';
 import '../model/context.dart';
 import '../model/travels.dart';
 import '../model/tree.dart';
+import 'guide.dart';
 import 'context_book.dart';
 import 'forms.dart';
 import 'person_card.dart';
@@ -90,7 +91,7 @@ class LivedContext extends StatelessWidget {
 
 final _json = XTypeGroup(label: 'JSON', extensions: const ['json']);
 
-Future<void> showContextBook(BuildContext context, Trip trip) => showDialog<void>(context: context, builder: (_) => Dialog(child: ConstrainedBox(constraints: const BoxConstraints(maxWidth: 760, maxHeight: 820), child: ContextEditor(trip.st.book))));
+Future<void> showContextBook(BuildContext context, Trip trip) => showDialog<void>(context: context, builder: (_) => HelpTopic('contexte', child: Dialog(child: ConstrainedBox(constraints: const BoxConstraints(maxWidth: 760, maxHeight: 820), child: ContextEditor(trip.st.book)))));
 
 class ContextEditor extends StatefulWidget {
   final ContextBook book;
@@ -270,7 +271,7 @@ Future<void> editEra(BuildContext context, ContextBook book, Era? e, {required b
   }
 
   final watch = Listenable.merge([title, from, to, places, source]);
-  return showForm(context,
+  return showForm(context, topic: 'contexte',
       title: e == null ? (country ? tr('Nouveau pays d’appartenance', 'New ruling country') : tr('Nouvel événement', 'New event')) : tr('Modifier', 'Edit'),
       watch: watch,
       children: [

@@ -12,6 +12,7 @@ import '../model/research.dart';
 import '../model/line.dart';
 import '../model/tree.dart';
 import '../model/witness.dart';
+import 'guide_spots.dart';
 import 'event_picker.dart';
 import 'forms.dart';
 import 'journal_view.dart';
@@ -191,7 +192,7 @@ class PersonCard extends StatelessWidget {
         if (p != st.root)
           Btn(icon: Icons.my_location, label: tr('Mettre au centre', 'Make central'), onTap: () => st.center(p), on: true),
         Btn(icon: Icons.edit_outlined, label: tr('Modifier', 'Edit'), onTap: () => editPerson(context, st, p)),
-        _AddMenu(st, p),
+        GuideSpot('ajouter', child: _AddMenu(st, p)),
       ]),
       if (_sheet(p) case final s?) _LineRow(st, s, headOf(st, p)),
       if (extra != null) extra!,

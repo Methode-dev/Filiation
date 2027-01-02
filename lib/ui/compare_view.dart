@@ -4,11 +4,12 @@ import 'package:path/path.dart' as p;
 import '../i18n.dart';
 import '../model/compare.dart';
 import '../model/tree.dart';
+import 'guide.dart';
 import 'state.dart';
 import 'theme.dart';
 
 Future<void> showCompare(BuildContext context, AppState st, FamilyTree other, String file) =>
-    showDialog<void>(context: context, builder: (_) => Dialog(insetPadding: const EdgeInsets.all(24), child: CompareView(st, other, file)));
+    showDialog<void>(context: context, builder: (_) => HelpTopic('comparer', child: Dialog(insetPadding: const EdgeInsets.all(24), child: CompareView(st, other, file))));
 
 enum _Tab { doubts, conflicts, additions, people }
 

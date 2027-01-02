@@ -7,11 +7,12 @@ import 'package:flutter/material.dart';
 import '../i18n.dart';
 import '../model/bulk.dart';
 import '../model/tree.dart';
+import 'guide.dart';
 import 'forms.dart';
 import 'state.dart';
 import 'theme.dart';
 
-Future<void> showValues(BuildContext context, AppState st) => refuses(st) ? Future.value() : showDialog<void>(context: context, builder: (_) => Dialog(insetPadding: const EdgeInsets.all(28), child: _Values(st)));
+Future<void> showValues(BuildContext context, AppState st) => refuses(st) ? Future.value() : showDialog<void>(context: context, builder: (_) => HelpTopic('liste', child: Dialog(insetPadding: const EdgeInsets.all(28), child: _Values(st))));
 
 class _Values extends StatefulWidget {
   final AppState st;

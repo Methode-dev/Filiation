@@ -2,6 +2,8 @@
 
 [Guide](README.md) · [Français](../fr/lignees.md)
 
+<!-- montrer: lignees -->
+
 Filiation gives a colour to each main branch of the ancestry. An ancestor keeps the same one in the trees, on the map and in the video.
 
 ![The wheel, one colour per line](images/lines.jpg)

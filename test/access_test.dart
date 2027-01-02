@@ -1,4 +1,7 @@
 import 'package:filiation/motion.dart';
+import 'package:filiation/ui/guide.dart';
+import 'package:filiation/ui/keyboard_entry.dart';
+import 'package:filiation/ui/reading.dart';
 import 'package:filiation/ui/first_steps.dart';
 import 'package:filiation/ui/assistant_view.dart';
 import 'package:filiation/ui/conditions_view.dart';
@@ -77,6 +80,9 @@ final Map<String, void Function(BuildContext, AppState, WorkspaceState)> windows
   'comparaison': (c, st, _) => showPair(c, st, st.root.father!, st.root.mother!),
   'signes': (c, st, ws) => ws.legend(),
   'premiers pas': (c, st, _) => showFirstSteps(c, st),
+  'guide': (c, st, _) => showGuide(c, st, topic: 'fiche'),
+  'taille du texte': (c, st, _) => showTextSize(c, st),
+  'clavier': (c, st, _) => enterFamily(c, st, st.root),
 };
 
 /// Ce que le lecteur d'écran trouverait sans nom.

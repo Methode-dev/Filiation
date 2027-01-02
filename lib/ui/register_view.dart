@@ -15,6 +15,7 @@ import '../i18n.dart';
 import '../model/deed.dart';
 import '../model/register.dart';
 import '../model/tree.dart';
+import 'guide.dart';
 import 'deed_view.dart';
 import 'forms.dart';
 import 'proof_view.dart' show signed, today;
@@ -97,7 +98,7 @@ Future<void> editRegister(BuildContext context, AppState st, {Register? r, Sourc
   final repository = TextEditingController(text: (r?.source ?? source)?.repository ?? ''), call = TextEditingController(text: (r?.source ?? source)?.callNumber ?? '');
   final titles = [for (final s in st.tree.sources.values) s.title]..sort();
   Widget number(TextEditingController c, String l) => TextField(controller: c, keyboardType: TextInputType.number, inputFormatters: [FilteringTextInputFormatter.digitsOnly, LengthLimitingTextInputFormatter(5)], decoration: InputDecoration(labelText: l));
-  return showForm(context,
+  return showForm(context, topic: 'registres',
       title: r == null ? tr('Ajouter un registre', 'Add a register') : tr('Modifier le registre', 'Edit the register'),
       watch: Listenable.merge([title, from, to, ...places]),
       extra: [
@@ -173,7 +174,7 @@ Future<void> editRegister(BuildContext context, AppState st, {Register? r, Sourc
 
 /// Ouvre un registre pour le lire. [focus] : l'acte cherché, [at] : par où commencer.
 Future<void> showRegister(BuildContext context, AppState st, String sourceId, {Missing? focus}) =>
-    showDialog<void>(context: context, builder: (_) => Dialog(insetPadding: const EdgeInsets.all(20), clipBehavior: Clip.antiAlias, child: ListenableBuilder(listenable: st, builder: (_, __) => _Workshop(st, sourceId, focus))));
+    showDialog<void>(context: context, builder: (_) => HelpTopic('lecture', child: Dialog(insetPadding: const EdgeInsets.all(20), clipBehavior: Clip.antiAlias, child: ListenableBuilder(listenable: st, builder: (_, __) => _Workshop(st, sourceId, focus)))));
 
 /// Les images ouvertes pendant la séance, par registre.
 final Map<(AppState, String), Map<int, String>> _opened = {};

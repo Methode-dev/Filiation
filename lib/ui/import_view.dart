@@ -12,11 +12,12 @@ import 'package:path/path.dart' as p;
 import '../i18n.dart';
 import '../import/foreign.dart';
 import '../import/heredis.dart';
+import 'guide.dart';
 import 'state.dart';
 import 'theme.dart';
 import 'workspace.dart';
 
-Future<void> showImport(BuildContext context, AppState st, {String? from}) => showDialog<void>(context: context, builder: (_) => ImportView(st, from: from));
+Future<void> showImport(BuildContext context, AppState st, {String? from}) => showDialog<void>(context: context, builder: (_) => HelpTopic('import', child: ImportView(st, from: from)));
 
 Imported _read((String, bool) a) {
   isFrench = a.$2; // l'isolat repart des réglages par défaut

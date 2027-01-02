@@ -6,6 +6,8 @@ Un arbre peut être plein de dates justes et se tromper de père. Filiation suit
 
 ## Dire ce que prouve un acte
 
+<!-- montrer: preuves -->
+
 Sur la fiche d'une personne, une icône à côté de chaque parent donne l'état du lien. Cliquez dessus.
 
 ![Les preuves d'un lien](images/proof.jpg)
@@ -26,6 +28,8 @@ Pour un souvenir direct, comme vos propres grands-parents, choisissez « Connu d
 Une contradiction l'emporte sur tout le reste : le lien devient contesté, même si un acte le prouvait. Si vous comprenez l'erreur, cliquez sur « Écarter avec une explication ». La contradiction reste visible, avec votre raison.
 
 ## Savoir par où commencer
+
+<!-- montrer: journal -->
 
 Dans « Journal », l'onglet « À consolider » classe les actes qui manquent selon le nombre d'ancêtres qui en dépendent.
 

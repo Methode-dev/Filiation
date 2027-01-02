@@ -16,6 +16,8 @@ Au premier arbre ouvert, une fenêtre « Premiers pas » résume les gestes de b
 
 ## 2. Ajouter un parent
 
+<!-- montrer: ajouter -->
+
 Cliquez sur une personne. Sa fiche s'ouvre à gauche, et un fil rouge la relie à la personne centrale.
 
 ![La fiche d'une personne](images/card.jpg)
@@ -27,6 +29,8 @@ Cliquez sur « Ajouter », puis sur « Père », « Mère », « Conjoint » ou 
 Un prénom ou un nom suffit. Les dates s'écrivent comme on les dit : `12 mars 1874`, `vers 1850`, `avant 1900` ou `3 brumaire an XII`. Si la personne est déjà dans l'arbre, choisissez-la en bas du formulaire au lieu de la ressaisir.
 
 ## 3. Saisir un acte
+
+<!-- montrer: acte -->
 
 Ouvrez le menu (les trois traits en haut du panneau) et choisissez « Saisir un acte ».
 
@@ -46,11 +50,15 @@ Il n'y a rien à faire. Filiation écrit chaque modification dans votre fichier,
 
 ## 5. Savoir où sont les copies
 
+<!-- montrer: sauvegardes -->
+
 Avant la première modification de chaque séance, Filiation copie votre arbre dans un dossier voisin, dont le nom finit par « sauvegardes ». Dans le menu, « Revenir à une sauvegarde » montre ces copies et ce que chacune changerait.
 
 Ces copies sont sur le même disque que l'arbre. Une panne du disque emporterait tout, alors copiez de temps en temps sur une clé USB votre fichier `.ged`, le dossier dont le nom finit par « médias » et le fichier `bloc-notes`, si vous en avez un.
 
 ## 6. Noter une idée en passant
+
+<!-- montrer: bloc-notes -->
 
 Le petit carnet, en bas à droite, ouvre le bloc-notes par-dessus n'importe quelle vue. Un nouveau clic ou la touche Échap le referme.
 

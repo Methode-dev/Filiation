@@ -12,6 +12,7 @@ import '../i18n.dart';
 import '../import/foreign.dart';
 import '../news.dart';
 import '../model/tree.dart';
+import 'guide.dart';
 import 'assistant_view.dart';
 import 'checks_view.dart';
 import 'compare_view.dart';
@@ -30,6 +31,8 @@ import 'scenes/trip_scene.dart';
 import 'film_dialog.dart';
 import 'first_steps.dart';
 import 'notepad.dart';
+import 'guide_spots.dart';
+import 'keyboard_entry.dart';
 import 'main_menu.dart';
 import 'settings.dart';
 import 'deed_view.dart';
@@ -40,6 +43,7 @@ import 'proof_view.dart';
 import 'state.dart';
 import 'backups_view.dart';
 import 'print_dialog.dart';
+import 'reading.dart';
 import 'theme.dart';
 import 'trip.dart';
 import 'trip_view.dart';
@@ -128,6 +132,7 @@ class WorkspaceState extends State<Workspace> with TickerProviderStateMixin {
   @override
   void initState() {
     super.initState();
+    openPanel = () => _wide && mounted ? setState(() => _wide = false) : null;
     WorldMap.load().then((_) => mounted ? setState(() {}) : null);
     st.loadGazetteer();
     st.refused.addListener(_refused);
@@ -151,6 +156,8 @@ class WorkspaceState extends State<Workspace> with TickerProviderStateMixin {
   void dispose() {
     st.refused.removeListener(_refused);
     st.notice.removeListener(_notice);
+    openPanel = null;
+    clearDrop();
     searchFocus.dispose();
     canvasFocus.dispose();
     options.dispose();
@@ -190,7 +197,7 @@ class WorkspaceState extends State<Workspace> with TickerProviderStateMixin {
 
   void legend() => showDialog<void>(
       context: context,
-      builder: (ctx) => AlertDialog(
+      builder: (ctx) => HelpTopic('clavier', child: AlertDialog(
               title: Text(tr('Signes et raccourcis', 'Signs and shortcuts')),
               content: SizedBox(
                   width: 640,
@@ -201,14 +208,15 @@ class WorkspaceState extends State<Workspace> with TickerProviderStateMixin {
                     Expanded(
                         child: _table([
                       (_cmd('F'), tr('chercher', 'search')), (_cmd('⇧F'), tr('filtrer', 'filter')), ('C', tr('changer la personne centrale', 'change the central person')), //
+                      ('A', tr('ajouter une famille, lettre par lettre', 'add a family, letter by letter')), ('F2', tr('modifier la fiche', 'edit the person')), (_cmd(tr('Entrée', 'Enter')), tr('enregistrer le formulaire ouvert', 'save the open form')),
                       ('H', tr('favoris et fiches vues', 'favourites and recently viewed')),
                       (tr('Entrée', 'Enter'), tr('centrer sur la personne choisie', 'centre on the selected person')),
-                      ('← ↑', tr('vers le père', 'to the father')), (tr('Maj ←', 'Shift ←'), tr('vers la mère', 'to the mother')), ('→', tr('vers l’enfant', 'to the child')),
+                      ('← ↑', tr('vers le père', 'to the father')), (tr('Maj ←', 'Shift ←'), tr('vers la mère', 'to the mother')), ('→', tr('vers l’enfant', 'to the child')), (tr('Maj →', 'Shift →'), tr('vers le conjoint', 'to the partner')),
                       ('↓', tr('frère ou sœur suivant', 'next sibling')), ('1 – 9, 0', tr('changer de vue', 'switch view')),
-                      (_cmd('N'), tr('saisir un acte', 'enter a record')), (_cmd('E'), tr('exporter', 'export')), (_cmd('Z'), tr('annuler', 'undo')), (_cmd('⇧Z'), tr('rétablir', 'redo')), (tr('Échap', 'Esc'), tr('tout désélectionner', 'clear selection')),
+                      (_cmd('N'), tr('saisir un acte', 'enter a record')), (_cmd('E'), tr('exporter', 'export')), (_cmd('Z'), tr('annuler', 'undo')), (_cmd('+ −'), tr('taille du texte', 'text size')), ('F1', tr('guide de l’endroit où vous êtes', 'guide for where you are')), (_cmd('⇧Z'), tr('rétablir', 'redo')), (tr('Échap', 'Esc'), tr('tout désélectionner', 'clear selection')),
                     ], 78)),
                   ]))),
-              actions: [TextButton(onPressed: () => Navigator.pop(ctx), child: Text(tr('Fermer', 'Close')))]));
+              actions: [TextButton(onPressed: () => Navigator.pop(ctx), child: Text(tr('Fermer', 'Close')))])));
 
   static String _cmd(String k) => Platform.isMacOS ? '⌘$k' : 'Ctrl $k'.replaceAll('⇧', tr('Maj ', 'Shift '));
   Widget _table(List<(String, String)> rows, double w) => Column(children: [
@@ -244,12 +252,14 @@ class WorkspaceState extends State<Workspace> with TickerProviderStateMixin {
         ]),
         (tr('Réglages', 'Settings'), [
           MenuLine(Icons.palette_outlined, tr('Thème', 'Theme'), () => showThemes(context, st)),
+          MenuLine(Icons.text_increase, tr('Taille du texte', 'Text size'), () => showTextSize(context, st), keys: _cmd('+')),
           MenuLine(Icons.photo_library_outlined, tr('Emplacement des médias', 'Media location'), () => showMediaPlaces(context, st)),
           MenuLine(Icons.hub_outlined, tr('Assistants IA', 'AI assistants'), () => showAssistant(context, st)),
           MenuLine(Icons.language, isFrench ? 'English' : 'Français', () => st.setLanguage(!isFrench)),
         ]),
         (tr('Aide', 'Help'), [
           MenuLine(Icons.school_outlined, tr('Premiers pas', 'First steps'), () => showFirstSteps(context, st)),
+          MenuLine(Icons.menu_book_outlined, tr('Guide illustré', 'Illustrated guide'), () => showGuide(context, st), keys: 'F1'),
           MenuLine(Icons.keyboard_outlined, tr('Signes et raccourcis', 'Signs and shortcuts'), legend),
           MenuLine(Icons.auto_awesome_outlined, tr('Nouveautés', 'What’s new'), () => showNews(context, news.take(3).toList())),
           MenuLine(Icons.system_update_alt, tr('Mises à jour', 'Updates'), () => showUpdates(context, st)),
@@ -261,6 +271,8 @@ class WorkspaceState extends State<Workspace> with TickerProviderStateMixin {
     final Person? q;
     if (k == LogicalKeyboardKey.arrowLeft || k == LogicalKeyboardKey.arrowUp) {
       q = shift ? (p.mother ?? p.father) : (p.father ?? p.mother);
+    } else if (k == LogicalKeyboardKey.arrowRight && shift) {
+      q = p.partners.firstOrNull;
     } else if (k == LogicalKeyboardKey.arrowRight) {
       // Redescend par le chemin d'où l'on vient plutôt que par l'aîné.
       final i = st.threadPath.indexOf(p);
@@ -308,6 +320,14 @@ class WorkspaceState extends State<Workspace> with TickerProviderStateMixin {
       st.center(st.selected!);
       return KeyEventResult.handled;
     }
+    if (k == LogicalKeyboardKey.keyA) {
+      enterFamily(context, st, st.selected ?? st.root);
+      return KeyEventResult.handled;
+    }
+    if (k == LogicalKeyboardKey.f2) {
+      editPerson(context, st, st.selected ?? st.root);
+      return KeyEventResult.handled;
+    }
     if (k == LogicalKeyboardKey.keyC) {
       CenterPicker(st).choose(context);
       return KeyEventResult.handled;
@@ -339,7 +359,7 @@ class WorkspaceState extends State<Workspace> with TickerProviderStateMixin {
     final canvas = _drawn, timed = st.view == ViewKind.trip, thread = canvas && !timed && st.threadPath.length > 1;
     if (timed) trip.calm(MediaQuery.maybeDisableAnimationsOf(context) ?? false);
     final low = timed ? tripBarHeight(context) + 14 : thread ? threadBarHeight(context) + 20 : 20.0;
-    return Focus(
+    return HelpTopic(_topic, child: Focus(
         focusNode: canvasFocus,
         autofocus: true,
         onKeyEvent: _key,
@@ -394,8 +414,20 @@ class WorkspaceState extends State<Workspace> with TickerProviderStateMixin {
                       alignment: Alignment.bottomRight,
                       child: ConstrainedBox(constraints: BoxConstraints(maxWidth: 360 * textGrowth(context), maxHeight: 340 * textGrowth(context)), child: NotepadPanel(st.notepad, onClose: toggleNotes)))),
           ])),
-        ]))])));
+        ]))]))));
   }
+
+  /// Ce que F1 explique ici.
+  String get _topic => switch (st.view) {
+        ViewKind.trip => 'epoques',
+        ViewKind.frame => 'cadre',
+        ViewKind.journal => switch (st.journalPart) { JournalPart.strengthen => 'consolider', JournalPart.registers => 'registres', _ => 'recherche' },
+        _ when st.selected != null => 'fiche',
+        ViewKind.list => 'liste',
+        ViewKind.checks => 'anomalies',
+        _ when panel.currentState?.tab == PanelTab.filter => 'filtrer',
+        _ => 'dessin',
+      };
 
   void toggleNotes() {
     setState(() => _notes = !_notes);
@@ -409,23 +441,23 @@ class WorkspaceState extends State<Workspace> with TickerProviderStateMixin {
                 tip: _wide ? tr('Montrer le panneau', 'Show the panel') : tr('Cacher le panneau', 'Hide the panel'),
                 onTap: () => setState(() => _wide = !_wide)),
             const SizedBox(width: 8),
-            Flexible(child: ViewBar(st, width: box.maxWidth)),
+            Flexible(child: GuideSpot('vues', child: ViewBar(st, width: box.maxWidth))),
             const SizedBox(width: 8),
-            Btn(
+            GuideSpot('cadre', child: Btn(
                 icon: Icons.filter_frames_outlined,
                 label: box.maxWidth < 700 ? null : ViewKind.frame.label,
                 tip: tr('Un tableau de vos ancêtres, à encadrer', 'A picture of your ancestors, ready to frame'),
                 on: st.view == ViewKind.frame,
-                onTap: () => st.show(ViewKind.frame)),
+                onTap: () => st.show(ViewKind.frame))),
             const SizedBox(width: 8),
-            Btn(
+            GuideSpot('epoques', child: Btn(
                 icon: Icons.history,
                 label: box.maxWidth < 860 ? null : ViewKind.trip.label,
                 tip: tr('Remonter le temps : où vivait chacun, année après année', 'Travel through time: where everyone lived, year after year'),
                 on: st.view == ViewKind.trip,
-                onTap: () => st.show(ViewKind.trip)),
+                onTap: () => st.show(ViewKind.trip))),
             const SizedBox(width: 8),
-            Btn(icon: Icons.ios_share, tip: tr('Exporter et imprimer', 'Export and print'), onTap: export),
+            GuideSpot('exporter', child: Btn(icon: Icons.ios_share, tip: tr('Exporter et imprimer', 'Export and print'), onTap: export)),
           ]));
 
   Widget _status() {
@@ -448,7 +480,7 @@ class WorkspaceState extends State<Workspace> with TickerProviderStateMixin {
           if (st.showsProofs) const Padding(padding: EdgeInsets.only(bottom: 6), child: ProofLegend()),
           DecoratedBox(
               decoration: BoxDecoration(color: C.deep, borderRadius: BorderRadius.circular(6)),
-              child: Btn(icon: Icons.verified_outlined, label: tr('Preuves', 'Evidence'), tip: tr('Montrer par le trait ce qui est prouvé', 'Show what is proven with the line style'), on: st.showsProofs, onTap: () => st.showProofLines(!st.showsProofs))),
+              child: GuideSpot('preuves', child: Btn(icon: Icons.verified_outlined, label: tr('Preuves', 'Evidence'), tip: tr('Montrer par le trait ce qui est prouvé', 'Show what is proven with the line style'), on: st.showsProofs, onTap: () => st.showProofLines(!st.showsProofs)))),
         ]),
         const SizedBox(width: 8),
       ],
@@ -474,7 +506,7 @@ class WorkspaceState extends State<Workspace> with TickerProviderStateMixin {
             padding: const EdgeInsets.only(top: 4),
             child: DecoratedBox(
                 decoration: BoxDecoration(color: C.deep, borderRadius: BorderRadius.circular(6)),
-                child: Btn(icon: Icons.sticky_note_2_outlined, tip: _notes ? tr('Fermer le bloc-notes', 'Close the notepad') : tr('Bloc-notes', 'Notepad'), on: _notes, onTap: toggleNotes))),
+                child: GuideSpot('bloc-notes', child: Btn(icon: Icons.sticky_note_2_outlined, tip: _notes ? tr('Fermer le bloc-notes', 'Close the notepad') : tr('Bloc-notes', 'Notepad'), on: _notes, onTap: toggleNotes)))),
       ])
     ]);
   }

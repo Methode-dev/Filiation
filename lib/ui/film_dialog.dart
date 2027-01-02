@@ -13,13 +13,14 @@ import '../i18n.dart';
 import '../model/tree.dart';
 import '../video/encoder.dart';
 import '../video/film.dart';
+import 'guide.dart';
 import 'state.dart';
 import 'theme.dart';
 import 'trip.dart';
 
 Future<void> showFilm(BuildContext context, Trip trip, {Rect? view}) {
   trip.pause();
-  return showDialog<void>(context: context, barrierDismissible: false, builder: (_) => Dialog(insetPadding: const EdgeInsets.all(20), child: FilmView(trip.st, span: trip.span, view: view)));
+  return showDialog<void>(context: context, barrierDismissible: false, builder: (_) => HelpTopic('video', child: Dialog(insetPadding: const EdgeInsets.all(20), child: FilmView(trip.st, span: trip.span, view: view))));
 }
 
 class FilmView extends StatefulWidget {
