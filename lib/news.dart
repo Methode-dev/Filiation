@@ -6,6 +6,10 @@ import 'i18n.dart';
 import 'update.dart';
 
 const news = <(String, List<(String, String)>)>[
+  ('1.3.2', [
+    ('« Proches » est maintenant dans la liste du bouton « Arbre », avec les autres dessins.', '“Close family” is now in the list of the “Tree” button, with the other drawings.'),
+    ('Dans la disposition « Classique », « Fiche » ouvre la fiche entière par-dessus le dessin. Un clic sur un proche passe à la sienne, et Échap la referme.', 'In the “Classic” layout, “Record” opens the full record on top of the drawing. Clicking a relative goes to theirs, and Escape closes it.'),
+  ]),
   ('1.3.1', [
     ('Dans la disposition « Onglets », chaque onglet a sa propre personne centrale. « Ouvrir son arbre », sur une fiche, met deux roues ou deux arbres côte à côte dans la rangée.', 'In the “Tabs” layout, each tab has its own central person. “Open their tree”, on a record, puts two wheels or two trees side by side in the row.'),
     ('« Proches » et « Fiche », en haut, montrent la famille proche et la fiche entière dans toutes les dispositions. Au clavier, P et F les ouvrent.', '“Close family” and “Record”, at the top, show the close family and the full record in every layout. On the keyboard, P and F open them.'),
